@@ -36,3 +36,7 @@ export type IconSize = 'xs' | 'sm' | 'md' | 'lg'
  * 구현자가 아무 색이나 골라 쓰게 되므로 뺐다.
  */
 export type Tone = 'default' | 'muted'
+
+/** Text와 Heading이 공유하는 글자 무게 축. 두 컴포넌트가 서로를 import할 수 없으므로
+ *  (Tier 1 규약) 이 타입을 공통 파일에 둬서 중복 선언을 피한다. */
+export type FontWeight = 'normal' | 'medium' | 'semibold' | 'bold'
