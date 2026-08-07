@@ -39,6 +39,21 @@ type ImageStatus = 'loading' | 'loaded' | 'error'
  * 문자열이면 장식용이라는 뜻이므로 이 경우 role/aria-label을 아예 안 붙인다 —
  * 실패해도 계속 장식용이어야 한다). <img>는 src가 바뀌었을 때 다시 로드를
  * 시도해야 하므로 에러 상태에서도 DOM에서 완전히 제거하지 않고 그대로 둔다.
+ *
+ * fallback *콘텐츠* 자체은 alt 유무와 무관하게 항상 aria-hidden이다(리뷰 라운드 1
+ * M4로 수정 — 이전에는 `aria-hidden={alt ? true : undefined}`라서 alt=""(장식용)일
+ * 때 fallback 노드가 그대로 노출돼, "실패해도 계속 장식용이어야 한다"는 위 문장과
+ * 실제 동작이 어긋났다). alt가 있으면 이름은 이미 wrapper의 role="img"+aria-label이
+ * 전담하므로 fallback 콘텐츠를 또 노출하면 이중 발화가 된다. alt=""(장식용)면
+ * wrapper에 role/aria-label 자체가 없으니 fallback도 조용해야 "장식용"이라는 선언이
+ * 실패 후에도 유지된다 — 두 경우 모두 결론은 "fallback 콘텐츠는 항상 숨긴다"로 같다.
+ * Avatar.tsx:133은 같은 모양의 조건(`aria-hidden={name ? true : undefined}`)을
+ * 그대로 두었다 — Avatar의 `name`은 Image의 `alt`와 다르다: `alt=""`은 HTML의
+ * 표준화된 "이 이미지는 의미가 없다"는 명시적 선언이지만, Avatar의 `name` 부재는
+ * "장식용"이 아니라 단지 "텍스트 이름을 안 줬다"는 뜻이라 소비자가 넘긴 커스텀
+ * fallback이 자기 자신의 접근성 시맨틱(예: 자체 aria-label을 가진 아이콘)을 그대로
+ * 노출하길 원할 수 있다. 그래서 Avatar는 고치지 않았다 — 두 컴포넌트는 "이름 없음"이
+ * 의미하는 바가 다르다.
  */
 export const Image = forwardRef<HTMLSpanElement, ImageProps>(function Image(
   { src, alt, fit = 'cover', fallback, loading = 'lazy', className, ...rest },
@@ -70,7 +85,6 @@ export const Image = forwardRef<HTMLSpanElement, ImageProps>(function Image(
     <span
       ref={ref}
       className={cx(styles.image, className)}
-      data-fit={fit}
       {...wrapperAccessibleProps}
       {...rest}
     >
@@ -87,7 +101,7 @@ export const Image = forwardRef<HTMLSpanElement, ImageProps>(function Image(
         onError={() => setStatus('error')}
       />
       {showingFallback ? (
-        <span className={styles.fallback} aria-hidden={alt ? true : undefined}>
+        <span className={styles.fallback} aria-hidden="true">
           {fallback}
         </span>
       ) : null}
