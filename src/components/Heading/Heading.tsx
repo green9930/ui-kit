@@ -33,8 +33,16 @@ const SIZE_FROM_LEVEL: Record<HeadingLevel, HeadingSize> = {
  * heading 시맨틱 자체를 잃고, `SIZE_FROM_LEVEL[7]`도 undefined라 어떤 font-size
  * 규칙도 걸리지 않는다(Fix 1 M5). 1~6으로 클램프해 두 문제를 한 번에 막는다 —
  * 조용히 잘못된 값을 받아도 최소한 유효한 heading으로는 남는다.
+ *
+ * `Number.isFinite` 가드가 먼저 와야 한다(Fix 1 라운드 2 신규 Minor) — level이
+ * `NaN`이면(예: 소비자가 잘못 계산한 값을 그대로 넘길 때) `Math.max(1, Math.round(NaN))`도
+ * `NaN`을 반환해(NaN이 섞인 Math.max/min은 항상 NaN) 클램프가 클램프를 안 하는
+ * 셈이 된다 — 정확히 이 클램프가 막으려던 것과 같은 실패(`<hNaN>`)가 다른
+ * 입력 경로로 재발한다. 유효하지 않으면 가장 보수적인 선택인 1(최상위 제목)로
+ * 떨어뜨린다.
  */
 function clampLevel(level: number): HeadingLevel {
+  if (!Number.isFinite(level)) return 1
   return Math.min(6, Math.max(1, Math.round(level))) as HeadingLevel
 }
 

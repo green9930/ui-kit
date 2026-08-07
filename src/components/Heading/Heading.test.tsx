@@ -58,6 +58,18 @@ describe('Heading', () => {
     expect(heading).toHaveAttribute('data-size', 'md')
   })
 
+  // Fix 1 라운드 2 신규 Minor — clampLevel이 Math.round/Math.max/Math.min만 쓰면
+  // NaN이 섞이는 순간(Number.isFinite 가드 없이) 클램프 자체가 NaN을 반환해
+  // <hNaN>이 렌더된다 — level=7을 막으려던 것과 같은 실패가 다른 입력 경로로
+  // 재발한다. NaN이 들어와도 유효한 heading 태그(가장 보수적인 1)로 떨어지는지
+  // 확인한다.
+  it('falls back to level 1 when level is not a finite number (NaN)', () => {
+    render(<Heading level={NaN as unknown as HeadingLevel}>숫자가 아닌 level</Heading>)
+    const heading = screen.getByRole('heading', { level: 1 })
+    expect(heading.tagName).toBe('H1')
+    expect(heading).toHaveAttribute('data-size', '4xl')
+  })
+
   it('forwards ref to the heading element', () => {
     const ref = createRef<HTMLHeadingElement>()
     render(<Heading level={4} ref={ref}>제목</Heading>)
