@@ -14,6 +14,10 @@ export interface AspectRatioProps extends HTMLAttributes<HTMLDivElement> {
  * tokens.css에 올리는 건 의미가 없다 — "고정 치수는 토큰으로" 규약은 디자인이
  * 정한 상수를 위한 것이고, ratio는 그 반대(소비자가 정하는 값)다. CSS 변수로
  * 인스턴스에 실어 스타일시트는 `var(--uikit-aspect-ratio, 16 / 9)`만 읽는다.
+ *
+ * ratio를 안 주면 이 인라인 style에는 `--uikit-aspect-ratio`가 아예 없다 — 커스텀
+ * 프로퍼티는 상속되므로, 그 경우 조상 엘리먼트가 같은 이름을 선언해뒀다면 그 값이
+ * 새어 들어온다(AspectRatio.module.css 주석 참고, 리뷰 라운드 1 M12).
  */
 export const AspectRatio = forwardRef<HTMLDivElement, AspectRatioProps>(function AspectRatio(
   { ratio, style, className, children, ...rest },
