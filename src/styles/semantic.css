@@ -1,10 +1,12 @@
 /*
- * --uikit-color-focus-ring는 여기서 정의하지 않는다. Button을 포함해 지금까지 나온
- * 컴포넌트는 전부 colorScheme을 갖고, 포커스 링도 스킴에 맞춰 색이 바뀌어야 하므로
- * schemes.css의 --uikit-scheme-focus-ring(스킴별 슬롯, light/dark 모두 정의됨)만
- * 참조한다. 이 전역 별칭을 같이 두면 아무도 읽지 않는 죽은 토큰이 되어(소비자가
- * 덮어써도 아무 효과가 없는) 함정이 되므로 뺐다. colorScheme이 없는 컴포넌트가
- * 나오면(예: 순수 레이아웃 컨테이너) 그때 이 별칭을 다시 추가하고 실제로 참조한다.
+ * --uikit-color-focus-ring: Foundation 사이클에서는 정의를 미뤘었다. 그때까지 나온
+ * 컴포넌트가 전부 colorScheme을 가져 schemes.css의 --uikit-scheme-focus-ring만으로
+ * 충분했고, 전역 별칭을 같이 두면 아무도 읽지 않는 죽은 토큰이 되기 때문이었다.
+ * Tier 1의 Input/Textarea가 그 가정을 깬다 — 포커스는 받지만 colorScheme이 없는
+ * 첫 컴포넌트라 스킴 슬롯을 읽을 수 없다. 그래서 지금 전역 별칭을 추가한다.
+ * colorScheme을 가진 컴포넌트(Checkbox/Radio/Switch/Badge/Tag/Spinner/ProgressBar/
+ * Link 등)는 계속 --uikit-scheme-focus-ring을 읽는다 — 두 토큰은 공존하되 읽는
+ * 주체가 갈린다.
  */
 :where(:root) {
   --uikit-color-bg: #ffffff;
@@ -12,11 +14,28 @@
   --uikit-color-surface-subtle: var(--uikit-color-gray-50);
   --uikit-color-fg: var(--uikit-color-gray-900);
   --uikit-color-fg-muted: var(--uikit-color-gray-500);
+  --uikit-color-fg-subtle: var(--uikit-color-gray-400);
   --uikit-color-border: var(--uikit-color-gray-200);
   --uikit-color-border-strong: var(--uikit-color-gray-300);
   --uikit-color-disabled-bg: var(--uikit-color-gray-100);
   --uikit-color-disabled-fg: var(--uikit-color-gray-400);
   --uikit-color-disabled-border: var(--uikit-color-gray-200);
+  --uikit-color-focus-ring: var(--uikit-color-primary-500);
+  --uikit-color-input-bg: #ffffff;
+  --uikit-color-skeleton: var(--uikit-color-gray-200);
+  --uikit-color-skeleton-shine: var(--uikit-color-gray-100);
+
+  /*
+   * danger-fg/border/ring: ErrorMessage, Input/Textarea의 isInvalid는 colorScheme이
+   * 없어 팔레트를 직접 읽을 수 없다(컴포넌트가 팔레트 변수를 직접 참조하지 않는다는
+   * Global Constraints 위반). light/dark 스텝을 고른 근거는 schemes.css의 다크 재정의
+   * 주석과 같다 — 흰 배경에서 4.5:1을 넘는 700 스텝이 다크 배경에서는 2.5~2.8:1로
+   * 떨어지므로 밝은 쪽으로 뒤집는다. 테두리·링은 비텍스트 UI라 3:1이면 되므로 텍스트보다
+   * 한 단계 채도 높은 500/400을 쓴다.
+   */
+  --uikit-color-danger-fg: var(--uikit-color-danger-700);
+  --uikit-color-danger-border: var(--uikit-color-danger-500);
+  --uikit-color-danger-ring: var(--uikit-color-danger-500);
 
   --uikit-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.05);
   --uikit-shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
@@ -30,11 +49,21 @@
   --uikit-color-surface-subtle: var(--uikit-color-gray-800);
   --uikit-color-fg: var(--uikit-color-gray-50);
   --uikit-color-fg-muted: var(--uikit-color-gray-400);
+  --uikit-color-fg-subtle: var(--uikit-color-gray-500);
   --uikit-color-border: var(--uikit-color-gray-700);
   --uikit-color-border-strong: var(--uikit-color-gray-600);
   --uikit-color-disabled-bg: var(--uikit-color-gray-800);
   --uikit-color-disabled-fg: var(--uikit-color-gray-600);
   --uikit-color-disabled-border: var(--uikit-color-gray-700);
+  --uikit-color-focus-ring: var(--uikit-color-primary-400);
+  --uikit-color-input-bg: var(--uikit-color-gray-800);
+  --uikit-color-skeleton: var(--uikit-color-gray-700);
+  --uikit-color-skeleton-shine: var(--uikit-color-gray-600);
+
+  /* danger 별칭 다크 재정의 — 근거는 위 라이트 블록 주석 참고 */
+  --uikit-color-danger-fg: var(--uikit-color-danger-300);
+  --uikit-color-danger-border: var(--uikit-color-danger-400);
+  --uikit-color-danger-ring: var(--uikit-color-danger-400);
 
   --uikit-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
   --uikit-shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.5), 0 2px 4px -2px rgb(0 0 0 / 0.5);

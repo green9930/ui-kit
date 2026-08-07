@@ -85,6 +85,18 @@
   --uikit-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
   /*
+   * 공유 아이콘 스케일. Button은 여기 흡수되지 않는다(§6-1 결정) — 값이 겹쳐도
+   * "Button 아이콘"과 "일반 아이콘"은 의미가 다른 축이라, 이 스케일을 조정해도
+   * --uikit-button-icon-size-*는 그대로 남아야 한다.
+   */
+  --uikit-icon-size-xs: 12px;
+  --uikit-icon-size-sm: 14px;
+  --uikit-icon-size-md: 16px;
+  --uikit-icon-size-lg: 20px;
+  /* Badge/Tag/Kbd처럼 텍스트가 아니라 컴포넌트 자체가 높이를 잡는 경우의 줄 높이 */
+  --uikit-line-height-none: 1;
+
+  /*
    * 컴포넌트 토큰 — 특정 컴포넌트에만 쓰이는 고유 치수.
    * 컴포넌트 CSS 안에 리터럴로 두면 소비자가 덮어쓸 수 없으므로 루트에 올린다.
    */
@@ -94,6 +106,50 @@
   --uikit-button-icon-size-sm: 12px;
   --uikit-button-icon-size-md: 14px;
   --uikit-button-icon-size-lg: 16px;
+
+  --uikit-checkbox-size-sm: 14px;
+  --uikit-checkbox-size-md: 16px;
+  --uikit-checkbox-size-lg: 20px;
+
+  --uikit-radio-size-sm: 14px;
+  --uikit-radio-size-md: 16px;
+  --uikit-radio-size-lg: 20px;
+
+  --uikit-switch-width-sm: 28px;
+  --uikit-switch-width-md: 36px;
+  --uikit-switch-width-lg: 44px;
+  --uikit-switch-height-sm: 16px;
+  --uikit-switch-height-md: 20px;
+  --uikit-switch-height-lg: 24px;
+  /* thumb과 트랙 안쪽 사이 여백 — 트랙 높이에서 이만큼씩 양쪽으로 뺀 게 thumb 크기다 */
+  --uikit-switch-thumb-inset: 2px;
+
+  /* Badge와 Tag가 같은 사다리를 공유한다 — 같은 축(읽기전용 표식 vs 제거가능 표식)이라
+     크기가 갈리면 나란히 놓았을 때 어긋난다 */
+  --uikit-badge-height-sm: 18px;
+  --uikit-badge-height-md: 22px;
+  --uikit-badge-height-lg: 26px;
+
+  --uikit-avatar-size-xs: 24px;
+  --uikit-avatar-size-sm: 32px;
+  --uikit-avatar-size-md: 40px;
+  --uikit-avatar-size-lg: 48px;
+  --uikit-avatar-size-xl: 64px;
+
+  --uikit-spinner-size-sm: 14px;
+  --uikit-spinner-size-md: 16px;
+  --uikit-spinner-size-lg: 20px;
+  /* Button 내부 스피너와 동일한 2px — 공개 Spinner와 Button이 코드는 안 섞이지만
+     토큰을 공유해 시각적으로 일치시킨다 */
+  --uikit-spinner-border: 2px;
+
+  --uikit-progress-height-sm: 4px;
+  --uikit-progress-height-md: 6px;
+  --uikit-progress-height-lg: 8px;
+
+  /* 시머가 한 사이클 도는 시간. reduced-motion에서는 Skeleton이 애니메이션 자체를
+     끄므로(정지한 단색 면) 이 토큰은 별도 media query 예외가 필요 없다 */
+  --uikit-skeleton-duration: 1200ms;
 }
 
 @media (prefers-reduced-motion: reduce) {

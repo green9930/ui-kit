@@ -29,6 +29,27 @@ const SCHEME_COLORS = [
   { scheme: 'success', token: '--uikit-color-success-700', fallback: '#15803d' },
 ] as const
 
+/*
+ * Task 1에서 추가한 시맨틱 별칭. 이 파일 안에는 아직 이 값을 쓰는 컴포넌트가 없다
+ * (Input/Textarea/ErrorMessage/Skeleton은 뒤이은 태스크에서 만들어진다). 그래도 넣어
+ * 두는 이유는 applyOverrides가 document.documentElement에 인라인으로 값을 써서 이
+ * 페이지가 아니라 전역에 적용되기 때문 — 미리 값을 맞춰 두면 해당 컴포넌트가
+ * 생기자마자 바로 확인할 수 있다. 컴포넌트가 없어 색 자체를 보여줄 대상이 없으므로
+ * 스와치로만 미리본다. 치수 토큰(icon-size, checkbox-size 등)은 그런 스와치조차
+ * 의미가 없어 여기 넣지 않았다 — 실제 컴포넌트가 생긴 뒤 Storybook 쇼케이스 정리
+ * 태스크에서 다룬다.
+ */
+const SEMANTIC_COLORS = [
+  { label: 'focus-ring', token: '--uikit-color-focus-ring', fallback: '#009ab1' },
+  { label: 'fg-subtle', token: '--uikit-color-fg-subtle', fallback: '#94a3b8' },
+  { label: 'input-bg', token: '--uikit-color-input-bg', fallback: '#ffffff' },
+  { label: 'skeleton', token: '--uikit-color-skeleton', fallback: '#e2e8f0' },
+  { label: 'skeleton-shine', token: '--uikit-color-skeleton-shine', fallback: '#f1f5f9' },
+  { label: 'danger-fg', token: '--uikit-color-danger-fg', fallback: '#b91c1c' },
+  { label: 'danger-border', token: '--uikit-color-danger-border', fallback: '#ef4444' },
+  { label: 'danger-ring', token: '--uikit-color-danger-ring', fallback: '#ef4444' },
+] as const
+
 function TokenPlayground() {
   const [overrides, setOverrides] = useState<TokenOverrides>(() => readOverrides())
 
@@ -70,6 +91,31 @@ function TokenPlayground() {
               <span style={{ color: 'var(--uikit-color-fg-muted)', fontSize: 13 }}>
                 {scheme}
               </span>
+            </span>
+          </div>
+        ))}
+
+        <h4>시맨틱 토큰 (Tier 1)</h4>
+        {SEMANTIC_COLORS.map(({ label, token, fallback }) => (
+          <div style={row} key={token}>
+            <label htmlFor={`tp-${label}`}>{label}</label>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <input
+                id={`tp-${label}`}
+                type="color"
+                value={overrides[token] || fallback}
+                onChange={(e) => set(token, e.target.value)}
+              />
+              <span
+                aria-hidden
+                style={{
+                  width: 24,
+                  height: 24,
+                  borderRadius: 4,
+                  border: '1px solid var(--uikit-color-border)',
+                  background: `var(${token})`,
+                }}
+              />
             </span>
           </div>
         ))}
