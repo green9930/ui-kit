@@ -12,16 +12,22 @@
   /*
    * Button 내부 스피너(Button.module.css .spinner)와 동일한 2px 테두리 —
    * --uikit-spinner-border가 그 값을 그대로 공유한다(스펙 §4-4, "테두리 2px").
-   * longhand로 나눠도(border-width만 따로) jsdom의 getComputedStyle은 여전히
-   * var()를 못 읽는다 — border-color만의 문제가 아니라 border-width도 var()가
-   * 끼면 무너져 "medium" 초기값으로 되돌아간다(리뷰 라운드 1 M14를 테스트로
-   * 만들다가 실측으로 발견, cssstyle이 그 초기값을 16px로 계산해 반환한다 —
-   * 실제 값 2px와 무관한 우연의 산물이다). 그래서 이 규칙은 getComputedStyle이
-   * 아니라 Spinner.test.tsx에서 Badge의 outline border-color 검증과 같은 방식으로
-   * 파싱된 CSSOM 선언을 직접 읽어 확인한다.
+   *
+   * border-width는 (border-color/margin/padding/outline/animation/background/font와
+   * 마찬가지로) 4방향 개별 값을 하나로 묶는 shorthand다 — jsdom은 값에 var()가
+   * 낀 shorthand를 개별 속성으로 펼쳐내지 못해, getComputedStyle이 그 shorthand
+   * 프로퍼티 자체를 초기값으로 되돌린다(리뷰 라운드 1 M14에서 border-width가
+   * "다른 종류의 문제"라고 잘못 진단했던 것을 리뷰 라운드 2 N1에서 정정 — border-width는
+   * border-color와 별개의 버그가 아니라 "shorthand+var()는 못 읽는다"는 같은 규칙의
+   * 또 다른 사례다). 반면 border-top-width처럼 방향별 진짜 longhand는 var()가 있어도
+   * getComputedStyle이 정상적으로 그 참조를 그대로 돌려준다 — 그래서 shorthand
+   * border-width 대신 네 변을 각각 longhand로 선언한다.
    */
   border-style: solid;
-  border-width: var(--uikit-spinner-border);
+  border-top-width: var(--uikit-spinner-border);
+  border-right-width: var(--uikit-spinner-border);
+  border-bottom-width: var(--uikit-spinner-border);
+  border-left-width: var(--uikit-spinner-border);
   border-color: currentColor;
   border-top-color: transparent;
   color: var(--uikit-scheme-ghost-fg);
@@ -32,9 +38,9 @@
    * 별도의 @media (prefers-reduced-motion: reduce) 오버라이드가 없다: 토큰이 이미
    * 값을 낮춰주므로 애니메이션 자체는 계속 돌되 느려지기만 한다.
    */
-  /* animation shorthand로 쓰면 jsdom의 cssstyle이 var()가 낀 값을 통째로 못 읽어
-     "auto"로 무너지는 걸 실측으로 확인했다(border-color와 같은 종류의 파서 한계) —
-     longhand로 나눠 각 속성이 자기 var() 참조를 그대로 보존하게 한다. */
+  /* animation shorthand로 쓰면 jsdom이 var()가 낀 shorthand를 개별 속성으로 못
+     펼쳐내 "auto"로 무너진다(border-width/border-color와 같은 규칙 — 리뷰 라운드 2
+     N1 참고) — longhand로 나눠 각 속성이 자기 var() 참조를 그대로 보존하게 한다. */
   animation-name: uikit-spinner-spin;
   animation-duration: var(--uikit-duration-spin);
   animation-timing-function: linear;

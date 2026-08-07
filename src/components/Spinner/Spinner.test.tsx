@@ -73,37 +73,26 @@ describe('Spinner', () => {
   })
 
   // 리뷰 라운드 1 M14 — 스펙 §4-4가 명시적으로 부르는 유일한 시각 속성(테두리 2px)이
-  // 이전까지 검증되지 않았다. 실측해보니 border-width도 border-color와 같은 jsdom
-  // 한계를 겪는다 — longhand로 나눠도 var()가 끼면 getComputedStyle이 "medium"
-  // 초기값(cssstyle 기준 16px)으로 무너진다. 그래서 Badge의 outline border-color
-  // 검증과 같은 방식으로, 실제 주입된 CSSOM 규칙에서 선언값을 직접 읽는다 — 이
-  // 규칙이 이 엘리먼트를 겨냥해 그 토큰을 선언한다는 것까지는 증명하지만, 캐스케이드
-  // 에서 실제로 이겼는지(다른 규칙이 나중에 덮어쓰지 않았는지)까지는 증명하지 않는다.
-  function findRuleDeclaration(selectorText: string, property: string): string | undefined {
-    for (const sheet of Array.from(document.styleSheets)) {
-      let rules: CSSRuleList
-      try {
-        rules = sheet.cssRules
-      } catch {
-        continue
-      }
-      for (const rule of Array.from(rules)) {
-        if (rule instanceof CSSStyleRule && rule.selectorText === selectorText) {
-          const value = rule.style.getPropertyValue(property)
-          if (value) return value
-        }
-      }
-    }
-    return undefined
-  }
-
-  it('declares a 2px border via --uikit-spinner-border, with the top edge cut away', () => {
+  // 이전까지 검증되지 않았다. 리뷰 라운드 1에서는 border-width shorthand가 var()와
+  // 만나 무너지는 걸 CSSOM 직접 읽기로 우회했는데, 리뷰 라운드 2 N2 — border-width는
+  // shorthand고 border-top-width 같은 방향별 longhand는 var()가 있어도 정상 동작한다
+  // (Spinner.module.css 주석 참고). CSS를 네 변 longhand로 바꾸고 나니 평범한
+  // getComputedStyle로도 검증되고, 이건 CSSOM 직접 읽기보다 엄격하다 — CSSOM 읽기는
+  // "이 규칙이 이 엘리먼트를 겨냥해 그 토큰을 선언한다"까지만 증명하고 캐스케이드에서
+  // 실제로 이겼는지는 증명하지 못하는데, getComputedStyle은 캐스케이드 결과 자체를
+  // 읽으므로 그 한계가 없다.
+  it('declares a 2px border via --uikit-spinner-border on every edge, with the top edge cut away', () => {
     render(<Spinner data-testid="spinner" />)
-    const spinner = screen.getByTestId('spinner')
-    const baseSelector = `.${Array.from(spinner.classList)[0]}`
-    expect(findRuleDeclaration(baseSelector, 'border-width')).toBe('var(--uikit-spinner-border)')
-    expect(findRuleDeclaration(baseSelector, 'border-style')).toBe('solid')
-    expect(findRuleDeclaration(baseSelector, 'border-top-color')).toBe('transparent')
+    const computed = getComputedStyle(screen.getByTestId('spinner'))
+    expect(computed.borderTopWidth).toBe('var(--uikit-spinner-border)')
+    expect(computed.borderRightWidth).toBe('var(--uikit-spinner-border)')
+    expect(computed.borderBottomWidth).toBe('var(--uikit-spinner-border)')
+    expect(computed.borderLeftWidth).toBe('var(--uikit-spinner-border)')
+    expect(computed.borderStyle).toBe('solid')
+    // "transparent" 키워드는 실제 브라우저와 동일하게 rgba(0, 0, 0, 0)으로 정규화되어
+    // 계산된다 — border-color처럼 var()가 낀 값이 아니라 리터럴 키워드라 이 속성은
+    // 깨지지 않고 정상적으로 계산된다.
+    expect(computed.borderTopColor).toBe('rgba(0, 0, 0, 0)')
   })
 
   it('lets a consumer class win over the internal size rule (Layer 2 — className override)', () => {
@@ -141,7 +130,7 @@ describe('Spinner', () => {
   // tokens.css 쪽 값과 함께 보면 증명할 수 있다(이 파일 하나만으로는 "참조한다"
   // 까지만 증명한다).
   // animation-duration은 longhand라 var() 참조가 그대로 보존된다(shorthand로 쓰면
-  // jsdom의 cssstyle이 "auto"로 무너뜨린다 — Spinner.module.css 주석 참고).
+  // jsdom이 "auto"로 무너뜨린다 — Spinner.module.css 주석 참고).
   it('drives its rotation from --uikit-duration-spin (the token tokens.css keeps alive under reduced motion)', () => {
     render(<Spinner data-testid="spinner" />)
     const computed = getComputedStyle(screen.getByTestId('spinner'))
