@@ -165,4 +165,30 @@ describe('Textarea', () => {
     render(<Textarea placeholder="자세히 설명해주세요" data-testid="detail" />)
     expect(screen.getByTestId('detail')).toHaveAttribute('placeholder', '자세히 설명해주세요')
   })
+
+  // I4 회귀 테스트. Checkbox.test.tsx의 동일한 테스트와 같은 근거 — ref로 전달되는
+  // 콜백이 매 렌더 새 클로저면 React가 detach(null) → reattach(node)로 재호출한다.
+  it('does not re-invoke the consumer ref callback on an unrelated parent re-render', () => {
+    const calls: Array<HTMLTextAreaElement | null> = []
+    const refCallback = (node: HTMLTextAreaElement | null) => {
+      calls.push(node)
+    }
+
+    function Harness() {
+      const [, setTick] = useState(0)
+      return (
+        <>
+          <Textarea ref={refCallback} />
+          <button onClick={() => setTick((tick) => tick + 1)}>rerender</button>
+        </>
+      )
+    }
+
+    render(<Harness />)
+    expect(calls.length).toBe(1)
+
+    fireEvent.click(screen.getByRole('button', { name: 'rerender' }))
+
+    expect(calls.length).toBe(1)
+  })
 })
