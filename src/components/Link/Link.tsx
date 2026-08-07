@@ -89,11 +89,34 @@ export const Link = forwardRef<HTMLAnchorElement, LinkProps>(function Link(
   // Slot은 자식 엘리먼트 정확히 하나를 클론해야 하므로, 아이콘을 형제로 얹으면
   // children이 배열이 되어 클론 대상이 사라진다. 그래서 아이콘을 자식 "안쪽" 맨
   // 끝에 주입한다.
+  //
+  // rel/target도 반드시 여기서, 우리 자신의 cloneElement로 합쳐야 한다 — Slot의
+  // mergeProps는 평범한 키(className/style/onX가 아닌 것)에서 자식이 이미 가진
+  // 값을 그대로 이기게 한다. 그래서 자식이 자기 rel을 직접 들고 있으면(Slot에 도달하기
+  // *전의* 원래 값) Slot을 거친 뒤 우리가 계산한 rel/target은 통째로 버려진다. 해법은
+  // Slot에게 넘기기 전에 이 자식을 우리가 먼저 복제해, "합쳐진" rel/target을 그
+  // 자식 자신의 prop으로 박아두는 것이다 — Slot이 나중에 "자식 값이 이긴다"고
+  // 판단해도, 그 자식 값이 이미 우리가 합친 결과이므로 원하는 값이 그대로 살아남는다.
   let content: ReactNode
   if (asChild) {
     if (isExternal && isValidElement(children)) {
-      const child = children as ReactElement<{ children?: ReactNode }>
-      content = cloneElement(child, undefined, child.props.children, externalIcon)
+      const child = children as ReactElement<{
+        children?: ReactNode
+        rel?: string
+        target?: string
+      }>
+      // 자식이 직접 든 rel/target을 우선 기준으로 삼는다(더 구체적인 값) — 없으면
+      // Link 자신에게 넘어온 rel/target으로 떨어진다. 어느 쪽이든 noopener/noreferrer는
+      // 대체되지 않고 보태진다.
+      content = cloneElement(
+        child,
+        {
+          rel: mergeRelTokens(child.props.rel ?? rel, 'noopener noreferrer'),
+          target: child.props.target ?? target ?? '_blank',
+        },
+        child.props.children,
+        externalIcon,
+      )
     } else {
       content = children
     }

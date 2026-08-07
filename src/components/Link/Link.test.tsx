@@ -242,5 +242,60 @@ describe('Link', () => {
       )
       expect(screen.getByRole('link').querySelector('svg')).toBeNull()
     })
+
+    // 리뷰 라운드 1, Important 2. Slot의 mergeProps는 평범한 키에서 자식이 이미 가진
+    // 값을 그대로 이기게 한다 — 그래서 자식이 직접 rel을 들고 있으면 Link가 계산한
+    // "합친" rel은 Slot을 거치며 버려질 수 있었다. Link.tsx가 Slot에 넘기기 전에
+    // 자기 cloneElement로 먼저 합쳐두는지를 검증한다. 이 테스트는 수정 전 코드에서
+    // 실패했다(수정 전: rel === "author", noopener/noreferrer 없음 — 픽스 리포트 참고).
+    it('merges noopener/noreferrer into a rel the child already carries, under asChild', () => {
+      render(
+        <Link asChild isExternal>
+          <a href="https://example.com" rel="author">
+            외부로 이동
+          </a>
+        </Link>,
+      )
+      const rel = screen.getByRole('link').getAttribute('rel') ?? ''
+      const tokens = rel.split(/\s+/)
+      expect(tokens).toContain('author')
+      expect(tokens).toContain('noopener')
+      expect(tokens).toContain('noreferrer')
+    })
+
+    // 같은 문제의 target 쪽. 자식이 이미 target을 갖고 있으면 그 값을 존중해야 한다 —
+    // isExternal이 "필요하면 _blank로 기본값을 채운다"는 것 이상으로 소비자의 선택을
+    // 덮어쓰면 안 된다.
+    it("respects the child's own explicit target under asChild + isExternal", () => {
+      render(
+        <Link asChild isExternal>
+          <a href="https://example.com" target="_self">
+            외부로 이동
+          </a>
+        </Link>,
+      )
+      expect(screen.getByRole('link')).toHaveAttribute('target', '_self')
+    })
+
+    // 리뷰 라운드 1, Minor. 아이콘 주입을 위한 cloneElement가 자식의 나머지 props를
+    // 건드리지 않는지 — Button.test.tsx:174-217이 asChild + isLoading에서 같은 종류의
+    // 이중 클론을 검증하는 것과 같은 이유다.
+    it("preserves the child's own className, onClick, and ref through the icon-injection clone", async () => {
+      const user = userEvent.setup()
+      const ref = createRef<HTMLAnchorElement>()
+      const onClick = vi.fn()
+      render(
+        <Link asChild isExternal>
+          <a href="https://example.com" className="child-class" onClick={onClick} ref={ref}>
+            외부로 이동
+          </a>
+        </Link>,
+      )
+      const link = screen.getByRole('link')
+      expect(link.className).toMatch(/\bchild-class\b/)
+      expect(ref.current).toBe(link)
+      await user.click(link)
+      expect(onClick).toHaveBeenCalledTimes(1)
+    })
   })
 })
