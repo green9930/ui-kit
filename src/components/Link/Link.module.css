@@ -1,0 +1,89 @@
+/* font-family만 specificity 0으로 낮춰 소비자의 `a { font-family: ... }`에 양보한다 */
+:where(.link) {
+  font-family: var(--uikit-font-family, inherit);
+}
+
+/*
+ * Button의 link variant와 달리 Link는 그 자체가 컴포넌트다 — 여기서도 `.link` 뒤에
+ * 오는 조건은 전부 `:where()`로 감싸 specificity를 (0,1,0)에 고정한다. `:not()`도
+ * 예외가 아니다: `:hover:not([data-disabled])`처럼 인자 전체를 `:where()` 안에
+ * 넣어야 한다(Tier 1 이전 배치가 이 지점에서 리뷰 반려를 겪었다).
+ */
+.link {
+  color: var(--uikit-scheme-ghost-fg);
+  cursor: pointer;
+  text-decoration-color: currentColor;
+  text-underline-offset: 2px;
+  transition: color var(--uikit-duration-fast) var(--uikit-ease-out);
+}
+
+.link:where(:focus-visible) {
+  outline: 2px solid var(--uikit-scheme-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--uikit-radius-sm);
+}
+
+/*
+ * :visited는 브라우저가 색 관련 몇 속성만 허용하고, getComputedStyle 자체도 개인정보
+ * 보호를 위해 실제 방문 여부와 무관한 값을 돌려주도록 스펙이 강제한다 — 그래서 여기서
+ * 검증 가능한 테스트를 쓸 수 없다(코드 리뷰로만 확인). 새 팔레트 색을 만들지 않고
+ * 기존 두 토큰을 color-mix로 섞어 "약간 옅어진 ghost-fg"를 만든다.
+ */
+.link:where(:visited) {
+  color: color-mix(in srgb, var(--uikit-scheme-ghost-fg) 70%, var(--uikit-color-fg-muted));
+}
+
+/* ---- variant ---- */
+/* inline은 본문 텍스트 흐름에 얹히므로 주변 글꼴 크기를 그대로 물려받는다.
+   standalone은 독립된 요소라 자기 타이포그래피 정체성을 갖는다. */
+
+.link:where([data-variant='inline']) {
+  display: inline;
+  font: inherit;
+}
+
+.link:where([data-variant='standalone']) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--uikit-space-1);
+  font-size: var(--uikit-font-size-sm);
+  font-weight: var(--uikit-font-weight-medium);
+}
+
+/* ---- underline ----
+ * always: 본문 속 링크는 색만으로 구분하면 비색상 신호가 없어 WCAG를 위해 항상
+ * 밑줄이 필요하다. hover: 독립된 링크는 배치만으로 클릭 가능해 보이므로 hover/active
+ * 에만 밑줄을 더한다. none: 밑줄 자체를 완전히 끈다(다른 시각 신호가 이미 있는
+ * 컨테이너 안에 놓일 때를 위한 명시적 opt-out).
+ */
+
+.link:where([data-underline='always']) {
+  text-decoration: underline;
+}
+
+.link:where([data-underline='hover']) {
+  text-decoration: none;
+}
+
+.link:where([data-underline='hover']:hover, [data-underline='hover']:active) {
+  text-decoration: underline;
+}
+
+.link:where([data-underline='none']) {
+  text-decoration: none;
+}
+
+/* ---- external ---- */
+
+:where(.link) > .externalIcon {
+  width: var(--uikit-icon-size-xs);
+  height: var(--uikit-icon-size-xs);
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+/* standalone은 flex라 gap이 이미 아이콘 간격을 만든다. inline은 display:inline이라
+   gap이 적용되지 않으므로 margin으로 같은 간격을 낸다. */
+.link:where([data-variant='inline']) > .externalIcon {
+  margin-inline-start: var(--uikit-space-1);
+}
