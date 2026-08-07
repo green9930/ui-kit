@@ -60,14 +60,61 @@ describe('Icon', () => {
     expect(getComputedStyle(icon).width).toBe('var(--uikit-icon-size-sm)')
   })
 
-  // fill 존중: 저자가 명시적으로 fill="none"을 쓴 stroke 기반 아이콘은 그대로 둔다.
-  it('does not force currentColor onto an svg that already declares fill', () => {
+  // Fix 1 I4 — 이전 버전은 fill="none" 속성이 그대로 남아 있는지만 확인했는데,
+  // Icon은 속성을 건드리지 않으므로 그 assert는 CSS 규칙이 있든 없든 항상
+  // 통과해 실제 메커니즘(.icon:where(:not([fill])) { fill: currentColor })을
+  // 검증하지 못했다.
+  //
+  // getComputedStyle로는 "fill 속성이 있는 쪽"을 검증할 수 없다 — jsdom은 SVG
+  // presentation attribute(fill="none" 같은 속성)를 computed style에 반영하지
+  // 않는 것으로 확인됐다(fill="none"인 svg와 fill 속성이 전혀 없는 svg 둘 다
+  // getComputedStyle(...).fill이 SVG 초기값인 rgb(0,0,0)으로 동일하게 나온다 —
+  // jsdom의 한계다). 대신 `Element.matches()`로 실제 셀렉터 매칭 여부를 직접
+  // 확인한다 — 이건 순수 셀렉터 로직이라 jsdom의 스타일 계산 경로를 타지 않고도
+  // ":not([fill])이 이 엘리먼트를 겨냥하는가"를 정확히 답한다.
+  it('does not target an svg that already declares fill with the currentColor rule', () => {
     render(
       <Icon data-testid="icon">
         <svg viewBox="0 0 24 24" fill="none" />
       </Icon>,
     )
-    expect(screen.getByTestId('icon')).toHaveAttribute('fill', 'none')
+    const icon = screen.getByTestId('icon')
+    expect(icon).toHaveAttribute('fill', 'none')
+    expect(icon.matches(':where(:not([fill]))')).toBe(false)
+  })
+
+  // no-fill 쪽은 매칭도 확인하고, 실제로 currentColor가 상속된 색으로 해석되는지도
+  // getComputedStyle로 확인한다 — 이 경로는 jsdom의 한계와 무관하게(presentation
+  // attribute가 아니라 순수 CSS 캐스케이드라) 신뢰할 수 있다. 기본값(검정)과
+  // 우연히 같은 값이 나오는 걸 피하려고 부모에 뚜렷한 color를 얹어 그 색이
+  // 그대로 흘러들어오는지 확인한다.
+  it('targets an svg with no fill attribute and resolves currentColor to the inherited color', () => {
+    render(
+      <div style={{ color: 'rgb(1, 2, 3)' }}>
+        <Icon data-testid="icon">
+          <svg viewBox="0 0 24 24" />
+        </Icon>
+      </div>,
+    )
+    const icon = screen.getByTestId('icon')
+    expect(icon).not.toHaveAttribute('fill')
+    expect(icon.matches(':where(:not([fill]))')).toBe(true)
+    expect(getComputedStyle(icon).fill).toBe('rgb(1, 2, 3)')
+  })
+
+  // Fix 1 M8 — Icon이 Slot으로 클론할 때 자식이 이미 가진 자식 노드(중첩 <path> 등)와
+  // 다른 프리젠테이션 속성이 그대로 살아남는지는 지금까지 어느 테스트도 확인하지
+  // 않았다.
+  it("preserves the child svg's own nested children and other attributes through the clone", () => {
+    render(
+      <Icon data-testid="icon">
+        <svg viewBox="0 0 24 24" data-foo="bar">
+          <path data-testid="inner-path" d="M0 0h24v24H0z" />
+        </svg>
+      </Icon>,
+    )
+    expect(screen.getByTestId('icon')).toHaveAttribute('data-foo', 'bar')
+    expect(screen.getByTestId('inner-path')).toBeInTheDocument()
   })
 
   it('forwards ref to the cloned svg element', () => {
