@@ -72,6 +72,40 @@ describe('Spinner', () => {
     )
   })
 
+  // 리뷰 라운드 1 M14 — 스펙 §4-4가 명시적으로 부르는 유일한 시각 속성(테두리 2px)이
+  // 이전까지 검증되지 않았다. 실측해보니 border-width도 border-color와 같은 jsdom
+  // 한계를 겪는다 — longhand로 나눠도 var()가 끼면 getComputedStyle이 "medium"
+  // 초기값(cssstyle 기준 16px)으로 무너진다. 그래서 Badge의 outline border-color
+  // 검증과 같은 방식으로, 실제 주입된 CSSOM 규칙에서 선언값을 직접 읽는다 — 이
+  // 규칙이 이 엘리먼트를 겨냥해 그 토큰을 선언한다는 것까지는 증명하지만, 캐스케이드
+  // 에서 실제로 이겼는지(다른 규칙이 나중에 덮어쓰지 않았는지)까지는 증명하지 않는다.
+  function findRuleDeclaration(selectorText: string, property: string): string | undefined {
+    for (const sheet of Array.from(document.styleSheets)) {
+      let rules: CSSRuleList
+      try {
+        rules = sheet.cssRules
+      } catch {
+        continue
+      }
+      for (const rule of Array.from(rules)) {
+        if (rule instanceof CSSStyleRule && rule.selectorText === selectorText) {
+          const value = rule.style.getPropertyValue(property)
+          if (value) return value
+        }
+      }
+    }
+    return undefined
+  }
+
+  it('declares a 2px border via --uikit-spinner-border, with the top edge cut away', () => {
+    render(<Spinner data-testid="spinner" />)
+    const spinner = screen.getByTestId('spinner')
+    const baseSelector = `.${Array.from(spinner.classList)[0]}`
+    expect(findRuleDeclaration(baseSelector, 'border-width')).toBe('var(--uikit-spinner-border)')
+    expect(findRuleDeclaration(baseSelector, 'border-style')).toBe('solid')
+    expect(findRuleDeclaration(baseSelector, 'border-top-color')).toBe('transparent')
+  })
+
   it('lets a consumer class win over the internal size rule (Layer 2 — className override)', () => {
     render(<Spinner data-testid="spinner" className="consumer-override" />)
     const spinner = screen.getByTestId('spinner')
