@@ -195,9 +195,15 @@ PasswordInput(Tier 3)이 전부 이 위에 올라가므로 지금 열어둔다.
 | 컴포넌트 | variant | size | colorScheme | 그 외 props | 상태 |
 | --- | --- | --- | --- | --- | --- |
 | Spinner | — | sm md lg | ✓ | `label`(스크린리더용, 기본 "Loading") | reduced-motion |
-| ProgressBar | — | sm md lg | ✓ | `value`(없으면 indeterminate), `max`, `label`, `showValue` | indeterminate, reduced-motion |
+| ProgressBar | — | sm md lg | ✓ | `value`(없으면 indeterminate), `max`, `label`(필수), `showValue` | indeterminate, reduced-motion |
 | Skeleton | text / circle / rect | — | — | `width`, `height`, `lines`(text일 때) | reduced-motion(애니메이션 정지) |
 | Divider | solid / dashed | — | — | `orientation`, `label`(가운데 텍스트) | — |
+
+**ProgressBar의 `label`을 필수로 올린다** (2026-08-07 결정). 처음엔 선택으로 뒀는데,
+`role="progressbar"`는 ARIA에서 Accessible Name Required로 지정된 롤이라 이름이 없으면
+규격 위반이다. `<ProgressBar value={50} />`이라는 가장 흔한 사용이 곧 axe
+`aria-progressbar-name` 위반(WCAG 4.1.2)이 되므로, 타입 레벨에서 막는다. IconButton의
+`aria-label`을 필수로 만든 것과 같은 판단이다 — 잊으면 컴파일이 실패해야 한다.
 
 **Spinner를 Button에서 추출한다**: 지금 `Button.module.css`의 `.spinner`는 비공개다.
 공개 Spinner를 만들되 Button은 계속 자기 CSS를 쓴다 — Button이 Spinner를 import하면
