@@ -409,6 +409,27 @@ ui-kit/
 
 토큰 CSS는 컴포넌트와 별개로 항상 필요하므로 `src/index.ts`에서 `styles/tokens.css`를 import해 진입점에 항상 포함시킨다.
 
+> **정정 (2026-08-08, Tier 1 Task 6 리뷰)**: 위 두 문단 다 부정확했다.
+>
+> "사용하지 않은 컴포넌트는 JS와 CSS 모두 트리셰이킹된다"는 번들러에 따라 갈린다 —
+> 실제 npm 설치 형태로 검증한 결과 Vite/Rollup(rolldown) 소비자는 CSS까지 트리셰이킹
+> 되지만, esbuild 소비자는 JS만 트리셰이킹되고 CSS는 26개 컴포넌트 전부가 번들에
+> 남는다(esbuild가 CSS side-effect import를 모듈 단위로만 보고 어떤 named export가
+> 실제로 쓰였는지까지 추적하지 않기 때문).
+>
+> "`src/index.ts`에서 `styles/tokens.css`를 import해 진입점에 항상 포함시킨다"는
+> 방식은 그 자체로 결함이었다 — `dist/index.js`가 26개 컴포넌트 청크를 전부 이름으로
+> import하는 유일한 배럴이라, 그중 하나만 쓰이는 소비자에게 Rollup이 배럴 모듈
+> 전체를 통째로 제거해버리면 거기 딸려 있던 `tokens.css` import도 같이 사라져
+> **토큰 스타일시트가 완전히 빠지는 결함**으로 이어졌다(`Button.css`는 `var(--uikit-*)`
+> 43개를 폴백 없이 참조하므로, 이 상태의 Button은 높이·radius·색이 전부 없다). 지금은
+> `src/index.ts`뿐 아니라 **26개 컴포넌트 각각**이 자기 모듈 CSS 옆에
+> `import '../../styles/tokens.css'`를 직접 갖는다 — 살아남는 컴포넌트 청크가 무엇이든
+> 토큰을 함께 끌고 오게 하기 위해서다. 소비자가 여러 컴포넌트를 쓰면 번들러가 동일한
+> 토큰 모듈을 한 번만 포함시켜 중복되지 않는다(Rollup·esbuild 양쪽에서 확인). 자세한
+> 검증 방법과 바이트 수는 `.superpowers/sdd/2026-08-07-tier1-primitives/task-6-report.md`
+> §7 참고.
+
 `.npmrc`에 `auto-install-peers=true`를 설정한다. pnpm의 격리된 node_modules 구조에서 Storybook 애드온이 peer dependency를 해석하지 못하는 문제를 예방한다.
 
 ## 테스트 전략

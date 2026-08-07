@@ -6,6 +6,17 @@
 
 **Architecture:** CSS Modules와 CSS 커스텀 프로퍼티로 스타일을 구성한다. 컴포넌트 CSS는 팔레트를 직접 참조하지 않고 `data-scheme` 속성이 주입하는 스킴 슬롯만 참조하므로, `colorScheme` prop 하나로 색상 계열 전체가 교체된다. Vite library mode가 컴포넌트별 진입점을 만들고 `vite-plugin-lib-inject-css`가 각 JS에 자기 CSS import를 심어, 소비자는 CSS를 별도로 import하지 않으면서도 안 쓴 컴포넌트는 CSS까지 트리셰이킹된다.
 
+> **정정 (2026-08-08, Tier 1 Task 6 리뷰)**: "안 쓴 컴포넌트는 CSS까지 트리셰이킹된다"는
+> 번들러에 따라 갈린다는 게 밝혀졌다. 실제 npm 설치 형태로 두 번들러를 검증한 결과 —
+> Vite/Rollup(rolldown) 소비자는 안 쓴 컴포넌트의 CSS까지 실제로 트리셰이킹되지만,
+> esbuild 소비자는 JS는 트리셰이킹되어도 CSS는 26개 컴포넌트 전부가 그대로 번들에
+> 들어간다. 또한 애초에 `dist/index.js`(유일한 공개 진입점)가 모든 컴포넌트 청크를
+> 이름으로 import하는 배럴 구조라, Rollup이 이 배럴 자체를 통째로 제거할 때 그 안의
+> 토큰 CSS import까지 같이 사라져 **토큰 스타일시트가 통째로 빠지는 결함**이 있었다
+> (2026-08-08 수정 — 각 컴포넌트가 자기 모듈 CSS 옆에 토큰 CSS를 직접 import하도록
+> 바꿔, 살아남는 컴포넌트 청크가 무엇이든 토큰을 함께 끌고 오게 했다). 자세한 내용은
+> `.superpowers/sdd/2026-08-07-tier1-primitives/task-6-report.md` §7 참고.
+
 **Tech Stack:** React 18+ (peer), TypeScript, Vite (library mode), CSS Modules, PostCSS (`@csstools/postcss-global-data` + `postcss-custom-media`), Vitest + Testing Library + jsdom, Storybook (`@storybook/react-vite`), pnpm
 
 ## Global Constraints
