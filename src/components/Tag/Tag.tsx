@@ -19,6 +19,14 @@ export interface TagProps extends HTMLAttributes<HTMLSpanElement> {
   /** 제거 콜백. 이 값이 있을 때만 X 버튼이 렌더된다 — Badge와 Tag를 가르는 유일한 축 */
   onRemove?: () => void
   /**
+   * 제거 버튼의 접근 가능한 이름을 완전히 대신한다(있으면 자동 계산을 건너뛴다).
+   * 기본값은 영어다(Fix 1 I2) — 이 라이브러리의 다른 모든 사용자向 문자열이
+   * 영어이고 오버라이드 가능하다(§4-4 Spinner의 `label` 기본값이 "Loading"인 것과
+   * 같은 근거). 이전 버전은 한국어 문자열을 하드코딩해 소비자가 로컬라이즈할
+   * 방법이 전혀 없었다.
+   */
+  removeLabel?: string
+  /**
    * §4-3 표의 "그 외 props" 칸에는 없지만 같은 행의 "상태" 칸이 "disabled"를 요구한다.
    * Tag는 <span> 루트라 네이티브 disabled 속성으로 도달할 방법이 없고, 이 prop
    * 없이는 그 상태 자체에 도달할 경로가 없다 — isX 네이밍 관례를 따라 추가했다.
@@ -40,14 +48,14 @@ const RemoveIcon = () => (
 )
 
 /**
- * asChild를 갖지 않는다 — Badge/Text/Heading/Code/Kbd와 달리 Tag는 onRemove가 있을 때
+ * asChild를 갖지 않는다(스펙 §4-2에도 없다) — Badge와 달리 Tag는 onRemove가 있을 때
  * 진짜 인터랙티브한 <button>을 형제로 그린다. Link/Button이 하듯 소비자의 asChild
  * 루트 "안쪽"에 그 버튼을 주입하는 것은 기술적으로는 가능하지만, 소비자가 asChild로
  * 넣은 루트가 <a>처럼 그 자체로 인터랙티브 엘리먼트라면 button-in-anchor라는 유효하지
  * 않은 중첩이 생긴다(HTML 스펙상 interactive content는 다른 interactive content를
- * 포함할 수 없다). Badge/Icon 등은 이런 충돌이 구조적으로 발생하지 않아 asChild가
- * 안전하지만, Tag는 onRemove 유무에 따라 같은 컴포넌트가 안전할 때도 있고 위험할
- * 때도 있어 축을 아예 열지 않는 것이 낫다고 판단했다.
+ * 포함할 수 없다). Badge는 이런 충돌이 구조적으로 발생하지 않아 asChild가 안전하지만,
+ * Tag는 onRemove 유무에 따라 같은 컴포넌트가 안전할 때도 있고 위험할 때도 있어 축을
+ * 아예 열지 않는 것이 낫다고 판단했다.
  */
 export const Tag = forwardRef<HTMLSpanElement, TagProps>(function Tag(
   {
@@ -56,6 +64,7 @@ export const Tag = forwardRef<HTMLSpanElement, TagProps>(function Tag(
     colorScheme = 'primary',
     isRound = false,
     onRemove,
+    removeLabel,
     isDisabled = false,
     className,
     children,
@@ -63,11 +72,13 @@ export const Tag = forwardRef<HTMLSpanElement, TagProps>(function Tag(
   },
   ref,
 ) {
-  // children이 순수 문자열일 때만 "{라벨} 삭제"로 구체화한다. 목록에 태그가 여러 개
-  // 있을 때 제거 버튼이 전부 "삭제"라는 같은 이름으로 읽히는 문제를 가장 흔한
-  // 경우(문자열 라벨)에서는 없앤다. children이 아이콘을 섞은 ReactNode 트리라면
-  // 신뢰할 수 있게 문자열화할 방법이 없어 일반 라벨로 떨어진다.
-  const removeLabel = typeof children === 'string' ? `${children} 삭제` : '태그 삭제'
+  // children이 순수 문자열일 때만 "Remove {라벨}"로 구체화한다. 목록에 태그가 여러
+  // 개 있을 때 제거 버튼이 전부 같은 이름으로 읽히는 문제를 가장 흔한 경우(문자열
+  // 라벨)에서는 없앤다. children이 아이콘을 섞은 ReactNode 트리라면 신뢰할 수
+  // 있게 문자열화할 방법이 없어 일반 라벨로 떨어진다. removeLabel을 소비자가
+  // 직접 넘겼으면 이 계산 자체를 건너뛰고 그 값을 그대로 쓴다.
+  const resolvedRemoveLabel =
+    removeLabel ?? (typeof children === 'string' ? `Remove ${children}` : 'Remove tag')
 
   const handleRemoveClick = (event: MouseEvent<HTMLButtonElement>) => {
     // Tag 루트에 소비자가 자기 onClick(예: "태그 클릭 = 선택")을 얹었을 수 있다.
@@ -86,6 +97,9 @@ export const Tag = forwardRef<HTMLSpanElement, TagProps>(function Tag(
       data-scheme={colorScheme}
       data-round={isRound || undefined}
       data-disabled={isDisabled || undefined}
+      // onRemove가 있을 때만 켠다 — 이 값이 있어야 트레일링 패딩이 제거 버튼용으로
+      // 줄어든다(Fix 1 I1). 없으면 Badge와 완전히 같은 padding-inline을 쓴다.
+      data-removable={onRemove ? true : undefined}
       {...rest}
     >
       <span className={styles.label}>{children}</span>
@@ -93,7 +107,7 @@ export const Tag = forwardRef<HTMLSpanElement, TagProps>(function Tag(
         <button
           type="button"
           className={styles.removeButton}
-          aria-label={removeLabel}
+          aria-label={resolvedRemoveLabel}
           disabled={isDisabled}
           onClick={handleRemoveClick}
         >
