@@ -1,0 +1,34 @@
+import { forwardRef, type CSSProperties, type HTMLAttributes } from 'react'
+import { cx } from '../../utils/cx'
+import styles from './AspectRatio.module.css'
+
+export interface AspectRatioProps extends HTMLAttributes<HTMLDivElement> {
+  /** 가로/세로 비율(가로 나누기 세로). 기본 16/9 */
+  ratio?: number
+}
+
+/**
+ * ratio는 CSS `aspect-ratio` 단독으로 구현한다(스펙 §4-5) — padding-bottom
+ * 트릭이나 절대 위치 오버레이 같은 폴리필이 필요 없다. 값이 컴포넌트 CSS에
+ * 하드코딩된 치수가 아니라 소비자가 매번 다르게 넘기는 런타임 값이라, 이걸
+ * tokens.css에 올리는 건 의미가 없다 — "고정 치수는 토큰으로" 규약은 디자인이
+ * 정한 상수를 위한 것이고, ratio는 그 반대(소비자가 정하는 값)다. CSS 변수로
+ * 인스턴스에 실어 스타일시트는 `var(--uikit-aspect-ratio, 16 / 9)`만 읽는다.
+ */
+export const AspectRatio = forwardRef<HTMLDivElement, AspectRatioProps>(function AspectRatio(
+  { ratio, style, className, children, ...rest },
+  ref,
+) {
+  // CSSProperties 타입에는 커스텀 프로퍼티 키가 없어 캐스트가 필요하다 — Button/Badge의
+  // ElementType 캐스트와 같은 성격의, 공개 타입은 그대로 두고 로컬 구현에서만 우회하는 경우다.
+  const resolvedStyle = {
+    ...style,
+    ...(ratio === undefined ? {} : { '--uikit-aspect-ratio': ratio }),
+  } as CSSProperties
+
+  return (
+    <div ref={ref} className={cx(styles.aspectRatio, className)} style={resolvedStyle} {...rest}>
+      {children}
+    </div>
+  )
+})
