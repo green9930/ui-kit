@@ -1,0 +1,52 @@
+/* 하우스 룰: 소비자의 `kbd { font-family: ... }` 전역 리셋에 specificity 0으로 양보한다 */
+:where(.kbd) {
+  font-family: var(--uikit-font-family, inherit);
+}
+
+/*
+ * Kbd도 Code와 같은 이유로 항상 모노스페이스다 — 키캡 표기는 고정폭이어야
+ * "Ctrl"과 "l"처럼 글자폭이 다른 문자가 섞여도 키캡 폭이 들쭉날쭉하지 않다.
+ * 위 하우스룰은 specificity 0이라 바로 다음에 오는 `.kbd` 자신의 (0,1,0) 규칙이
+ * 소스 순서만으로 이겨 모노 폰트가 기본이 되면서도, 소비자의 동일 specificity
+ * className이 이 스타일시트보다 나중에 로드되면 여전히 그 쪽이 이긴다.
+ */
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  font-family: var(--uikit-font-family-mono, monospace);
+  font-weight: var(--uikit-font-weight-medium);
+  line-height: var(--uikit-line-height-none);
+  color: var(--uikit-color-fg);
+  background-color: var(--uikit-color-surface-subtle);
+  border: var(--uikit-border-width-thin) solid var(--uikit-color-border-strong);
+  border-radius: var(--uikit-radius-sm);
+  /* 키캡이 눌려 있는 듯한 입체감을 주는 장식용 밑선. 1px 오프셋은 Global
+     Constraints의 1~2px 데코레이션 예외에 해당해 토큰화하지 않는다. */
+  box-shadow: inset 0 -1px 0 var(--uikit-color-border-strong);
+  white-space: nowrap;
+}
+
+/*
+ * 아래부터 `.kbd` 뒤에 오는 조건은 전부 `:where()`로 감싸 specificity를 (0,1,0)에
+ * 고정한다.
+ */
+
+/* ---- size ----
+ * 새 치수 토큰을 열지 않고 Badge/Tag가 쓰는 --uikit-badge-height-*를 그대로
+ * 빌려온다 — 키캡도 같은 "높이로 크기를 구분하는" 사다리 규약(§5)을 따르는
+ * 인라인 표식이라 별도 스케일을 만들 이유가 없다.
+ */
+
+.kbd:where([data-size='sm']) {
+  height: var(--uikit-badge-height-sm);
+  padding-inline: var(--uikit-space-1-5);
+  font-size: var(--uikit-font-size-xs);
+}
+
+.kbd:where([data-size='md']) {
+  height: var(--uikit-badge-height-md);
+  padding-inline: var(--uikit-space-2);
+  font-size: var(--uikit-font-size-sm);
+}
