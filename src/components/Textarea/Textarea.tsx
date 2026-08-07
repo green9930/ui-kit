@@ -97,6 +97,27 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
     adjustHeight()
   }, [adjustHeight, value, defaultValue])
 
+  // autoResize가 꺼지면 이전에 JS가 박아둔 인라인 height를 지운다 — 안 지우면
+  // CSS(rows/resize)가 다시 통제권을 가져야 할 상황에도 마지막으로 계산된 px
+  // 값이 인라인 스타일로 남아 우선한다.
+  useEffect(() => {
+    if (!autoResize && nodeRef.current) {
+      nodeRef.current.style.height = ''
+    }
+  }, [autoResize])
+
+  // 매 렌더 새 클로저를 ref에 넘기면 React가 콜백을 detach(null)→attach(node)로
+  // 재호출한다 — 소비자가 cleanup을 반환하는 콜백 ref를 넘겼다면 부모가 리렌더될
+  // 때마다 그 cleanup/setup이 불필요하게 다시 돈다(Task 0이 Slot에서 고친 것과
+  // 같은 종류의 회귀). ref가 바뀌지 않는 한 같은 콜백을 재사용한다.
+  const setRefs = useCallback(
+    (node: HTMLTextAreaElement | null) => {
+      nodeRef.current = node
+      assignRef(ref, node)
+    },
+    [ref],
+  )
+
   const resolvedResize = autoResize ? 'none' : resize
 
   return (
@@ -106,6 +127,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
       data-variant={variant}
       data-invalid={isInvalid || undefined}
       data-disabled={isDisabled || undefined}
+      data-readonly={isReadOnly || undefined}
       data-full-width={fullWidth || undefined}
     >
       {startSlot ? (
@@ -114,10 +136,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
         </span>
       ) : null}
       <textarea
-        ref={(node) => {
-          nodeRef.current = node
-          assignRef(ref, node)
-        }}
+        ref={setRefs}
         className={styles.textarea}
         rows={rows}
         value={value}

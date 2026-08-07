@@ -1,6 +1,6 @@
-import { createRef } from 'react'
+import { createRef, useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Textarea } from './Textarea'
 import '../../styles/tokens.css'
@@ -55,6 +55,18 @@ describe('Textarea', () => {
     expect(screen.getByRole('textbox')).toBeDisabled()
   })
 
+  it('maps isReadOnly to the native readOnly attribute and a data attribute on the wrapper', () => {
+    render(<Textarea isReadOnly defaultValue="고정값" />)
+    const textarea = screen.getByRole('textbox')
+    expect(textarea).toHaveAttribute('readonly')
+    expect(textarea.parentElement).toHaveAttribute('data-readonly', 'true')
+  })
+
+  it('marks fullWidth with a data attribute on the wrapper', () => {
+    render(<Textarea fullWidth />)
+    expect(screen.getByRole('textbox').parentElement).toHaveAttribute('data-full-width', 'true')
+  })
+
   it('passes rows through to the native textarea', () => {
     render(<Textarea rows={6} />)
     expect(screen.getByRole('textbox')).toHaveAttribute('rows', '6')
@@ -96,6 +108,57 @@ describe('Textarea', () => {
     const textarea = screen.getByRole('textbox') as HTMLTextAreaElement
     await user.type(textarea, '내용')
     expect(textarea.style.height).toBe('')
+  })
+
+  // 제어 경로: value가 리렌더로 바뀔 때도(타이핑이 아니라 부모가 value를 갱신하는
+  // 경우) 높이가 재계산돼야 한다. 위 테스트는 onInput(비제어 타이핑) 경로만 덮는다.
+  it('grows height on a controlled value change when autoResize is on', () => {
+    const scrollHeightSpy = vi
+      .spyOn(HTMLTextAreaElement.prototype, 'scrollHeight', 'get')
+      .mockReturnValue(200)
+
+    function Controlled() {
+      const [value, setValue] = useState('한 줄')
+      return (
+        <>
+          <Textarea autoResize value={value} onChange={(e) => setValue(e.target.value)} />
+          <button onClick={() => setValue('여러 줄\n로 늘어난\n내용')}>확장</button>
+        </>
+      )
+    }
+
+    render(<Controlled />)
+    const textarea = screen.getByRole('textbox') as HTMLTextAreaElement
+    fireEvent.click(screen.getByRole('button', { name: '확장' }))
+
+    expect(textarea.style.height).toBe('200px')
+    scrollHeightSpy.mockRestore()
+  })
+
+  // M1 회귀 테스트. autoResize가 꺼지면 이전에 박아둔 인라인 height를 지워야
+  // CSS(rows/resize)가 다시 통제권을 가진다.
+  it('clears the pinned inline height when autoResize turns off', () => {
+    const scrollHeightSpy = vi
+      .spyOn(HTMLTextAreaElement.prototype, 'scrollHeight', 'get')
+      .mockReturnValue(150)
+
+    function Toggle() {
+      const [auto, setAuto] = useState(true)
+      return (
+        <>
+          <Textarea autoResize={auto} defaultValue="내용" />
+          <button onClick={() => setAuto(false)}>고정폭으로</button>
+        </>
+      )
+    }
+    render(<Toggle />)
+    const textarea = screen.getByRole('textbox') as HTMLTextAreaElement
+    expect(textarea.style.height).toBe('150px')
+
+    fireEvent.click(screen.getByRole('button', { name: '고정폭으로' }))
+
+    expect(textarea.style.height).toBe('')
+    scrollHeightSpy.mockRestore()
   })
 
   it('spreads native props onto the textarea', () => {

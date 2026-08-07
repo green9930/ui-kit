@@ -78,6 +78,11 @@
   cursor: not-allowed;
 }
 
+/* disabled와 구분되는 별도 시각 상태다 — Input.module.css와 동일한 근거. */
+.group:where([data-readonly]) {
+  background-color: var(--uikit-color-surface-subtle);
+}
+
 .group:where([data-full-width]) {
   width: 100%;
 }
@@ -112,6 +117,10 @@
 
 .textarea:where(:disabled) {
   cursor: not-allowed;
+}
+
+.textarea:where(:read-only) {
+  cursor: default;
 }
 
 /* resize는 JS가 아니라 data-resize를 통해 순수 CSS로만 결정한다 — autoResize일 때
