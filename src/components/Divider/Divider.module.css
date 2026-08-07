@@ -47,27 +47,54 @@
 }
 
 /* ---- label 있음: 양옆에 선을 두른 텍스트 ----
- * role=separator를 씌우지 않는다(Divider.tsx 주석 참고) — 순수한 grouping div다.
- * vertical + label 조합은 지원하지 않아 이 클래스는 항상 horizontal로만 쓰인다.
+ * role=separator를 그대로 유지한다(Divider.tsx 주석 참고) — 이름은 aria-label/
+ * aria-labelledby가 싣는다. 리뷰 라운드 1 Important 3 이후로 두 orientation
+ * 모두 지원한다 — vertical에서는 flex-direction만 세로로 바꾸고 텍스트는 돌리지
+ * 않는다(꾸미지 않은 렌더링도 허용된다는 지침을 따름).
  */
 
 .withLabel {
   display: flex;
   align-items: center;
-  width: 100%;
   gap: var(--uikit-space-3);
+}
+
+.withLabel:where([data-orientation='horizontal']) {
+  flex-direction: row;
+  width: 100%;
+}
+
+.withLabel:where([data-orientation='vertical']) {
+  flex-direction: column;
+  height: 100%;
+  align-self: stretch;
 }
 
 .line {
   flex: 1;
-  height: var(--uikit-border-width-thin);
   background-color: var(--uikit-color-border);
 }
 
+.withLabel:where([data-orientation='horizontal']) .line {
+  height: var(--uikit-border-width-thin);
+}
+
+.withLabel:where([data-orientation='vertical']) .line {
+  width: var(--uikit-border-width-thin);
+}
+
 .withLabel:where([data-variant='dashed']) .line {
-  height: 0;
   background-color: transparent;
+}
+
+.withLabel:where([data-variant='dashed'][data-orientation='horizontal']) .line {
+  height: 0;
   border-top: var(--uikit-border-width-thin) dashed var(--uikit-color-border);
+}
+
+.withLabel:where([data-variant='dashed'][data-orientation='vertical']) .line {
+  width: 0;
+  border-left: var(--uikit-border-width-thin) dashed var(--uikit-color-border);
 }
 
 .label {

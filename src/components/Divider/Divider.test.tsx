@@ -43,38 +43,62 @@ describe('Divider', () => {
     })
   })
 
+  // 리뷰 라운드 1 Important 2 — separator는 Name From: author라서 aria-label/
+  // aria-labelledby가 정식 경로다. role을 떼는 이전 접근은 구획 경계 자체를
+  // 접근성 트리에서 지워버렸다.
   describe('with a label', () => {
-    // ARIA separator는 name-from-content 대상이 아니고 텍스트를 담는 용도가 아니다
-    // (Divider.tsx 주석 참고) — label이 있으면 role=separator를 아예 씌우지 않는다.
-    it('does not expose role=separator once a label is given', () => {
+    it('keeps role=separator even with a label', () => {
       render(<Divider label="OR" />)
-      expect(screen.queryByRole('separator')).not.toBeInTheDocument()
+      expect(screen.getByRole('separator')).toBeInTheDocument()
     })
 
-    it('renders the label as plain, normally-exposed text', () => {
+    it('exposes the string label as the separator\'s accessible name via aria-label', () => {
       render(<Divider label="OR" />)
-      expect(screen.getByText('OR')).toBeInTheDocument()
+      const separator = screen.getByRole('separator', { name: 'OR' })
+      expect(separator).toHaveAttribute('aria-label', 'OR')
+      expect(separator).not.toHaveAttribute('aria-labelledby')
+    })
+
+    it('exposes a ReactNode label via aria-labelledby pointing at the rendered span', () => {
+      render(<Divider label={<strong>OR</strong>} data-testid="divider" />)
+      const separator = screen.getByTestId('divider')
+      const labelledby = separator.getAttribute('aria-labelledby')
+      expect(labelledby).toBeTruthy()
+      expect(separator).not.toHaveAttribute('aria-label')
+      expect(document.getElementById(labelledby as string)?.textContent).toBe('OR')
+    })
+
+    it('renders the label visibly (still findable by text) while marking it aria-hidden', () => {
+      render(<Divider label="OR" />)
+      const label = screen.getByText('OR')
+      expect(label).toHaveAttribute('aria-hidden', 'true')
     })
 
     it('hides the two decorative line segments from assistive tech', () => {
       render(<Divider label="OR" data-testid="divider" />)
       const divider = screen.getByTestId('divider')
       const hiddenSpans = divider.querySelectorAll('[aria-hidden="true"]')
-      expect(hiddenSpans).toHaveLength(2)
+      // 장식용 선 2개 + 라벨 span 1개(위 테스트에서 확인) = 3개.
+      expect(hiddenSpans).toHaveLength(3)
     })
 
-    it('does not double-expose the label (it is not also read as a separator name)', () => {
+    // aria-label이 항상 콘텐츠보다 이기고 separator는 애초에 name-from-content 대상이
+    // 아니므로, "이름이 label과 같다"만 보면 aria-hidden을 지워도 여전히 통과하는
+    // 눈속임 체크가 된다(리뷰 라운드 1 M9). 그래서 accname이 정확히 하나의 값으로
+    // 수렴하는지(중복/모호함 없이)까지 확인한다.
+    it('resolves to exactly one separator with that accessible name (no ambiguous double id/reference)', () => {
       render(<Divider label="OR" />)
-      // separator 자체가 없으니 accessible name 계산 대상도 없다 — 텍스트 하나만 존재한다.
-      expect(screen.getAllByText('OR')).toHaveLength(1)
+      expect(screen.getAllByRole('separator', { name: 'OR' })).toHaveLength(1)
     })
 
-    // vertical + label은 지원하지 않는다(Divider.tsx 주석) — label을 없었던 것처럼
-    // 무시하고 순수 구분선으로 되돌아간다.
-    it('ignores label when orientation is vertical, falling back to a plain separator', () => {
-      render(<Divider label="OR" orientation="vertical" />)
-      expect(screen.queryByText('OR')).not.toBeInTheDocument()
-      expect(screen.getByRole('separator')).toBeInTheDocument()
+    // 리뷰 라운드 1 Important 3 — 이전에는 vertical + label을 조용히 지웠다. 이제는
+    // 두 orientation 모두 렌더한다.
+    it('renders the label for vertical orientation too, instead of silently discarding it', () => {
+      render(<Divider label="OR" orientation="vertical" data-testid="divider" />)
+      expect(screen.getByText('OR')).toBeInTheDocument()
+      const separator = screen.getByTestId('divider')
+      expect(separator).toHaveAttribute('data-orientation', 'vertical')
+      expect(separator).toHaveAttribute('aria-orientation', 'vertical')
     })
   })
 

@@ -41,3 +41,13 @@ export const WithLabel: Story = {
   args: { label: 'OR' },
   parameters: { fixedWidth: 480 },
 }
+
+/** vertical + label(리뷰 라운드 1 이후 지원) — 세로 방향으로 렌더되되 텍스트 자체는
+ *  돌리지 않는다. */
+export const VerticalWithLabel: Story = {
+  render: (args) => (
+    <div style={{ display: 'flex', height: 160, alignItems: 'stretch' }}>
+      <Divider {...args} orientation="vertical" label="OR" />
+    </div>
+  ),
+}
