@@ -129,6 +129,15 @@ export const Avatar = forwardRef<HTMLSpanElement, AvatarProps>(function Avatar(
           onError={() => setStatus('error')}
         />
       ) : null}
+      {/*
+       * name이 없을 때 이 span을 숨기지 않는다 — Image의 리뷰 라운드 1 M4에서 같은
+       * 모양의 조건을 검토했지만 Avatar는 고치지 않기로 했다(Image.tsx의 fallback
+       * 아키텍처 주석 참고). Image의 alt=""는 HTML이 표준화한 "이 이미지는 의미가
+       * 없다"는 명시적 선언이라 실패 후에도 조용해야 하지만, Avatar의 name 부재는
+       * "장식용"이 아니라 그냥 "텍스트 이름을 안 줬다"는 뜻이다 — 소비자가 넘긴
+       * 커스텀 fallback(예: 자체 aria-label을 가진 아이콘)이 자기 접근성 시맨틱을
+       * 그대로 노출하고 싶을 수 있어, 강제로 가리면 그 경로를 막아버린다.
+       */}
       {showingFallback ? (
         <span className={styles.fallback} aria-hidden={name ? true : undefined}>
           {fallbackContent}
