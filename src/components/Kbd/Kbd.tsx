@@ -1,6 +1,5 @@
-import { forwardRef, type ElementType, type HTMLAttributes } from 'react'
+import { forwardRef, type HTMLAttributes } from 'react'
 import { cx } from '../../utils/cx'
-import { Slot } from '../../utils/Slot'
 import styles from './Kbd.module.css'
 
 /** Kbd는 sm/md 두 단계만 갖는다(§4-3) — 공통 Size(sm/md/lg)를 그대로 재사용하지
@@ -12,20 +11,21 @@ export interface KbdProps extends HTMLAttributes<HTMLElement> {
   /** 크기 단계. 기본 'sm' — 본문 속에 흐르며 다른 텍스트 사이에 끼는 용도가
    *  가장 흔해 더 작은 쪽을 기본으로 둔다 */
   size?: KbdSize
-  /** 자식 엘리먼트를 대신 렌더링한다 */
-  asChild?: boolean
 }
 
+/**
+ * asChild는 갖지 않는다(스펙 §4-2 2026-08-07 판정) — 구조적으로는 가능하지만
+ * 지금 바꿀 이유가 마땅치 않고, npm 공개 배포라 한번 내보낸 API는 영원히 지원해야
+ * 한다. 나중에 여는 건 비파괴적이지만 지금 여는 건 되돌릴 수 없는 결정이라 미룬다.
+ * 렌더 대상 태그가 항상 <kbd> 하나뿐이라 ElementType 캐스트도 더는 필요 없다.
+ */
 export const Kbd = forwardRef<HTMLElement, KbdProps>(function Kbd(
-  { size = 'sm', asChild = false, className, children, ...rest },
+  { size = 'sm', className, children, ...rest },
   ref,
 ) {
-  // Button/Link와 동일한 이유의 ElementType 캐스트.
-  const Component: ElementType = asChild ? Slot : 'kbd'
-
   return (
-    <Component ref={ref} className={cx(styles.kbd, className)} data-size={size} {...rest}>
+    <kbd ref={ref} className={cx(styles.kbd, className)} data-size={size} {...rest}>
       {children}
-    </Component>
+    </kbd>
   )
 })

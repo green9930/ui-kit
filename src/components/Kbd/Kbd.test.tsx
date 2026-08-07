@@ -46,17 +46,6 @@ describe('Kbd', () => {
     expect(getComputedStyle(kbd).height).toBe('999px')
   })
 
-  it('renders the child element when asChild is set', () => {
-    render(
-      <Kbd asChild size="md">
-        <span>⌘</span>
-      </Kbd>,
-    )
-    const el = screen.getByText('⌘')
-    expect(el.tagName).toBe('SPAN')
-    expect(el).toHaveAttribute('data-size', 'md')
-  })
-
   it('forwards ref to the kbd element', () => {
     const ref = createRef<HTMLElement>()
     render(<Kbd ref={ref}>Ctrl</Kbd>)
