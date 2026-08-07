@@ -50,15 +50,21 @@ describe('Text', () => {
   })
 
   // truncate={1}도 truncate={2}와 같은 -webkit-line-clamp 경로를 타는지 확인한다.
-  // jsdom은 실제 레이아웃 클램프를 렌더링하진 않지만, 선언된 값이 캐스케이드에서
-  // 이겼는지는 getComputedStyle로 검증 가능하다.
-  it('applies the same -webkit-line-clamp mechanism for truncate=1 and truncate=2', () => {
-    render(<Text truncate={1}>한 줄로 잘려야 하는 아주 긴 문장입니다</Text>)
-    const text = screen.getByText('한 줄로 잘려야 하는 아주 긴 문장입니다')
+  // jsdom은 실제 레이아웃 클램프를 렌더링하진 않지만, 클램프에 필요한 네 속성
+  // (display/-webkit-box-orient/-webkit-line-clamp/overflow)이 전부 캐스케이드에서
+  // 이겼는지는 getComputedStyle로 검증 가능하다. Fix 1 M7 — 이전 버전은 제목이
+  // "truncate=1과 truncate=2" 둘 다를 가리켰지만 실제로는 1만 돌렸고, 클램프를
+  // 만드는 네 속성 중 두 개(-webkit-box-orient/-webkit-line-clamp)는 검증하지
+  // 않았다. 둘 다 돌리고 네 속성을 전부 확인한다.
+  it.each([1, 2])('applies every -webkit-line-clamp co-operating property for truncate=%i', (n) => {
+    render(<Text truncate={n}>{`${n}줄로 잘려야 하는 아주 긴 문장입니다`}</Text>)
+    const text = screen.getByText(`${n}줄로 잘려야 하는 아주 긴 문장입니다`)
     const computed = getComputedStyle(text)
     expect(computed.display).toBe('-webkit-box')
+    expect(computed.getPropertyValue('-webkit-box-orient')).toBe('vertical')
+    expect(computed.getPropertyValue('-webkit-line-clamp')).toBe('var(--uikit-line-clamp)')
     expect(computed.overflow).toBe('hidden')
-    expect(text.style.getPropertyValue('--uikit-text-line-clamp')).toBe('1')
+    expect(text.style.getPropertyValue('--uikit-line-clamp')).toBe(String(n))
   })
 
   it('does not apply truncate styles when the prop is omitted', () => {
@@ -66,17 +72,6 @@ describe('Text', () => {
     const text = screen.getByText('잘리지 않는 문장')
     expect(text).not.toHaveAttribute('data-truncate')
     expect(getComputedStyle(text).display).not.toBe('-webkit-box')
-  })
-
-  it('renders the child element when asChild is set', () => {
-    render(
-      <Text asChild size="lg">
-        <span>인라인 텍스트</span>
-      </Text>,
-    )
-    const el = screen.getByText('인라인 텍스트')
-    expect(el.tagName).toBe('SPAN')
-    expect(el).toHaveAttribute('data-size', 'lg')
   })
 
   it('forwards ref to the paragraph element', () => {

@@ -90,11 +90,16 @@
  * 줄 수는 인스턴스별로 달라 클래스가 아니라 인라인 스타일의 CSS 변수로 흘려보낸다
  * (Text.tsx). truncate={1}도 이 경로를 그대로 탄다 — 별도의 text-overflow:ellipsis
  * 단일 줄 경로를 두지 않는다는 게 §6-4 결정이다.
+ *
+ * 변수 이름은 --uikit-text-line-clamp가 아니라 --uikit-line-clamp다(Fix 1 M4) —
+ * Heading이 Text를 import할 수 없어(Tier 1 규약) 같은 메커니즘을 독립적으로
+ * 재선언하는데, 이름에 "text"가 박혀 있으면 Heading이 자기 것이 아닌 남의 이름을
+ * 빌려 쓰는 모양이 된다. 두 컴포넌트가 대등하게 공유하는 이름으로 바꿨다.
  */
 .text:where([data-truncate]) {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: var(--uikit-text-line-clamp);
+  -webkit-line-clamp: var(--uikit-line-clamp);
   overflow: hidden;
   /* 줄 바꿈 없는 긴 단어(URL 등)가 클램프 계산을 무너뜨리지 않도록 강제로 끊는다 */
   overflow-wrap: anywhere;

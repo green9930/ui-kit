@@ -1,11 +1,5 @@
-import {
-  forwardRef,
-  type CSSProperties,
-  type ElementType,
-  type HTMLAttributes,
-} from 'react'
+import { forwardRef, type CSSProperties, type HTMLAttributes } from 'react'
 import { cx } from '../../utils/cx'
-import { Slot } from '../../utils/Slot'
 import type { FontWeight, TextSize, Tone } from '../../types'
 import styles from './Text.module.css'
 
@@ -29,39 +23,27 @@ export interface TextProps extends HTMLAttributes<HTMLParagraphElement> {
   truncate?: number
   /** 모노스페이스 폰트로 전환한다(예: 숫자 표, 코드 조각이 아닌 일반 텍스트에서 자릿수 정렬용) */
   mono?: boolean
-  /** 자식 엘리먼트를 대신 렌더링한다(예: span/div로 태그 교체) */
-  asChild?: boolean
 }
 
+/**
+ * asChild는 갖지 않는다(스펙 §4-2 2026-08-07 판정) — Text는 구조적으로는 asChild가
+ * 가능하지만 지금 바꿀 이유가 마땅치 않고, npm 공개 배포라 한번 내보낸 API는 영원히
+ * 지원해야 한다. 나중에 여는 건 비파괴적이지만 지금 여는 건 되돌릴 수 없는 결정이라
+ * 미룬다.
+ */
 export const Text = forwardRef<HTMLParagraphElement, TextProps>(function Text(
-  {
-    size = 'md',
-    weight,
-    tone = 'default',
-    align,
-    truncate,
-    mono = false,
-    asChild = false,
-    className,
-    style,
-    children,
-    ...rest
-  },
+  { size = 'md', weight, tone = 'default', align, truncate, mono = false, className, style, children, ...rest },
   ref,
 ) {
-  // Button/Link와 동일한 이유로 ElementType 캐스트를 쓴다 — TextProps는 정확한
-  // 공개 API로 남기고, 렌더 대상 선택만 로컬 구현 세부사항으로 좁힌다.
-  const Component: ElementType = asChild ? Slot : 'p'
-
   // truncate는 인스턴스마다 다른 숫자라 클래스가 아니라 CSS 변수로 값을 실어 보낸다.
-  // 소비자가 직접 넘긴 style과 병합하되, --uikit-text-line-clamp는 우리가 정한다.
+  // 소비자가 직접 넘긴 style과 병합하되, --uikit-line-clamp는 우리가 정한다.
   const truncateStyle: CSSProperties | undefined =
     truncate !== undefined
-      ? ({ ...style, '--uikit-text-line-clamp': truncate } as CSSProperties)
+      ? ({ ...style, '--uikit-line-clamp': truncate } as CSSProperties)
       : style
 
   return (
-    <Component
+    <p
       ref={ref}
       className={cx(styles.text, className)}
       style={truncateStyle}
@@ -74,6 +56,6 @@ export const Text = forwardRef<HTMLParagraphElement, TextProps>(function Text(
       {...rest}
     >
       {children}
-    </Component>
+    </p>
   )
 })
