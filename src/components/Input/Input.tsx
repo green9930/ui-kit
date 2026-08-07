@@ -55,6 +55,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
       data-variant={variant}
       data-invalid={isInvalid || undefined}
       data-disabled={isDisabled || undefined}
+      data-readonly={isReadOnly || undefined}
       data-full-width={fullWidth || undefined}
     >
       {startSlot ? (

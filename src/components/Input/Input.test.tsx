@@ -73,9 +73,11 @@ describe('Input', () => {
     expect(screen.getByRole('textbox')).toBeDisabled()
   })
 
-  it('maps isReadOnly to the native readOnly attribute', () => {
+  it('maps isReadOnly to the native readOnly attribute and a data attribute on the wrapper', () => {
     render(<Input isReadOnly defaultValue="고정값" />)
-    expect(screen.getByRole('textbox')).toHaveAttribute('readonly')
+    const input = screen.getByRole('textbox')
+    expect(input).toHaveAttribute('readonly')
+    expect(input.parentElement).toHaveAttribute('data-readonly', 'true')
   })
 
   it('marks fullWidth with a data attribute on the wrapper', () => {
