@@ -59,6 +59,10 @@ describe('Divider', () => {
       expect(separator).not.toHaveAttribute('aria-labelledby')
     })
 
+    // 리뷰 라운드 2 N4 — 이전에는 aria-labelledby 속성 배선(대상 id, 그 텍스트)만
+    // 확인했지, 숨겨진 서브트리를 가로질러 accname을 실제로 계산해내는지는 아무
+    // assertion도 걷지 않았다. hidden-node traversal에 실제로 의존하는 유일한 분기가
+    // 바로 이 ReactNode 경로라, getByRole의 name 매칭으로 accname 계산 자체를 확인한다.
     it('exposes a ReactNode label via aria-labelledby pointing at the rendered span', () => {
       render(<Divider label={<strong>OR</strong>} data-testid="divider" />)
       const separator = screen.getByTestId('divider')
@@ -66,6 +70,7 @@ describe('Divider', () => {
       expect(labelledby).toBeTruthy()
       expect(separator).not.toHaveAttribute('aria-label')
       expect(document.getElementById(labelledby as string)?.textContent).toBe('OR')
+      expect(screen.getByRole('separator', { name: 'OR' })).toBe(separator)
     })
 
     it('renders the label visibly (still findable by text) while marking it aria-hidden', () => {
@@ -82,10 +87,14 @@ describe('Divider', () => {
       expect(hiddenSpans).toHaveLength(3)
     })
 
-    // aria-label이 항상 콘텐츠보다 이기고 separator는 애초에 name-from-content 대상이
-    // 아니므로, "이름이 label과 같다"만 보면 aria-hidden을 지워도 여전히 통과하는
-    // 눈속임 체크가 된다(리뷰 라운드 1 M9). 그래서 accname이 정확히 하나의 값으로
-    // 수렴하는지(중복/모호함 없이)까지 확인한다.
+    // 리뷰 라운드 1 M9에서 지운 이전 버전(getAllByText 카운트)은 DOM 텍스트 노드
+    // 개수만 셀 뿐 accname 계산과 무관해 눈속임 체크였다. 이 assertion 자체는 여전히
+    // 유효하지만(정확히 하나의 separator만 그 이름으로 매치되는지, 즉 id 충돌 등으로
+    // 이름이 모호해지지 않는지 확인) — 라벨 span의 aria-hidden을 지워도 aria-label이
+    // 콘텐츠보다 항상 이기고 separator가 애초에 name-from-content 대상도 아니라서
+    // 여전히 통과한다(리뷰 라운드 2 N3: 주석이 실제로 지키는 것보다 더 강하게
+    // 주장하고 있었다 — aria-hidden 누락을 잡는 건 이 테스트가 아니라 위 :71-75
+    // 테스트다).
     it('resolves to exactly one separator with that accessible name (no ambiguous double id/reference)', () => {
       render(<Divider label="OR" />)
       expect(screen.getAllByRole('separator', { name: 'OR' })).toHaveLength(1)
