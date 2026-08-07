@@ -1,11 +1,5 @@
-import {
-  forwardRef,
-  type CSSProperties,
-  type ElementType,
-  type HTMLAttributes,
-} from 'react'
+import { forwardRef, type CSSProperties, type ElementType, type HTMLAttributes } from 'react'
 import { cx } from '../../utils/cx'
-import { Slot } from '../../utils/Slot'
 import type { FontWeight } from '../../types'
 import styles from './Heading.module.css'
 
@@ -32,6 +26,18 @@ const SIZE_FROM_LEVEL: Record<HeadingLevel, HeadingSize> = {
   6: 'md',
 }
 
+/**
+ * level은 타입 레벨에서만 1~6으로 막혀 있다 — TS를 거치지 않는 JS 소비자나
+ * 런타임에 계산된 값이 범위를 벗어나면(예: level={7}) 두 가지가 동시에 깨진다:
+ * `h7`은 유효한 HTML 태그가 아니라 브라우저가 알 수 없는 커스텀 엘리먼트로 취급해
+ * heading 시맨틱 자체를 잃고, `SIZE_FROM_LEVEL[7]`도 undefined라 어떤 font-size
+ * 규칙도 걸리지 않는다(Fix 1 M5). 1~6으로 클램프해 두 문제를 한 번에 막는다 —
+ * 조용히 잘못된 값을 받아도 최소한 유효한 heading으로는 남는다.
+ */
+function clampLevel(level: number): HeadingLevel {
+  return Math.min(6, Math.max(1, Math.round(level))) as HeadingLevel
+}
+
 export interface HeadingProps extends HTMLAttributes<HTMLHeadingElement> {
   /** 문서 구조상의 시맨틱 레벨(h1~h6). 시각 크기와 분리되어 있으므로 항상 명시한다 */
   level: HeadingLevel
@@ -41,34 +47,32 @@ export interface HeadingProps extends HTMLAttributes<HTMLHeadingElement> {
   weight?: FontWeight
   /** 줄 수 제한. Text와 동일하게 -webkit-line-clamp 하나로 처리한다 */
   truncate?: number
-  /** 자식 엘리먼트를 대신 렌더링한다(레벨은 그대로 유지하고 태그만 바꿀 때는 asChild보다
-   *  className/style로 시각만 바꾸는 편을 권장한다 — asChild는 태그 자체를 바꾼다) */
-  asChild?: boolean
 }
 
+/**
+ * asChild를 명시적으로 갖지 않는다(스펙 §4-2 2026-08-07 판정) — asChild를 주면
+ * 렌더되는 태그가 소비자 것이 되는데 `role="heading"`도 `aria-level`도 따라오지
+ * 않아, `<Heading level={2} asChild><div>`가 heading 의미를 통째로 잃는다.
+ * level과 size를 분리한 이유("붙여두면 접근성을 깨뜨린다")를 asChild가 그대로
+ * 되풀이하는 셈이라 아예 열지 않는다. 태그만 바꾸고 싶으면 className/style로 시각을
+ * 바꾸거나, 정말 다른 시맨틱이 필요하면 level 자체를 바꾼다.
+ */
 export const Heading = forwardRef<HTMLHeadingElement, HeadingProps>(function Heading(
-  {
-    level,
-    size,
-    weight,
-    truncate,
-    asChild = false,
-    className,
-    style,
-    children,
-    ...rest
-  },
+  { level, size, weight, truncate, className, style, children, ...rest },
   ref,
 ) {
-  const resolvedSize = size ?? SIZE_FROM_LEVEL[level]
+  const safeLevel = clampLevel(level)
+  const resolvedSize = size ?? SIZE_FROM_LEVEL[safeLevel]
 
-  // Button/Link와 동일한 이유로 ElementType 캐스트를 쓴다. asChild가 아니면 level이
-  // 그대로 태그를 결정한다 — size는 별도 data-attribute로만 시각에 반영된다.
-  const Component: ElementType = asChild ? Slot : (`h${level}` as ElementType)
+  // 렌더 대상 태그가 h1~h6 여섯 갈래로 갈려 Button/Link와 동일한 이유로 ElementType
+  // 캐스트를 쓴다 — const 바인딩은 초기화식의 리터럴 타입을 그대로 좁혀 들고 있어
+  // `as ElementType`로 명시적으로 지워야 한다(Code.tsx에서 같은 이유로 tsc 에러로
+  // 확인된 패턴).
+  const Component: ElementType = `h${safeLevel}` as ElementType
 
   const truncateStyle: CSSProperties | undefined =
     truncate !== undefined
-      ? ({ ...style, '--uikit-text-line-clamp': truncate } as CSSProperties)
+      ? ({ ...style, '--uikit-line-clamp': truncate } as CSSProperties)
       : style
 
   return (

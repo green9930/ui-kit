@@ -1,7 +1,7 @@
 import { createRef } from 'react'
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { Heading } from './Heading'
+import { Heading, type HeadingLevel } from './Heading'
 import '../../styles/tokens.css'
 
 describe('Heading', () => {
@@ -43,18 +43,19 @@ describe('Heading', () => {
     )
     const heading = screen.getByRole('heading')
     expect(getComputedStyle(heading).display).toBe('-webkit-box')
-    expect(heading.style.getPropertyValue('--uikit-text-line-clamp')).toBe('2')
+    expect(heading.style.getPropertyValue('--uikit-line-clamp')).toBe('2')
   })
 
-  it('renders the child element when asChild is set, keeping level out of the DOM tag', () => {
-    render(
-      <Heading level={2} asChild>
-        <div>div로 렌더링된 Heading</div>
-      </Heading>,
-    )
-    const el = screen.getByText('div로 렌더링된 Heading')
-    expect(el.tagName).toBe('DIV')
-    expect(el).toHaveAttribute('data-size', '3xl')
+  // Fix 1 C2 — asChild가 있던 시절 이 자리에는 "asChild를 켜면 heading 의미를
+  // 잃고 div로 렌더된다"를 정상 동작으로 못박은 테스트가 있었다. asChild 자체를
+  // 뺐으니(스펙 §4-2 판정) 그 파괴적 경로가 아예 존재하지 않는다는 것과, 클램프된
+  // 값을 벗어난 level이 들어와도 heading 시맨틱이 유효하게 유지되는지를 대신
+  // 검증한다(Fix 1 M5).
+  it('clamps an out-of-range level to a valid heading tag instead of rendering an invalid one', () => {
+    render(<Heading level={7 as HeadingLevel}>범위 밖 level</Heading>)
+    const heading = screen.getByRole('heading', { level: 6 })
+    expect(heading.tagName).toBe('H6')
+    expect(heading).toHaveAttribute('data-size', 'md')
   })
 
   it('forwards ref to the heading element', () => {

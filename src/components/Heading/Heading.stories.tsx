@@ -63,11 +63,3 @@ export const Truncate: Story = {
     </div>
   ),
 }
-
-export const AsChild: Story = {
-  render: (args) => (
-    <Heading {...args} asChild>
-      <div>div로 렌더링된 Heading</div>
-    </Heading>
-  ),
-}

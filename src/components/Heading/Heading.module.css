@@ -70,12 +70,14 @@
 
 /* ---- truncate ----
  * Text.module.css와 동일한 메커니즘. Heading이 Text의 CSS를 import할 수 없으므로
- * (Tier 1 컴포넌트 간 import 금지) 그대로 다시 선언한다.
+ * (Tier 1 컴포넌트 간 import 금지) 그대로 다시 선언한다. 변수 이름은
+ * --uikit-line-clamp로 Text와 공유한다(Fix 1 M4) — 원래 --uikit-text-line-clamp였는데
+ * Heading이 "text"라는 남의 이름을 빌려 쓰는 모양이라 대등한 이름으로 바꿨다.
  */
 .heading:where([data-truncate]) {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: var(--uikit-text-line-clamp);
+  -webkit-line-clamp: var(--uikit-line-clamp);
   overflow: hidden;
   overflow-wrap: anywhere;
 }
