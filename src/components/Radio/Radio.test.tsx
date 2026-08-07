@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { createRef } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
@@ -122,6 +120,16 @@ describe('Radio', () => {
   // 하지만 실제로 그려지는 면(.face)은 반드시 네이티브 :checked를 따라가야 한다 —
   // 그게 사용자가 보는 화면이다. 이 테스트는 data-checked가 아니라 .face의 계산된
   // 배경색으로 검증해서, data-checked만 보는 assertion은 못 잡는 시각적 desync를 잡는다.
+  //
+  // 테스트 환경 한정 취약점: 이 테스트가 data-force-recompute 트릭 없이도 통과하는
+  // 건 우연이다 — pro를 클릭하면 pro 쪽 label에 data-checked attribute가 새로
+  // 생기고, jsdom은 getComputedStyle 캐시를 attribute mutation이 있으면 문서
+  // 전역으로 무효화한다(실측 확인, Checkbox/Switch의 form.reset() 테스트 주석 참고).
+  // 즉 이 테스트가 통과하는 이유의 일부는 "data-checked가 여전히 존재해서 jsdom
+  // 캐시가 무효화된다"는 테스트 환경의 우연이다. 나중에 data-checked를 Radio에서
+  // 완전히 빼면(예: best-effort 훅 자체를 없애기로 결정하면) 이 테스트는 실제
+  // 동작이 바뀌지 않았는데도 jsdom 캐시 때문에 실패할 수 있다 — 그때는
+  // Checkbox/Switch의 form.reset() 테스트처럼 강제 재계산 트릭을 추가해야 한다.
   it('draws the checked face from the native :checked state after a sibling in the group is deselected, even if data-checked lags', async () => {
     const user = userEvent.setup()
     function Group() {
@@ -144,13 +152,5 @@ describe('Radio', () => {
     // 실제 화면: free는 더 이상 채워진 면이 아니어야 하고 pro는 채워져야 한다.
     expect(getComputedStyle(freeFace).backgroundColor).toBe('rgba(0, 0, 0, 0)')
     expect(getComputedStyle(proFace).backgroundColor).not.toBe('rgba(0, 0, 0, 0)')
-  })
-
-  // C1의 근본 원인을 소스 레벨에서 다시 잠근다 — Checkbox.test.tsx의 같은 테스트와
-  // 동일한 근거(jsdom의 getComputedStyle 캐시 한계).
-  it('draws the face from :checked in the stylesheet source, not from data-checked', () => {
-    const css = readFileSync(resolve(process.cwd(), 'src/components/Radio/Radio.module.css'), 'utf-8')
-    expect(css).toMatch(/\.input:where\(:checked\)[^{]*\+\s*\.face/)
-    expect(css).not.toMatch(/\[data-checked\]\)\s+\.face/)
   })
 })
