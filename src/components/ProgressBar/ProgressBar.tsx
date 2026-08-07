@@ -3,7 +3,7 @@ import { cx } from '../../utils/cx'
 import type { ColorScheme, Size } from '../../types'
 import styles from './ProgressBar.module.css'
 
-export interface ProgressBarProps extends HTMLAttributes<HTMLDivElement> {
+export interface ProgressBarProps extends Omit<HTMLAttributes<HTMLDivElement>, 'label'> {
   /** height 기준 크기 단계. 기본 'md' */
   size?: Size
   /** 색상 계열. 기본 'primary' */
@@ -12,9 +12,17 @@ export interface ProgressBarProps extends HTMLAttributes<HTMLDivElement> {
   value?: number
   /** value의 상한. 기본 100 */
   max?: number
-  /** 접근 가능한 이름(aria-label). 화면에는 그리지 않는다 — 시각적 캡션이
-   *  필요하면 소비자가 Text 등으로 옆에 직접 둔다(Tier 1은 조합하지 않는다) */
-  label?: string
+  /**
+   * 접근 가능한 이름(aria-label). 화면에는 그리지 않는다 — 시각적 캡션이 필요하면
+   * 소비자가 Text 등으로 옆에 직접 둔다(Tier 1은 조합하지 않는다).
+   *
+   * 필수다(리뷰 라운드 1, Important 1) — `role="progressbar"`는 ARIA의 Accessible
+   * Name Required 역할이라, 이름이 없으면 axe `aria-progressbar-name`(WCAG 4.1.2)을
+   * 위반한다. 옵셔널로 두면 `<ProgressBar value={50} />`처럼 가장 흔한 사용법이
+   * 바로 그 위반을 만들어낸다 — IconButton의 필수 `aria-label`(IconButton.tsx)과
+   * 같은 이유로, 런타임 경고 대신 컴파일 타임에 막는다.
+   */
+  label: string
   /** 진행률을 숫자로도 화면에 보여준다. indeterminate일 때는 보여줄 숫자가
    *  없어 아무것도 렌더하지 않는다 */
   showValue?: boolean
@@ -51,8 +59,13 @@ export const ProgressBar = forwardRef<HTMLDivElement, ProgressBarProps>(function
   ref,
 ) {
   const isIndeterminate = value === undefined
-  const clampedValue = isIndeterminate ? undefined : Math.min(Math.max(value, 0), max)
-  const percent = clampedValue === undefined ? undefined : (clampedValue / max) * 100
+  // max<=0(0 또는 음수)을 그대로 나누면 NaN%/음수 폭이 나온다(리뷰 라운드 1, M10) —
+  // 잘못된 max를 곱셈에서만 살짝 보정하는 대신 기본값(100)으로 완전히 되돌린다.
+  // 그래야 aria-valuemax도 채움 폭 계산과 항상 같은 값을 말해, AT에 알리는 척도와
+  // 화면에 그리는 척도가 어긋나지 않는다.
+  const safeMax = max > 0 ? max : 100
+  const clampedValue = isIndeterminate ? undefined : Math.min(Math.max(value, 0), safeMax)
+  const percent = clampedValue === undefined ? undefined : (clampedValue / safeMax) * 100
 
   return (
     <div
@@ -63,7 +76,7 @@ export const ProgressBar = forwardRef<HTMLDivElement, ProgressBarProps>(function
       data-scheme={colorScheme}
       data-indeterminate={isIndeterminate || undefined}
       aria-valuemin={0}
-      aria-valuemax={max}
+      aria-valuemax={safeMax}
       aria-valuenow={clampedValue}
       aria-busy={isIndeterminate || undefined}
       aria-label={label}

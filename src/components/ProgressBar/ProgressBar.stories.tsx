@@ -12,7 +12,7 @@ const meta = {
       options: ['primary', 'secondary', 'danger', 'warning', 'success'],
     },
   },
-  args: { value: 60 },
+  args: { value: 60, label: '진행률' },
   parameters: { fixedWidth: 480 },
 } satisfies Meta<typeof ProgressBar>
 
