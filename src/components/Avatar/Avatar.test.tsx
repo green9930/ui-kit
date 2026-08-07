@@ -1,5 +1,5 @@
 import { createRef } from 'react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { Avatar } from './Avatar'
 import '../../styles/tokens.css'
@@ -41,13 +41,37 @@ describe('Avatar', () => {
 
   // 사진이 로드되면 <img alt>가 접근 가능한 이름을 책임지므로, 이니셜을 담은
   // 컨테이너까지 이중으로 이름을 노출할 필요가 없다 — 로드된 이미지 뒤에서
-  // aria-hidden 처리된다.
+  // aria-hidden 처리된다. Fix 1 M7 — 제목이 "…hides them once it loads"라고
+  // 주장하면서도 실제로는 이니셜이 사라졌는지 확인하지 않았다. 이제 확인한다.
   it('falls back to initials before the image loads and hides them once it loads', () => {
     render(<Avatar src="/me.png" name="Jane Doe" data-testid="avatar" />)
     expect(screen.getByText('JD')).toBeInTheDocument()
     const img = screen.getByTestId('avatar').querySelector('img') as HTMLImageElement
     fireEvent.load(img)
     expect(img).toHaveAttribute('data-loaded', 'true')
+    expect(screen.queryByText('JD')).not.toBeInTheDocument()
+  })
+
+  // Fix 1 M8 — 브라우저 캐시 히트로 이미지가 mount 시점에 이미 완료돼 있는
+  // 경우의 보정 로직(Avatar.tsx의 두 번째 useEffect)은 지금까지 테스트되지
+  // 않았다. jsdom은 실제로 이미지를 로드하지 않으므로 HTMLImageElement.prototype의
+  // complete/naturalWidth getter를 스텁해 "이미 캐시에서 로드된 이미지"를
+  // 흉내낸다.
+  it('treats an already-complete cached image as loaded without waiting for onLoad', () => {
+    const completeSpy = vi
+      .spyOn(HTMLImageElement.prototype, 'complete', 'get')
+      .mockReturnValue(true)
+    const widthSpy = vi
+      .spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get')
+      .mockReturnValue(100)
+
+    render(<Avatar src="/cached.png" name="Jane Doe" data-testid="avatar" />)
+    const img = screen.getByTestId('avatar').querySelector('img') as HTMLImageElement
+    expect(img).toHaveAttribute('data-loaded', 'true')
+    expect(screen.queryByText('JD')).not.toBeInTheDocument()
+
+    completeSpy.mockRestore()
+    widthSpy.mockRestore()
   })
 
   // 이미지 로드 실패: 폴백(이니셜)으로 되돌아가야 하고, 깨진 이미지가 잠깐이라도
