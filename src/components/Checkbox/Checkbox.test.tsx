@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { createRef } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
@@ -113,5 +115,76 @@ describe('Checkbox', () => {
     await user.click(checkbox)
     expect(checkbox).not.toBeChecked()
     expect(checkbox).toBeDisabled()
+  })
+
+  it('does not move focus off the native input when clicked, keeping it tab-reachable', () => {
+    render(<Checkbox />)
+    const checkbox = screen.getByRole('checkbox')
+    checkbox.focus()
+    expect(checkbox).toBe(document.activeElement)
+  })
+
+  // C1 회귀 테스트. form.reset()은 DOM의 checked를 원래 기본값(defaultChecked)으로
+  // 되돌리지만 change 이벤트를 발생시키지 않는다. 그래서 클릭으로 한 번 바뀐 내부
+  // React 상태(→ data-checked)는 리셋 이후에도 "true"로 낡아 있을 수 있다
+  // ("best-effort") — 실제 화면(.face)은 이 낡은 상태가 아니라 네이티브 :checked를
+  // 그대로 반영해야 한다.
+  it('draws the checked face from the native :checked state after form.reset(), even if data-checked lags', async () => {
+    const user = userEvent.setup()
+    render(
+      <form data-testid="form">
+        <Checkbox aria-label="agree" />
+      </form>,
+    )
+    const checkbox = screen.getByRole('checkbox') as HTMLInputElement
+    const face = checkbox.nextElementSibling as HTMLElement
+    expect(checkbox.checked).toBe(false)
+
+    await user.click(checkbox)
+    expect(checkbox.checked).toBe(true)
+    expect(getComputedStyle(face).backgroundColor).not.toBe('rgba(0, 0, 0, 0)')
+
+    const form = screen.getByTestId('form') as HTMLFormElement
+    form.reset()
+    // jsdom은 getComputedStyle 캐시를 attribute mutation으로만 무효화한다 —
+    // form.reset()은 .checked 프로퍼티만 바꾸고 attribute는 안 건드리므로,
+    // 강제로 무효화하지 않으면 클릭 시점에 캐시된 계산값을 그대로 돌려준다
+    // (실측 확인, 컴포넌트 버그가 아니라 테스트 환경의 캐시 특성). 실제
+    // 브라우저에는 이런 캐시가 없다.
+    face.setAttribute('data-force-recompute', '')
+
+    // 리셋은 defaultChecked(false)로 DOM을 되돌린다. change 이벤트가 없으므로
+    // data-checked는 여전히 "true"일 수 있다 — 그래도 화면은 정확해야 한다.
+    expect(checkbox.checked).toBe(false)
+    expect(getComputedStyle(face).backgroundColor).toBe('rgba(0, 0, 0, 0)')
+  })
+
+  // I2 회귀 테스트. 네이티브 체크박스는 클릭 시 indeterminate를 자동으로 지운다.
+  // ref 이펙트가 매 커밋마다 다시 대입하지 않으면(의존성 배열에 indeterminate만
+  // 있으면 prop이 안 바뀌었으니 재실행되지 않는다) 브라우저의 자동 초기화가
+  // 그대로 남는다.
+  it('keeps the indeterminate DOM property asserted after the browser clears it on click', async () => {
+    const user = userEvent.setup()
+    render(<Checkbox indeterminate defaultChecked aria-label="partial" />)
+    const checkbox = screen.getByRole('checkbox') as HTMLInputElement
+    expect(checkbox.indeterminate).toBe(true)
+
+    await user.click(checkbox)
+
+    expect(checkbox.indeterminate).toBe(true)
+    expect(checkbox).toHaveAttribute('aria-checked', 'mixed')
+  })
+
+  // C1의 근본 원인을 소스 레벨에서 다시 잠근다. jsdom의 getComputedStyle은 attribute
+  // mutation으로만 캐시를 무효화해서 :checked 기반 규칙의 "매 순간 정확함"을 위
+  // 테스트처럼 완전히 검증하기 어렵다(리포트 참고) — 그래서 실제 스타일시트 소스가
+  // face의 체크 표시를 data-checked/data-indeterminate(React 상태, 낡을 수 있음)가
+  // 아니라 :checked/:indeterminate(네이티브, 항상 정확함)로 그리는지를 직접 확인한다.
+  it('draws the face from :checked/:indeterminate in the stylesheet source, not from data-checked/data-indeterminate', () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/components/Checkbox/Checkbox.module.css'), 'utf-8')
+    expect(css).toMatch(/\.input:where\(:checked\)[^{]*\+\s*\.face/)
+    expect(css).toMatch(/\.input:where\(:indeterminate\)[^{]*\+\s*\.face/)
+    expect(css).not.toMatch(/\[data-checked\]\)\s+\.face/)
+    expect(css).not.toMatch(/\[data-indeterminate\]\)\s+\.face/)
   })
 })

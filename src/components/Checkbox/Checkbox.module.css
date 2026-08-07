@@ -102,25 +102,29 @@
   height: var(--uikit-checkbox-size-lg);
 }
 
-/* ---- checked / indeterminate ---- */
+/* ---- checked / indeterminate ----
+ * data-checked/data-indeterminate(React 상태)가 아니라 네이티브 :checked/
+ * :indeterminate 가상 클래스로 그린다. React 상태는 같은 name을 공유하는
+ * 형제가 그룹 배타 선택으로 눌릴 때나 form.reset() 때 change 이벤트 없이
+ * DOM만 바뀌는 경우 낡을 수 있다(실측 확인) — 화면은 항상 실제 DOM을 반영해야
+ * 하므로 data-*는 소비자를 위한 best-effort 훅으로만 남기고 내부 렌더링에는
+ * 쓰지 않는다.
+ */
 
-.root:where([data-checked]) .face,
-.root:where([data-indeterminate]) .face {
+.input:where(:checked):not(:indeterminate) + .face,
+.input:where(:indeterminate) + .face {
   background-color: var(--uikit-scheme-solid-bg);
   border-color: var(--uikit-scheme-solid-bg);
 }
 
-.root:where([data-checked]) .check {
+.input:where(:checked):not(:indeterminate) + .face .check {
   opacity: 1;
 }
 
 /* indeterminate가 checked보다 우선한다 — 체크 표시와 대시가 동시에 보이면 어느
-   쪽도 명확하지 않다 */
-.root:where([data-indeterminate]) .check {
-  opacity: 0;
-}
-
-.root:where([data-indeterminate]) .dash {
+   쪽도 명확하지 않다. 브라우저는 두 프로퍼티를 동시에 true로 둘 수 있으므로
+   :not(:indeterminate)로 checked 쪽 표시를 명시적으로 눌러야 한다. */
+.input:where(:indeterminate) + .face .dash {
   opacity: 1;
 }
 
@@ -148,8 +152,8 @@
   border-color: var(--uikit-color-disabled-border);
 }
 
-.root:where([data-disabled][data-checked]) .face,
-.root:where([data-disabled][data-indeterminate]) .face {
+.root:where([data-disabled]) .input:where(:checked) + .face,
+.root:where([data-disabled]) .input:where(:indeterminate) + .face {
   background-color: var(--uikit-color-disabled-bg);
   border-color: var(--uikit-color-disabled-border);
   color: var(--uikit-color-disabled-fg);
