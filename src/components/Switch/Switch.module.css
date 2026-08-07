@@ -1,0 +1,132 @@
+/* font-family만 specificity 0으로 낮춰 소비자의 `label { font-family: ... }`에 양보한다 */
+:where(.root) {
+  font-family: var(--uikit-font-family, inherit);
+}
+
+.root {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  gap: var(--uikit-space-2);
+  cursor: pointer;
+  color: var(--uikit-color-fg);
+  font-size: var(--uikit-font-size-sm);
+}
+
+/* `.root` 뒤 조건만 :where()로 감싼다 — className을 붙일 수 있는 유일한 요소라서다
+   (Checkbox/Radio와 동일한 근거). */
+
+.root:where([data-disabled]) {
+  cursor: not-allowed;
+  color: var(--uikit-color-disabled-fg);
+}
+
+/* ---- 숨긴 네이티브 input ---- */
+
+.input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---- track ---- */
+
+.track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  border-radius: var(--uikit-radius-full);
+  background-color: var(--uikit-color-border-strong);
+  transition: background-color var(--uikit-duration-fast) var(--uikit-ease-out);
+}
+
+.input:where(:focus-visible) + .track {
+  outline: 2px solid var(--uikit-scheme-focus-ring);
+  outline-offset: 2px;
+}
+
+.thumb {
+  position: absolute;
+  left: var(--uikit-switch-thumb-inset);
+  border-radius: var(--uikit-radius-full);
+  background-color: var(--uikit-color-bg);
+  transition: transform var(--uikit-duration-fast) var(--uikit-ease-out);
+}
+
+/* ---- size ----
+   thumb 크기와 이동 거리는 트랙 W/H에서 유도한다. 이동 거리(W - H)는 inset과
+   무관하다 — 시작 위치도 끝 위치도 inset만큼 안쪽이라 차분을 취하면 상쇄된다. */
+
+.root:where([data-size='sm']) .track {
+  --uikit-switch-w: var(--uikit-switch-width-sm);
+  --uikit-switch-h: var(--uikit-switch-height-sm);
+  width: var(--uikit-switch-w);
+  height: var(--uikit-switch-h);
+}
+
+.root:where([data-size='md']) .track {
+  --uikit-switch-w: var(--uikit-switch-width-md);
+  --uikit-switch-h: var(--uikit-switch-height-md);
+  width: var(--uikit-switch-w);
+  height: var(--uikit-switch-h);
+}
+
+.root:where([data-size='lg']) .track {
+  --uikit-switch-w: var(--uikit-switch-width-lg);
+  --uikit-switch-h: var(--uikit-switch-height-lg);
+  width: var(--uikit-switch-w);
+  height: var(--uikit-switch-h);
+}
+
+.track .thumb {
+  width: calc(var(--uikit-switch-h) - 2 * var(--uikit-switch-thumb-inset));
+  height: calc(var(--uikit-switch-h) - 2 * var(--uikit-switch-thumb-inset));
+}
+
+/* ---- checked ---- */
+
+.root:where([data-checked]) .track {
+  background-color: var(--uikit-scheme-solid-bg);
+}
+
+.root:where([data-checked]) .thumb {
+  transform: translateX(calc(var(--uikit-switch-w) - var(--uikit-switch-h)));
+}
+
+/* ---- hover ---- */
+
+.root:where(:hover:not([data-disabled])) .track {
+  background-color: var(--uikit-color-fg-muted);
+}
+
+.root:where(:hover:not([data-disabled])[data-checked]) .track {
+  background-color: var(--uikit-scheme-solid-bg-hover);
+}
+
+/* ---- disabled ---- */
+
+.root:where([data-disabled]) .track {
+  background-color: var(--uikit-color-disabled-border);
+}
+
+.root:where([data-disabled][data-checked]) .track {
+  background-color: var(--uikit-color-disabled-bg);
+}
+
+/* ---- label placement ---- */
+
+.label {
+  order: 1;
+}
+
+.root:where([data-label-placement='start']) .label {
+  order: -1;
+}
