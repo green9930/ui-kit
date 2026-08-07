@@ -1,0 +1,18 @@
+/* font-family만 specificity 0으로 낮춰 소비자의 `p { font-family: ... }`에 양보한다 */
+:where(.errorMessage) {
+  font-family: var(--uikit-font-family, inherit);
+}
+
+/*
+ * variant/size/colorScheme 축이 없어 조건부 규칙 자체가 없다 — `.errorMessage` 자신의
+ * specificity가 이미 (0,1,0)이라 별도 `:where()` 감싸기 대상이 없다. danger 색은
+ * 스킴 슬롯(`--uikit-scheme-danger-*` 같은 건 존재하지 않는다)이 아니라 semantic.css의
+ * `--uikit-color-danger-fg` 별칭을 직접 읽는다 — colorScheme이 없는 컴포넌트가 의미
+ * 색을 내는 유일한 합법적인 경로다.
+ */
+.errorMessage {
+  margin: 0;
+  color: var(--uikit-color-danger-fg);
+  font-size: var(--uikit-font-size-xs);
+  line-height: var(--uikit-line-height-normal);
+}
