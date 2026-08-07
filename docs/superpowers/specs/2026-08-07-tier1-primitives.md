@@ -63,13 +63,18 @@ Foundation 스펙(`2026-08-05-ui-kit-design.md`)의 공통 규약을 그대로 �
 | 토큰 | light | dark | 쓰는 곳 |
 | --- | --- | --- | --- |
 | `--uikit-color-focus-ring` | primary-500 | primary-400 | Input, Textarea |
-| `--uikit-color-fg-subtle` | gray-400 | gray-500 | HelperText, placeholder |
 | `--uikit-color-input-bg` | `#fff` | gray-800 | Input, Textarea |
 | `--uikit-color-skeleton` | gray-200 | gray-700 | Skeleton |
 | `--uikit-color-skeleton-shine` | gray-100 | gray-600 | Skeleton |
 
-`--uikit-color-fg-subtle`는 기존 `fg` / `fg-muted` 아래 한 단계다. HelperText가
-본문(`fg`)이나 캡션(`fg-muted`)과 같은 무게면 폼 안에서 라벨과 구분이 안 된다.
+**`--uikit-color-fg-subtle`은 만들지 않는다** (2026-08-07 결정). 처음엔 `fg` / `fg-muted`
+아래 한 단계를 두려 했으나, 실측해 보니 `fg-muted`가 이미 AA 바닥에 붙어 있다 —
+라이트 gray-500 = 4.76:1, 다크 gray-400 = 6.96:1. 한 단계 더 옅은 조합(라이트 gray-400
+= 2.56:1, 다크 gray-500 = 3.75:1)은 둘 다 4.5:1 미달이다. **그보다 옅으면서 AA를
+통과하는 세 번째 텍스트 색은 이 그레이 램프에 존재하지 않는다.**
+
+HelperText와 placeholder는 `fg-muted`를 쓰고, 라벨과의 구분은 색이 아니라 글자
+크기로 낸다 — HelperText `font-size-xs`, Label `font-size-sm`.
 
 ### 3-2. 공유 치수 토큰
 
@@ -142,7 +147,7 @@ PasswordInput(Tier 3)이 전부 이 위에 올라가므로 지금 열어둔다.
 
 | 컴포넌트 | variant | size | colorScheme | 그 외 props | 상태 |
 | --- | --- | --- | --- | --- | --- |
-| Text | — | xs sm md lg xl | — | `weight`, `tone`(default/muted/subtle), `align`, `truncate`(줄 수), `mono` | — |
+| Text | — | xs sm md lg xl | — | `weight`, `tone`(default/muted), `align`, `truncate`(줄 수), `mono` | — |
 | Heading | — | (level에서 파생, 재정의 가능) | — | `level`(1–6, 시맨틱), `size`, `weight`, `truncate` | — |
 | Badge | solid / subtle / outline | sm md lg | ✓ | `isRound` | — |
 | Tag | solid / subtle / outline | sm md lg | ✓ | `onRemove`(있으면 X 버튼), `isRound` | hover(제거 가능할 때), disabled |

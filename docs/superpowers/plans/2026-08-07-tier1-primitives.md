@@ -42,7 +42,7 @@ Task 1에서 별칭을 추가해 막는다. `--uikit-color-focus-ring`을 지금
 | 경로 | 변경 |
 |---|---|
 | `src/utils/Slot.tsx` | `composeRefs` 메모이제이션 (Task 0) |
-| `src/styles/semantic.css` | `focus-ring`, `fg-subtle`, `input-bg`, `skeleton*` 추가 |
+| `src/styles/semantic.css` | `focus-ring`, `input-bg`, `skeleton*`, danger 별칭 3종 추가 |
 | `src/styles/tokens.css` | 아이콘 스케일 + 컴포넌트 토큰 12종 추가 |
 | `src/types.ts` | `TextSize`, `AvatarSize`, `IconSize`, `Tone` 추가 |
 | `src/components/<Name>/` | 25개 × 5파일 (구현·스타일·테스트·스토리·배럴) |
@@ -89,7 +89,7 @@ Task 1에서 별칭을 추가해 막는다. `--uikit-color-focus-ring`을 지금
 
 - [ ] **Step 1: `semantic.css`에 시맨틱 토큰 5종 추가**
 
-`--uikit-color-focus-ring`(light primary-500 / dark primary-400), `--uikit-color-fg-subtle`(gray-400 / gray-500), `--uikit-color-input-bg`(#ffffff / gray-800), `--uikit-color-skeleton`(gray-200 / gray-700), `--uikit-color-skeleton-shine`(gray-100 / gray-600).
+`--uikit-color-focus-ring`(light primary-500 / dark primary-400), `--uikit-color-input-bg`(#ffffff / gray-800), `--uikit-color-skeleton`(gray-200 / gray-700), `--uikit-color-skeleton-shine`(gray-100 / gray-600).
 
 danger 별칭 3종도 함께 추가한다 — `--uikit-color-danger-fg`(light danger-700 / dark danger-300), `--uikit-color-danger-border`(light danger-500 / dark danger-400), `--uikit-color-danger-ring`(light danger-500 / dark danger-400). ErrorMessage와 Input/Textarea의 `isInvalid`가 colorScheme 없이 danger 색을 써야 하는데, 별칭이 없으면 팔레트를 직접 읽게 되어 Global Constraints를 위반한다.
 
@@ -105,7 +105,7 @@ danger 별칭 3종도 함께 추가한다 — `--uikit-color-danger-fg`(light da
 
 - [ ] **Step 3: `types.ts`에 공통 타입 추가**
 
-`TextSize = 'xs'|'sm'|'md'|'lg'|'xl'`, `AvatarSize = 'xs'|'sm'|'md'|'lg'|'xl'`, `IconSize = 'xs'|'sm'|'md'|'lg'`, `Tone = 'default'|'muted'|'subtle'`. 기존 `Size`, `ColorScheme`, `Variant`는 그대로.
+`TextSize = 'xs'|'sm'|'md'|'lg'|'xl'`, `AvatarSize = 'xs'|'sm'|'md'|'lg'|'xl'`, `IconSize = 'xs'|'sm'|'md'|'lg'`, `Tone = 'default'|'muted'`. subtle 단계는 없다 — fg-subtle이 AA를 통과할 수 없어 삭제됐다. 기존 `Size`, `ColorScheme`, `Variant`는 그대로.
 
 - [ ] **Step 4: 토큰 플레이그라운드에 신규 토큰 반영**
 
@@ -147,7 +147,7 @@ Input, Textarea, Checkbox, Radio, Switch
 Label, HelperText, ErrorMessage, IconButton, Link
 
 - [ ] Label — `htmlFor`, `isRequired` 표식
-- [ ] HelperText — `--uikit-color-fg-subtle`
+- [ ] HelperText — `--uikit-color-fg-muted` + `font-size-xs`. 라벨과의 구분은 색이 아니라 크기로 낸다
 - [ ] ErrorMessage — `role="alert"` 고정, danger 스킴 슬롯이 아니라 danger 시맨틱 색을 직접 쓴다(스킴 없음)
 - [ ] IconButton — Button 스킴 상속, `width = height` 정사각, `aria-label` 필수(타입 레벨에서 강제)
 - [ ] Link — inline/standalone, `isExternal`(아이콘 + `rel="noopener noreferrer"`), `underline`
@@ -209,7 +209,7 @@ Primitives 아래에 그룹을 나눈다. Foundation 페이지의 토큰 시각�
 - [ ] `font-family` `:where()` 선언이 25개 스타일시트에 다 있는지 확인
 - [ ] 컴포넌트 간 import가 없는지 확인 — `src/components/*/` 내부에서 다른 컴포넌트를 import하는 줄 grep
 - [ ] 컴포넌트 CSS의 리터럴 치수 스캔 (1~2px 장식 상수 예외)
-- [ ] 다크/라이트 양쪽에서 대비 확인 — 특히 새로 추가한 `fg-subtle`과 `input-bg` 위의 placeholder
+- [ ] 다크/라이트 양쪽에서 대비 확인 — 특히 `input-bg` 위의 placeholder와 danger 별칭
 - [ ] `pnpm test && pnpm build` 최종 통과
 - [ ] `follow-ups.md`에 이월 항목 기록
 
