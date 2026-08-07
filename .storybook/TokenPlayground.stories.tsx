@@ -239,7 +239,7 @@ function TokenPlayground() {
           </div>
         </div>
         <p style={{ color: 'var(--uikit-color-fg-muted)', fontSize: 14 }}>
-          여기서 바꾼 값은 다른 모든 스토리에도 그대로 적용됩니다. Primitives/Button으로
+          여기서 바꾼 값은 다른 모든 스토리에도 그대로 적용됩니다. Primitives/Action/Button으로
           이동해 확인해 보세요.
         </p>
       </section>

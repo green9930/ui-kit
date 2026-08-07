@@ -13,7 +13,11 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const Playground: Story = {}
+// 기본 variant='text'는 width:100%라 고정 폭이 없으면 뷰포트 끝까지 늘어난다 —
+// 같은 이유로 480을 받는 Divider의 Playground와 동일한 처리다(리뷰 라운드 1).
+export const Playground: Story = {
+  parameters: { fixedWidth: 480 },
+}
 
 export const Variants: Story = {
   render: () => (
