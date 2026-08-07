@@ -89,7 +89,9 @@ describe('Tag', () => {
   // Badge.test.tsx에서 실측으로 확인한 것과 같은 jsdom 한계다(background-color/color는
   // var()를 리터럴 텍스트로 보존하는데 border-color만 다르다). outline의
   // border-color는 getComputedStyle이 아니라 실제 주입된 CSSOM 규칙에서 선언값을
-  // 직접 읽어 검증한다.
+  // 직접 읽어 검증한다 — 이 엘리먼트를 겨냥하는 파싱된 규칙이 이 토큰을 선언한다는
+  // 것까지는 증명하지만, 캐스케이드에서 실제로 이겼는지는 증명하지 못한다(Fix 1
+  // 라운드 2 I3-b — Badge.test.tsx의 동일 주석 참고).
   function findRuleDeclaration(selectorText: string, property: string): string | undefined {
     for (const sheet of Array.from(document.styleSheets)) {
       let rules: CSSRuleList
@@ -112,39 +114,37 @@ describe('Tag', () => {
   // import할 수 없어(Tier 1 규약) CSS를 독립적으로 다시 선언하므로, 매핑이 파일
   // 사이에서 갈리는 드리프트가 이 테스트 없이는 잡히지 않는다.
   it('reads the correct scheme slot for each variant (solid -> solid-*, subtle -> subtle-*, outline -> outline-*)', () => {
+    // solid/subtle은 border-color를 선언하지 않는다 — Badge.test.tsx와 같은 이유로
+    // 여기 넣지 않는다(Fix 1 라운드 2 I3-a): var()가 있는 border-color는 어차피
+    // rgba(0, 0, 0, 0)으로 무너지므로 넣어도 아무것도 증명하지 못하는 눈속임
+    // 체크가 된다.
     const cases = [
       {
         variant: 'solid' as const,
         backgroundColor: 'var(--uikit-scheme-solid-bg)',
         color: 'var(--uikit-scheme-solid-fg)',
-        borderColor: 'rgba(0, 0, 0, 0)',
       },
       {
         variant: 'subtle' as const,
         backgroundColor: 'var(--uikit-scheme-subtle-bg)',
         color: 'var(--uikit-scheme-subtle-fg)',
-        borderColor: 'rgba(0, 0, 0, 0)',
       },
       {
         variant: 'outline' as const,
         backgroundColor: 'rgba(0, 0, 0, 0)',
         color: 'var(--uikit-scheme-outline-fg)',
-        borderColor: undefined,
       },
     ]
 
     const { rerender } = render(<Tag variant={cases[0].variant}>매핑</Tag>)
     let tagClassName = ''
-    for (const { variant, backgroundColor, color, borderColor } of cases) {
+    for (const { variant, backgroundColor, color } of cases) {
       rerender(<Tag variant={variant}>매핑</Tag>)
       const tag = screen.getByText('매핑').closest('[data-variant]') as HTMLElement
       tagClassName = tag.className
       const computed = getComputedStyle(tag)
       expect(computed.backgroundColor).toBe(backgroundColor)
       expect(computed.color).toBe(color)
-      if (borderColor !== undefined) {
-        expect(computed.borderColor).toBe(borderColor)
-      }
     }
 
     expect(
@@ -152,15 +152,19 @@ describe('Tag', () => {
     ).toBe('var(--uikit-scheme-outline-border)')
   })
 
-  // Fix 1 I1 회귀 — onRemove가 없으면 Badge와 완전히 같은 대칭 padding-inline을
-  // 써야 한다. 이전 버전은 트레일링 패딩을 무조건 줄여서 제거 불가능한 Tag가
-  // Badge보다 좁고 좌우 비대칭으로 보였다.
-  it('uses symmetric padding (no data-removable) when onRemove is omitted, matching Badge', () => {
+  // Fix 1 I1 회귀, 정정판(라운드 2 I1-c) — 라운드 1 버전은 제목이 "matching Badge"를
+  // 주장하면서도 Badge를 렌더하지 않았다. 또한 padding-inline: var(...)는 jsdom에서
+  // longhand(paddingInlineStart/End)로 분해되지 않아(둘 다 '0'을 반환) 그
+  // 비교("Start === End")는 실제로는 "'0' === '0'"을 비교하고 있었다 — 그래도 이전
+  // CSS(트레일링을 항상 줄이던 버전)에서는 longhand를 직접 선언해 실제로 달랐으므로
+  // I1 회귀 자체는 여전히 정확히 잡아냈지만, 의도와 다른 이유로 통과하고 있었다.
+  // 이제 shorthand(paddingInline)가 실제로 보존하는 리터럴 var() 텍스트를 Badge.md의
+  // 토큰(--uikit-space-2, Badge.module.css 참고)과 직접 비교한다.
+  it('uses the same padding-inline token as Badge.md when onRemove is omitted (no data-removable)', () => {
     render(<Tag size="md">React</Tag>)
     const tag = screen.getByText('React').closest('[data-size]') as HTMLElement
     expect(tag).not.toHaveAttribute('data-removable')
-    const computed = getComputedStyle(tag)
-    expect(computed.paddingInlineStart).toBe(computed.paddingInlineEnd)
+    expect(getComputedStyle(tag).paddingInline).toBe('var(--uikit-space-2)')
   })
 
   it('marks data-removable and shrinks the trailing padding only when onRemove is provided', () => {
@@ -171,8 +175,10 @@ describe('Tag', () => {
     )
     const tag = screen.getByText('React').closest('[data-size]') as HTMLElement
     expect(tag).toHaveAttribute('data-removable', 'true')
-    const computed = getComputedStyle(tag)
-    expect(computed.paddingInlineEnd).not.toBe(computed.paddingInlineStart)
+    // [data-removable] 규칙이 padding-inline-end만 별도 longhand로 다시 선언하므로
+    // (Tag.module.css) 이 속성은 jsdom에서도 리터럴 값을 정확히 반영한다 — shorthand와
+    // 달리 longhand 단독 선언은 그대로 저장된다(실측 확인).
+    expect(getComputedStyle(tag).paddingInlineEnd).toBe('var(--uikit-space-1)')
   })
 
   // Fix 1 I2 — removeLabel이 없으면 영어 기본값으로 떨어지고, 있으면 그 값을
