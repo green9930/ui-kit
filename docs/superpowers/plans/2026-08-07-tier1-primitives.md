@@ -18,6 +18,25 @@ Foundation 계획(`2026-08-05-foundation-and-button.md`)의 Global Constraints�
 - 컴포넌트 스타일시트마다 `:where(.x) { font-family: var(--uikit-font-family, inherit) }`를 넣는다. 강제 장치가 없으므로 리뷰 체크 항목이다.
 - 새 컴포넌트 토큰은 전부 `tokens.css`의 `:where(:root)`에 올린다. 컴포넌트 CSS에 리터럴 치수를 두지 않는다.
 
+## 스킴 슬롯 매핑
+
+colorScheme을 가진 8개가 어떤 슬롯을 읽는지 여기서 못 박는다. 각 컴포넌트가 알아서 고르면 여덟 갈래로 갈라진다.
+
+| 컴포넌트 | 읽는 슬롯 |
+|---|---|
+| Link | 글자 `--uikit-scheme-ghost-fg` |
+| Checkbox / Radio | 체크된 면 `--uikit-scheme-solid-bg`, 체크 표시 `--uikit-scheme-solid-fg`, 미체크 테두리 `--uikit-color-border-strong`, 포커스 `--uikit-scheme-focus-ring` |
+| Switch | 켜진 트랙 `--uikit-scheme-solid-bg`, 꺼진 트랙 `--uikit-color-border-strong`, thumb `--uikit-color-bg` |
+| Badge / Tag | solid → `solid-*`, subtle → `subtle-*`, outline → `outline-*` (Button과 동일) |
+| Spinner | `--uikit-scheme-ghost-fg` — 페이지 배경 위에 놓이므로 solid 면 색이 아니라 텍스트급 대비가 필요하다 |
+| ProgressBar | 채움 `--uikit-scheme-solid-bg`, 트랙 `--uikit-color-border` |
+
+## danger 시맨틱 별칭이 필요한 이유
+
+Global Constraints는 "컴포넌트가 팔레트 변수를 직접 참조하지 않는다"고 못 박는데, ErrorMessage와 Input/Textarea의 `isInvalid` 상태는 **colorScheme이 없으면서 danger 색이 필요하다**. 지금 `semantic.css`에는 danger 계열 별칭이 없어서 `--uikit-color-danger-700`을 직접 읽는 수밖에 없고, 그러면 제약 위반이다.
+
+Task 1에서 별칭을 추가해 막는다. `--uikit-color-focus-ring`을 지금 추가하는 것과 같은 성격의 결정이다.
+
 ## File Structure
 
 | 경로 | 변경 |
@@ -71,6 +90,10 @@ Foundation 계획(`2026-08-05-foundation-and-button.md`)의 Global Constraints�
 - [ ] **Step 1: `semantic.css`에 시맨틱 토큰 5종 추가**
 
 `--uikit-color-focus-ring`(light primary-500 / dark primary-400), `--uikit-color-fg-subtle`(gray-400 / gray-500), `--uikit-color-input-bg`(#ffffff / gray-800), `--uikit-color-skeleton`(gray-200 / gray-700), `--uikit-color-skeleton-shine`(gray-100 / gray-600).
+
+danger 별칭 3종도 함께 추가한다 — `--uikit-color-danger-fg`(light danger-700 / dark danger-300), `--uikit-color-danger-border`(light danger-500 / dark danger-400), `--uikit-color-danger-ring`(light danger-500 / dark danger-400). ErrorMessage와 Input/Textarea의 `isInvalid`가 colorScheme 없이 danger 색을 써야 하는데, 별칭이 없으면 팔레트를 직접 읽게 되어 Global Constraints를 위반한다.
+
+라이트에서 `danger-700`, 다크에서 `danger-300`을 고른 근거는 schemes.css의 다크 재정의 주석과 같다 — 라이트 700은 흰 배경 대비 4.5:1을 넘지만 다크 배경(gray-900)에서는 2.5~2.8:1로 떨어져 밝은 쪽으로 뒤집어야 한다. 테두리·링은 비텍스트 UI라 3:1이면 되므로 한 단계 채도 높은 500/400을 쓴다.
 
 `focus-ring`을 지금 추가하는 근거를 파일 주석으로 남긴다 — Foundation 스펙이 "colorScheme 없는 컴포넌트가 나오면 그때 추가한다"고 미뤄둔 것이고, Input/Textarea가 그 경우다. 스킴을 가진 컴포넌트는 계속 `--uikit-scheme-focus-ring`을 읽는다는 것도 함께 적는다.
 
