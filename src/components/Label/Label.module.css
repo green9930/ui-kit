@@ -1,0 +1,46 @@
+/* font-family만 specificity 0으로 낮춰 소비자의 `label { font-family: ... }`에 양보한다 */
+:where(.label) {
+  font-family: var(--uikit-font-family, inherit);
+}
+
+.label {
+  display: inline-block;
+  box-sizing: border-box;
+  color: var(--uikit-color-fg);
+  font-weight: var(--uikit-font-weight-medium);
+  line-height: var(--uikit-line-height-snug);
+}
+
+/*
+ * 아래부터 `.label` 뒤에 오는 조건은 전부 `:where()`로 감싸 specificity를 (0,1,0)에
+ * 고정한다. Label은 htmlFor로 외부 Input/Textarea를 가리킬 뿐 감싸지 않으므로
+ * (Checkbox처럼 native input을 자식으로 두는 구조가 아니다), disabled는 자체
+ * prop이 아니라 소비자(또는 나중의 FormField)가 폼 컨트롤의 상태를 그대로
+ * `data-disabled`로 얹었을 때만 반영된다 — "폼 컨트롤을 따라간다"는 §4-2의
+ * 상태 표를 의미대로 구현한 것이다.
+ */
+
+.label:where([data-disabled]) {
+  color: var(--uikit-color-disabled-fg);
+  cursor: not-allowed;
+}
+
+/* ---- size ---- */
+
+.label:where([data-size='sm']) {
+  font-size: var(--uikit-font-size-xs);
+}
+
+.label:where([data-size='md']) {
+  font-size: var(--uikit-font-size-sm);
+}
+
+.label:where([data-size='lg']) {
+  font-size: var(--uikit-font-size-md);
+}
+
+/* ---- required marker ---- */
+
+.required {
+  color: var(--uikit-color-danger-fg);
+}
