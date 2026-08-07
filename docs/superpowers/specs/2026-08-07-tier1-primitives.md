@@ -133,6 +133,21 @@ IconButton은 정사각이므로 Button의 `min-width`를 쓰지 않고 `width =
 | Radio | — | sm md lg | ✓ | `checked`/`defaultChecked`, `value`, `isInvalid` | Checkbox와 동일 |
 | Switch | — | sm md lg | ✓ | `checked`/`defaultChecked`, `labelPlacement` | hover, focus-visible, checked, disabled |
 
+**`asChild`를 갖지 않는다** (2026-08-07 결정). Foundation의 "다형성은 `as`가 아니라
+`asChild`로 통일한다"는 규약은 *다형성이 필요할 때 무엇을 쓰는가*를 정한 것이지 모든
+컴포넌트가 `asChild`를 가져야 한다는 뜻이 아니다. 이 8개는 구조적으로 불가능하거나
+해롭다:
+
+- Checkbox / Radio / Switch는 숨긴 native input + 보이는 면 + 라벨을 형제로 렌더한다.
+  `Slot`은 자식 하나를 `cloneElement`하는 물건이라 복제할 대상 자체가 없다.
+- Input / Textarea에서 `asChild`가 겨냥할 수 있는 건 래퍼(ref 계약이 깨진다) 아니면
+  native 엘리먼트(`startSlot`/`endSlot`이 깨진다)뿐이고, 태그를 바꾸면 폼 전송과
+  `textbox` role이 함께 사라진다.
+- Label / HelperText / ErrorMessage는 §4-2 표에 없으므로 마찬가지로 갖지 않는다.
+
+`asChild`를 갖는 것은 §4 표에 명시된 것뿐이다 — Icon(전용), VisuallyHidden, 그리고
+Link(Next.js `<Link>` 래핑이 실제 수요다).
+
 **제어/비제어**: 셋 다 지원한다. `checked`가 넘어오면 제어, 없으면 내부 상태.
 React 기본 관례라 별도 결정 항목으로 올리지 않는다.
 

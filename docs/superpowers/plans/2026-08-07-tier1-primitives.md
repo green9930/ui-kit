@@ -123,7 +123,8 @@ danger 별칭 3종도 함께 추가한다 — `--uikit-color-danger-fg`(light da
 
 모든 묶음에 공통으로 적용되는 완료 조건:
 
-- `forwardRef` + `...rest` 스프레드 + `asChild`
+- `forwardRef` + `...rest` 스프레드
+- `asChild`는 **스펙 §4 표에 적힌 컴포넌트만** 갖는다. 전 컴포넌트 필수가 아니다 — 아래 참조
 - 상태는 `data-*` 속성으로 노출 (`data-size`, `data-variant`, `data-disabled`, `data-invalid`, `data-checked`)
 - `.x` 뒤 조건은 전부 `:where()`
 - `:where(.x) { font-family: ... }` 한 줄
