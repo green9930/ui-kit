@@ -53,6 +53,13 @@
   outline-offset: 2px;
 }
 
+/*
+ * top을 명시하지 않는다 — .thumb는 absolute지만 .track이 flex(align-items:center)라,
+ * Flexbox 스펙상 절대 위치 자식의 static position도 교차축 정렬을 따른다. 그래서
+ * left(가로 시작 위치)만 정하면 세로는 트랙 높이 안에서 자동으로 중앙에 온다.
+ * 의도적인 생략이다 — top: 50%; transform: translateY(-50%)와 결과가 같지만
+ * translate를 transform(이동 애니메이션에 쓰는 그 프로퍼티)과 합성할 필요가 없다.
+ */
 .thumb {
   position: absolute;
   left: var(--uikit-switch-thumb-inset);
@@ -91,13 +98,17 @@
   height: calc(var(--uikit-switch-h) - 2 * var(--uikit-switch-thumb-inset));
 }
 
-/* ---- checked ---- */
+/* ---- checked ----
+ * data-checked(React 상태)가 아니라 네이티브 :checked 가상 클래스로 그린다 —
+ * Checkbox/Radio와 동일한 이유(그룹/리셋으로 인한 desync, 실측 확인). data-checked는
+ * 소비자를 위한 best-effort 훅으로만 남기고 내부 렌더링에는 쓰지 않는다.
+ */
 
-.root:where([data-checked]) .track {
+.input:where(:checked) + .track {
   background-color: var(--uikit-scheme-solid-bg);
 }
 
-.root:where([data-checked]) .thumb {
+.input:where(:checked) + .track .thumb {
   transform: translateX(calc(var(--uikit-switch-w) - var(--uikit-switch-h)));
 }
 
@@ -107,7 +118,7 @@
   background-color: var(--uikit-color-fg-muted);
 }
 
-.root:where(:hover:not([data-disabled])[data-checked]) .track {
+.root:where(:hover:not([data-disabled])) .input:where(:checked) + .track {
   background-color: var(--uikit-scheme-solid-bg-hover);
 }
 
@@ -117,7 +128,7 @@
   background-color: var(--uikit-color-disabled-border);
 }
 
-.root:where([data-disabled][data-checked]) .track {
+.root:where([data-disabled]) .input:where(:checked) + .track {
   background-color: var(--uikit-color-disabled-bg);
 }
 
