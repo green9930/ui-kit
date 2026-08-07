@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { createRef } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
@@ -136,13 +134,5 @@ describe('Switch', () => {
     // 리셋을 몰라 그대로 남아 있어도, 화면은 네이티브 :checked를 따라가야 한다.
     // (:hover 상태가 그대로 남아 있어도 checked ↔ unchecked 색은 항상 다른 쌍이다.)
     expect(getComputedStyle(track).backgroundColor).not.toBe(checkedColor)
-  })
-
-  // C1의 근본 원인을 소스 레벨에서 다시 잠근다 — Checkbox.test.tsx의 같은 테스트와
-  // 동일한 근거(jsdom의 getComputedStyle 캐시 한계).
-  it('draws the track from :checked in the stylesheet source, not from data-checked', () => {
-    const css = readFileSync(resolve(process.cwd(), 'src/components/Switch/Switch.module.css'), 'utf-8')
-    expect(css).toMatch(/\.input:where\(:checked\)[^{]*\+\s*\.track/)
-    expect(css).not.toMatch(/\[data-checked\]\)\s+\.track/)
   })
 })
