@@ -60,34 +60,41 @@ describe('Icon', () => {
     expect(getComputedStyle(icon).width).toBe('var(--uikit-icon-size-sm)')
   })
 
-  // Fix 1 I4 — 이전 버전은 fill="none" 속성이 그대로 남아 있는지만 확인했는데,
-  // Icon은 속성을 건드리지 않으므로 그 assert는 CSS 규칙이 있든 없든 항상
-  // 통과해 실제 메커니즘(.icon:where(:not([fill])) { fill: currentColor })을
+  // Fix 1 I4 (라운드 2 정정) — 이전 버전은 fill="none" 속성이 그대로 남아 있는지만
+  // 확인했는데, Icon은 속성을 건드리지 않으므로 그 assert는 CSS 규칙이 있든 없든
+  // 항상 통과해 실제 메커니즘(.icon:where(:not([fill])) { fill: currentColor })을
   // 검증하지 못했다.
   //
-  // getComputedStyle로는 "fill 속성이 있는 쪽"을 검증할 수 없다 — jsdom은 SVG
-  // presentation attribute(fill="none" 같은 속성)를 computed style에 반영하지
-  // 않는 것으로 확인됐다(fill="none"인 svg와 fill 속성이 전혀 없는 svg 둘 다
-  // getComputedStyle(...).fill이 SVG 초기값인 rgb(0,0,0)으로 동일하게 나온다 —
-  // jsdom의 한계다). 대신 `Element.matches()`로 실제 셀렉터 매칭 여부를 직접
-  // 확인한다 — 이건 순수 셀렉터 로직이라 jsdom의 스타일 계산 경로를 타지 않고도
-  // ":not([fill])이 이 엘리먼트를 겨냥하는가"를 정확히 답한다.
+  // 라운드 1에서는 "jsdom이 presentation attribute를 반영하지 않아 구분이
+  // 불가능하다"고 판단해 Element.matches()로 우회했는데, 그 판단이 틀렸다 —
+  // 재현이 실패했던 이유는 부모에 뚜렷한 color를 얹지 않아 currentColor가 두
+  // 경우 모두 기본값(검정)으로 우연히 같아 보였을 뿐이다. 부모에 rgb(1, 2, 3)을
+  // 얹으면 실제로 구분된다: 가드가 있는 svg는 자기 fill="none"이 그대로 남아
+  // SVG 초기값(rgb(0, 0, 0))으로 떨어지고, 가드가 없는 svg만 currentColor를
+  // 물려받아 rgb(1, 2, 3)이 된다. getComputedStyle이 세 상태(현재 가드/가드
+  // 제거/규칙 삭제)를 전부 다르게 구분해낸다는 것도 확인했다 — matches()는
+  // 이 라이브러리의 CSS가 아니라 jsdom의 셀렉터 엔진만 검증해 .icon도
+  // fill:currentColor도 전혀 참조하지 않으므로(규칙을 통째로 지워도 계속
+  // 통과한다) 삭제한다.
   it('does not target an svg that already declares fill with the currentColor rule', () => {
     render(
-      <Icon data-testid="icon">
-        <svg viewBox="0 0 24 24" fill="none" />
-      </Icon>,
+      <div style={{ color: 'rgb(1, 2, 3)' }}>
+        <Icon data-testid="icon">
+          <svg viewBox="0 0 24 24" fill="none" />
+        </Icon>
+      </div>,
     )
     const icon = screen.getByTestId('icon')
     expect(icon).toHaveAttribute('fill', 'none')
-    expect(icon.matches(':where(:not([fill]))')).toBe(false)
+    // 규칙이 이 엘리먼트에는 걸리지 않아, 부모의 뚜렷한 색을 물려받지 못하고
+    // SVG 초기값으로 떨어진다.
+    expect(getComputedStyle(icon).fill).toBe('rgb(0, 0, 0)')
   })
 
-  // no-fill 쪽은 매칭도 확인하고, 실제로 currentColor가 상속된 색으로 해석되는지도
-  // getComputedStyle로 확인한다 — 이 경로는 jsdom의 한계와 무관하게(presentation
-  // attribute가 아니라 순수 CSS 캐스케이드라) 신뢰할 수 있다. 기본값(검정)과
-  // 우연히 같은 값이 나오는 걸 피하려고 부모에 뚜렷한 color를 얹어 그 색이
-  // 그대로 흘러들어오는지 확인한다.
+  // no-fill 쪽은 실제로 currentColor가 상속된 색으로 해석되는지 확인한다.
+  // 기본값(검정)과 우연히 같은 값이 나오는 걸 피하려고 부모에 뚜렷한 color를
+  // 얹어 그 색이 그대로 흘러들어오는지 확인한다 — has-fill 쪽과 정확히 같은
+  // 부모 색을 써야 두 테스트가 서로 대조군이 된다.
   it('targets an svg with no fill attribute and resolves currentColor to the inherited color', () => {
     render(
       <div style={{ color: 'rgb(1, 2, 3)' }}>
@@ -98,7 +105,6 @@ describe('Icon', () => {
     )
     const icon = screen.getByTestId('icon')
     expect(icon).not.toHaveAttribute('fill')
-    expect(icon.matches(':where(:not([fill]))')).toBe(true)
     expect(getComputedStyle(icon).fill).toBe('rgb(1, 2, 3)')
   })
 
