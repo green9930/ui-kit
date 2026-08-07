@@ -1,0 +1,73 @@
+/* font-family만 specificity 0으로 낮춰 소비자의 `span { font-family: ... }`에 양보한다 */
+:where(.badge) {
+  font-family: var(--uikit-font-family, inherit);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border: var(--uikit-border-width-thin) solid transparent;
+  line-height: var(--uikit-line-height-none);
+  font-weight: var(--uikit-font-weight-medium);
+  white-space: nowrap;
+}
+
+/*
+ * 아래부터 `.badge` 뒤에 오는 조건은 전부 `:where()`로 감싸 specificity를 (0,1,0)에
+ * 고정한다. Badge는 상태가 없어 :hover/:active가 등장하지 않지만, size/variant
+ * attribute selector에는 Button/Tag와 동일한 규약이 적용된다.
+ */
+
+/* ---- size ---- */
+
+.badge:where([data-size='sm']) {
+  height: var(--uikit-badge-height-sm);
+  padding-inline: var(--uikit-space-1-5);
+  gap: var(--uikit-space-1);
+  font-size: var(--uikit-font-size-xs);
+  border-radius: var(--uikit-radius-sm);
+}
+
+.badge:where([data-size='md']) {
+  height: var(--uikit-badge-height-md);
+  padding-inline: var(--uikit-space-2);
+  gap: var(--uikit-space-1);
+  font-size: var(--uikit-font-size-xs);
+  border-radius: var(--uikit-radius-md);
+}
+
+.badge:where([data-size='lg']) {
+  height: var(--uikit-badge-height-lg);
+  padding-inline: var(--uikit-space-2);
+  gap: var(--uikit-space-1-5);
+  font-size: var(--uikit-font-size-sm);
+  border-radius: var(--uikit-radius-lg);
+}
+
+/* isRound는 크기별 radius를 pill 모양으로 덮어쓴다. size 규칙보다 뒤에 와야 이긴다. */
+.badge:where([data-round]) {
+  border-radius: var(--uikit-radius-full);
+}
+
+/* ---- variant ----
+ * Badge/Tag는 solid → solid-*, subtle → subtle-*, outline → outline-*를 그대로 읽는다
+ * (Button과 동일한 매핑, plan.md §스킴 슬롯 매핑에 못박혀 있다).
+ */
+
+.badge:where([data-variant='solid']) {
+  background-color: var(--uikit-scheme-solid-bg);
+  color: var(--uikit-scheme-solid-fg);
+}
+
+.badge:where([data-variant='subtle']) {
+  background-color: var(--uikit-scheme-subtle-bg);
+  color: var(--uikit-scheme-subtle-fg);
+}
+
+.badge:where([data-variant='outline']) {
+  background-color: transparent;
+  border-color: var(--uikit-scheme-outline-border);
+  color: var(--uikit-scheme-outline-fg);
+}
