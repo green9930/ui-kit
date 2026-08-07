@@ -1,12 +1,49 @@
 import { useEffect, useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Button } from '../src/components/Button'
+import { Icon } from '../src/components/Icon'
+import { Checkbox } from '../src/components/Checkbox'
+import { Switch } from '../src/components/Switch'
+import { Badge } from '../src/components/Badge'
+import { Avatar } from '../src/components/Avatar'
+import { Spinner } from '../src/components/Spinner'
+import { ProgressBar } from '../src/components/ProgressBar'
+import { Skeleton } from '../src/components/Skeleton'
 import {
   applyOverrides,
   clearOverrides,
   readOverrides,
   type TokenOverrides,
 } from './tokenControl'
+
+const StarSvg = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+    <path
+      d="M12 3l2.6 5.9 6.4.6-4.9 4.3 1.5 6.3L12 16.9 6.4 20.1l1.5-6.3-4.9-4.3 6.4-.6z"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)
+
+/**
+ * 이 배치가 채우는 치수 토큰 목록. Task 1에서는 "미리보기 대상 컴포넌트가 없다"는
+ * 이유로 비워 뒀는데(§ 위 SEMANTIC_COLORS 주석 참고) 이제 25개가 다 있으므로
+ * md 스텝 하나씩만 조절 가능하게 열어둔다 — sm/lg까지 전부 슬라이더로 노출하면
+ * 한 컴포넌트당 3개씩 늘어나 플레이그라운드가 통제 불능이 되므로, 세 스텝의
+ * 상대적 비율을 보려면 각 컴포넌트의 Storybook Sizes 스토리를 보는 편이 낫다.
+ */
+const DIMENSION_TOKENS = [
+  { token: '--uikit-icon-size-md', label: 'icon-size-md', min: 8, max: 32, fallback: 16 },
+  { token: '--uikit-checkbox-size-md', label: 'checkbox-size-md', min: 10, max: 32, fallback: 16 },
+  { token: '--uikit-switch-width-md', label: 'switch-width-md', min: 20, max: 64, fallback: 36 },
+  { token: '--uikit-switch-height-md', label: 'switch-height-md', min: 12, max: 36, fallback: 20 },
+  { token: '--uikit-badge-height-md', label: 'badge-height-md', min: 14, max: 36, fallback: 22 },
+  { token: '--uikit-avatar-size-md', label: 'avatar-size-md', min: 20, max: 96, fallback: 40 },
+  { token: '--uikit-spinner-size-md', label: 'spinner-size-md', min: 10, max: 32, fallback: 16 },
+  { token: '--uikit-spinner-border', label: 'spinner-border', min: 1, max: 6, fallback: 2 },
+  { token: '--uikit-progress-height-md', label: 'progress-height-md', min: 2, max: 16, fallback: 6 },
+] as const
 
 const FONT_OPTIONS = [
   { label: '기본 (시스템)', value: '' },
@@ -30,14 +67,10 @@ const SCHEME_COLORS = [
 ] as const
 
 /*
- * Task 1에서 추가한 시맨틱 별칭. 이 파일 안에는 아직 이 값을 쓰는 컴포넌트가 없다
- * (Input/Textarea/ErrorMessage/Skeleton은 뒤이은 태스크에서 만들어진다). 그래도 넣어
- * 두는 이유는 applyOverrides가 document.documentElement에 인라인으로 값을 써서 이
- * 페이지가 아니라 전역에 적용되기 때문 — 미리 값을 맞춰 두면 해당 컴포넌트가
- * 생기자마자 바로 확인할 수 있다. 컴포넌트가 없어 색 자체를 보여줄 대상이 없으므로
- * 스와치로만 미리본다. 치수 토큰(icon-size, checkbox-size 등)은 그런 스와치조차
- * 의미가 없어 여기 넣지 않았다 — 실제 컴포넌트가 생긴 뒤 Storybook 쇼케이스 정리
- * 태스크에서 다룬다.
+ * Task 1에서 추가한 시맨틱 별칭. 컴포넌트가 아직 없어 스와치로만 미리보던 상태였는데
+ * (Input/Textarea/ErrorMessage/Skeleton이 뒤이은 태스크에서 만들어졌다), 이제는 다
+ * 있으므로 실제 컴포넌트가 이 값을 바로 반영하는 걸 아래 "즉시 반영되는 컴포넌트"
+ * 섹션에서 확인할 수 있다. 스와치는 색 자체를 한눈에 비교하려고 그대로 남긴다.
  */
 const SEMANTIC_COLORS = [
   { label: 'focus-ring', token: '--uikit-color-focus-ring', fallback: '#009ab1' },
@@ -119,6 +152,24 @@ function TokenPlayground() {
           </div>
         ))}
 
+        <h4>치수 토큰 (Tier 1)</h4>
+        {DIMENSION_TOKENS.map(({ token, label, min, max, fallback }) => (
+          <div style={row} key={token}>
+            <label htmlFor={`tp-${label}`}>{label}</label>
+            <span>
+              <input
+                id={`tp-${label}`}
+                type="range"
+                min={min}
+                max={max}
+                value={Number.parseInt(overrides[token] ?? `${fallback}`, 10)}
+                onChange={(e) => set(token, `${e.target.value}px`)}
+              />{' '}
+              {overrides[token] ?? `${fallback}px`}
+            </span>
+          </div>
+        ))}
+
         <div style={row}>
           <label htmlFor="tp-radius">radius-md</label>
           <span>
@@ -190,6 +241,36 @@ function TokenPlayground() {
         <p style={{ color: 'var(--uikit-color-fg-muted)', fontSize: 14 }}>
           여기서 바꾼 값은 다른 모든 스토리에도 그대로 적용됩니다. Primitives/Button으로
           이동해 확인해 보세요.
+        </p>
+      </section>
+
+      <section>
+        {/* 위 "치수 토큰" 슬라이더가 md 스텝만 조절하므로, 미리보기도 md 스텝인
+            컴포넌트만 모은다 — sm/lg는 이 슬라이더로 바뀌지 않아 나란히 두면
+            "왜 저건 안 바뀌지"라는 혼란만 준다. */}
+        <h3>치수 토큰이 반영되는 컴포넌트 (md)</h3>
+        <div style={{ display: 'flex', gap: 24, alignItems: 'center', flexWrap: 'wrap' }}>
+          <Icon size="md">
+            <StarSvg />
+          </Icon>
+          <Checkbox size="md" defaultChecked aria-label="checkbox-size 미리보기" />
+          <Switch size="md" defaultChecked aria-label="switch 미리보기" />
+          <Badge size="md">badge-height</Badge>
+          <Avatar size="md" name="유아이" />
+          <Spinner size="md" />
+          <div style={{ width: 160 }}>
+            <ProgressBar size="md" value={60} label="progress-height 미리보기" />
+          </div>
+          <div style={{ width: 120 }}>
+            <Skeleton variant="text" />
+          </div>
+        </div>
+        <p style={{ color: 'var(--uikit-color-fg-muted)', fontSize: 14 }}>
+          skeleton은 색(skeleton, skeleton-shine)만 위에서 조절할 수 있다 — 치수는
+          `--uikit-skeleton-size-*`/`--uikit-skeleton-duration`이지만 슬라이더 목록에는
+          올리지 않았다. 시머 지속 시간을 조절해도 눈으로 차이를 확인하려면 몇 초를
+          지켜봐야 해서, 다른 토큰처럼 "즉시 반영"으로 보여주는 이 섹션의 취지와
+          맞지 않기 때문이다.
         </p>
       </section>
     </div>
