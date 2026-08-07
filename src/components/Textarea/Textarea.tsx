@@ -1,0 +1,142 @@
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useRef,
+  type ReactNode,
+  type Ref,
+  type TextareaHTMLAttributes,
+} from 'react'
+import { cx } from '../../utils/cx'
+import type { Size } from '../../types'
+import styles from './Textarea.module.css'
+
+/** Input과 같은 축. 컴포넌트끼리 import하지 않는다는 규약 때문에 별도로 선언한다 */
+export type TextareaVariant = 'outline' | 'filled'
+
+/** CSS `resize` 속성 그대로. `both`는 네이티브 기본값과 이름이 같아 헷갈리지 않게 유지한다 */
+export type TextareaResize = 'none' | 'vertical' | 'both'
+
+export interface TextareaProps
+  extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'disabled' | 'readOnly'> {
+  /** 시각적 강조 단계. 기본 'outline' */
+  variant?: TextareaVariant
+  /** height 기준 크기 단계. 기본 'md' */
+  size?: Size
+  isInvalid?: boolean
+  isDisabled?: boolean
+  isReadOnly?: boolean
+  startSlot?: ReactNode
+  endSlot?: ReactNode
+  fullWidth?: boolean
+  /**
+   * 사용자의 드래그 리사이즈 허용 여부. `autoResize`가 켜지면 이 값과 무관하게
+   * 항상 `none`으로 강제한다 — 아래 `autoResize` 주석 참고
+   */
+  resize?: TextareaResize
+  /**
+   * 내용에 맞춰 높이를 자동으로 늘린다.
+   *
+   * `rows`와의 관계: `rows`는 여전히 네이티브 속성으로 그대로 전달한다. 브라우저가
+   * rows로 렌더링한 콘텐츠 상자가 `scrollHeight`의 하한이 되므로, autoResize가
+   * 계산한 높이는 자연히 rows가 만드는 최소 줄 수 아래로 내려가지 않는다 — 두 값을
+   * 우리가 직접 조율할 필요가 없다.
+   *
+   * `resize`와의 관계: 사용자가 드래그로 높이를 바꾸면 그 값이 고정되어, 다음 입력에
+   * autoResize가 다시 `scrollHeight`로 되돌리는 순간 사용자의 드래그가 무시된 것처럼
+   * 보인다(두 메커니즘이 같은 height를 놓고 싸운다). 그래서 autoResize가 켜지면
+   * `resize`를 항상 `none`으로 강제해 애초에 드래그 핸들 자체를 없앤다.
+   */
+  autoResize?: boolean
+}
+
+function assignRef<T>(ref: Ref<T> | null | undefined, node: T | null): void {
+  if (typeof ref === 'function') {
+    ref(node)
+  } else if (ref) {
+    ;(ref as { current: T | null }).current = node
+  }
+}
+
+export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function Textarea(
+  {
+    variant = 'outline',
+    size = 'md',
+    isInvalid = false,
+    isDisabled = false,
+    isReadOnly = false,
+    startSlot,
+    endSlot,
+    fullWidth = false,
+    resize = 'vertical',
+    autoResize = false,
+    className,
+    rows,
+    onInput,
+    value,
+    defaultValue,
+    ...rest
+  },
+  ref,
+) {
+  const nodeRef = useRef<HTMLTextAreaElement | null>(null)
+
+  // scrollHeight를 다시 재는 표준 트릭: height를 auto로 되돌려 먼저 줄어들 수 있게
+  // 만든 다음 scrollHeight를 읽어야 한다. 그러지 않으면 내용이 줄었을 때 이전 높이가
+  // scrollHeight 계산에 그대로 반영되어 줄어들지 않는다.
+  const adjustHeight = useCallback(() => {
+    const node = nodeRef.current
+    if (!node || !autoResize) return
+    node.style.height = 'auto'
+    node.style.height = `${node.scrollHeight}px`
+  }, [autoResize])
+
+  // 리렌더로 값이 바뀌는 제어 컴포넌트 경로. onInput은 비제어 타이핑(네이티브 이벤트)
+  // 경로를 잡아 두 경로 모두 커버한다.
+  useEffect(() => {
+    adjustHeight()
+  }, [adjustHeight, value, defaultValue])
+
+  const resolvedResize = autoResize ? 'none' : resize
+
+  return (
+    <span
+      className={cx(styles.group, className)}
+      data-size={size}
+      data-variant={variant}
+      data-invalid={isInvalid || undefined}
+      data-disabled={isDisabled || undefined}
+      data-full-width={fullWidth || undefined}
+    >
+      {startSlot ? (
+        <span className={styles.slot} data-slot="start">
+          {startSlot}
+        </span>
+      ) : null}
+      <textarea
+        ref={(node) => {
+          nodeRef.current = node
+          assignRef(ref, node)
+        }}
+        className={styles.textarea}
+        rows={rows}
+        value={value}
+        defaultValue={defaultValue}
+        disabled={isDisabled}
+        readOnly={isReadOnly}
+        aria-invalid={isInvalid || undefined}
+        data-resize={resolvedResize}
+        onInput={(event) => {
+          adjustHeight()
+          onInput?.(event)
+        }}
+        {...rest}
+      />
+      {endSlot ? (
+        <span className={styles.slot} data-slot="end">
+          {endSlot}
+        </span>
+      ) : null}
+    </span>
+  )
+})

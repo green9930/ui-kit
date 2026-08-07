@@ -1,0 +1,129 @@
+/* font-family만 specificity 0으로 낮춰 소비자의 `textarea { font-family: ... }`에 양보한다 */
+:where(.group) {
+  font-family: var(--uikit-font-family, inherit);
+}
+
+/*
+ * Input과 같은 wrapper 구조(테두리·배경은 여기, 값은 안쪽 textarea)지만 height를
+ * 고정하지 않는다 — 여러 줄로 자라야 하므로 크기 단계는 min-height로만 하한을 잡는다.
+ */
+.group {
+  display: inline-flex;
+  align-items: flex-start;
+  box-sizing: border-box;
+  width: fit-content;
+  border: var(--uikit-border-width-thin) solid transparent;
+  transition:
+    background-color var(--uikit-duration-fast) var(--uikit-ease-out),
+    border-color var(--uikit-duration-fast) var(--uikit-ease-out),
+    box-shadow var(--uikit-duration-fast) var(--uikit-ease-out);
+}
+
+.group:where(:has(.textarea:focus-visible)) {
+  outline: 2px solid var(--uikit-color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* ---- size ---- */
+
+.group:where([data-size='sm']) {
+  min-height: var(--uikit-control-height-sm);
+  gap: var(--uikit-space-1-5);
+  padding: var(--uikit-space-1-5) var(--uikit-space-3);
+  border-radius: var(--uikit-radius-sm);
+  font-size: var(--uikit-font-size-sm);
+}
+
+.group:where([data-size='md']) {
+  min-height: var(--uikit-control-height-md);
+  gap: var(--uikit-space-2);
+  padding: var(--uikit-space-2) var(--uikit-space-4);
+  border-radius: var(--uikit-radius-md);
+  font-size: var(--uikit-font-size-sm);
+}
+
+.group:where([data-size='lg']) {
+  min-height: var(--uikit-control-height-lg);
+  gap: var(--uikit-space-2);
+  padding: var(--uikit-space-3) var(--uikit-space-5);
+  border-radius: var(--uikit-radius-lg);
+  font-size: var(--uikit-font-size-md);
+}
+
+/* ---- variant ---- */
+
+.group:where([data-variant='outline']) {
+  background-color: var(--uikit-color-input-bg);
+  border-color: var(--uikit-color-border-strong);
+}
+
+.group:where([data-variant='filled']) {
+  background-color: var(--uikit-color-surface-subtle);
+  border-color: transparent;
+}
+
+/* ---- state ---- */
+
+.group:where([data-invalid]) {
+  border-color: var(--uikit-color-danger-border);
+}
+
+.group:where([data-invalid]:has(.textarea:focus-visible)) {
+  outline-color: var(--uikit-color-danger-ring);
+}
+
+.group:where([data-disabled]) {
+  background-color: var(--uikit-color-disabled-bg);
+  border-color: var(--uikit-color-disabled-border);
+  cursor: not-allowed;
+}
+
+.group:where([data-full-width]) {
+  width: 100%;
+}
+
+/* ---- slot ---- */
+
+.slot {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  color: var(--uikit-color-fg-muted);
+}
+
+/* ---- textarea ---- */
+
+.textarea {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  border: none;
+  background: none;
+  outline: none;
+  padding: 0;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+}
+
+.textarea::placeholder {
+  color: var(--uikit-color-fg-muted);
+}
+
+.textarea:where(:disabled) {
+  cursor: not-allowed;
+}
+
+/* resize는 JS가 아니라 data-resize를 통해 순수 CSS로만 결정한다 — autoResize일 때
+   컴포넌트가 이 값을 강제로 'none'으로 넘긴다(Textarea.tsx 주석 참고) */
+.textarea:where([data-resize='none']) {
+  resize: none;
+}
+
+.textarea:where([data-resize='vertical']) {
+  resize: vertical;
+}
+
+.textarea:where([data-resize='both']) {
+  resize: both;
+}
