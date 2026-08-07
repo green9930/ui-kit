@@ -29,5 +29,10 @@ export type AvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl'
 /** 아이콘 전용 크기. --uikit-icon-size-*와 1:1로 대응한다. */
 export type IconSize = 'xs' | 'sm' | 'md' | 'lg'
 
-/** Text의 색 무게. subtle은 fg-subtle 추가로 생긴 세 번째 단계다(default > muted > subtle). */
-export type Tone = 'default' | 'muted' | 'subtle'
+/**
+ * Text의 색 무게. subtle 단계는 없다 — fg-muted가 이미 AA(4.5:1) 바닥에 붙어 있어
+ * (라이트 gray-500 4.76:1 / 다크 gray-400 6.96:1) 그보다 옅으면서 텍스트로 쓸 수 있는
+ * 세 번째 색이 그레이 램프에 존재하지 않는다. 참조할 색이 없는 값을 타입에 남겨두면
+ * 구현자가 아무 색이나 골라 쓰게 되므로 뺐다.
+ */
+export type Tone = 'default' | 'muted'

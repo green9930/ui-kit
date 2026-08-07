@@ -14,7 +14,6 @@
   --uikit-color-surface-subtle: var(--uikit-color-gray-50);
   --uikit-color-fg: var(--uikit-color-gray-900);
   --uikit-color-fg-muted: var(--uikit-color-gray-500);
-  --uikit-color-fg-subtle: var(--uikit-color-gray-400);
   --uikit-color-border: var(--uikit-color-gray-200);
   --uikit-color-border-strong: var(--uikit-color-gray-300);
   --uikit-color-disabled-bg: var(--uikit-color-gray-100);
@@ -49,7 +48,6 @@
   --uikit-color-surface-subtle: var(--uikit-color-gray-800);
   --uikit-color-fg: var(--uikit-color-gray-50);
   --uikit-color-fg-muted: var(--uikit-color-gray-400);
-  --uikit-color-fg-subtle: var(--uikit-color-gray-500);
   --uikit-color-border: var(--uikit-color-gray-700);
   --uikit-color-border-strong: var(--uikit-color-gray-600);
   --uikit-color-disabled-bg: var(--uikit-color-gray-800);

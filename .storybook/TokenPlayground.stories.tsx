@@ -41,7 +41,6 @@ const SCHEME_COLORS = [
  */
 const SEMANTIC_COLORS = [
   { label: 'focus-ring', token: '--uikit-color-focus-ring', fallback: '#009ab1' },
-  { label: 'fg-subtle', token: '--uikit-color-fg-subtle', fallback: '#94a3b8' },
   { label: 'input-bg', token: '--uikit-color-input-bg', fallback: '#ffffff' },
   { label: 'skeleton', token: '--uikit-color-skeleton', fallback: '#e2e8f0' },
   { label: 'skeleton-shine', token: '--uikit-color-skeleton-shine', fallback: '#f1f5f9' },
