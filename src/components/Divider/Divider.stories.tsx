@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Divider } from './Divider'
 
 const meta = {
-  title: 'Primitives/Divider',
+  title: 'Primitives/상태/Divider',
   component: Divider,
   tags: ['autodocs'],
   argTypes: {

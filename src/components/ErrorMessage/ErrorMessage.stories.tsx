@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { ErrorMessage } from './ErrorMessage'
 
 const meta = {
-  title: 'Primitives/ErrorMessage',
+  title: 'Primitives/Form/ErrorMessage',
   component: ErrorMessage,
   tags: ['autodocs'],
   args: { children: '이메일 형식이 올바르지 않습니다' },

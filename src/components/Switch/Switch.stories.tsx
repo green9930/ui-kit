@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Switch } from './Switch'
 
 const meta = {
-  title: 'Primitives/Switch',
+  title: 'Primitives/Form/Switch',
   component: Switch,
   tags: ['autodocs'],
   argTypes: {

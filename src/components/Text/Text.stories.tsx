@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Text } from './Text'
 
 const meta = {
-  title: 'Primitives/Text',
+  title: 'Primitives/표시/Text',
   component: Text,
   tags: ['autodocs'],
   argTypes: {

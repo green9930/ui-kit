@@ -8,7 +8,7 @@ const StarIcon = () => (
 )
 
 const meta = {
-  title: 'Primitives/IconButton',
+  title: 'Primitives/Action/IconButton',
   component: IconButton,
   tags: ['autodocs'],
   argTypes: {

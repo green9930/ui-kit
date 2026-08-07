@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Radio } from './Radio'
 
 const meta = {
-  title: 'Primitives/Radio',
+  title: 'Primitives/Form/Radio',
   component: Radio,
   tags: ['autodocs'],
   argTypes: {

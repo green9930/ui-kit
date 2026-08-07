@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Checkbox } from './Checkbox'
 
 const meta = {
-  title: 'Primitives/Checkbox',
+  title: 'Primitives/Form/Checkbox',
   component: Checkbox,
   tags: ['autodocs'],
   argTypes: {

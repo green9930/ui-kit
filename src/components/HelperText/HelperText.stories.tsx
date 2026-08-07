@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { HelperText } from './HelperText'
 
 const meta = {
-  title: 'Primitives/HelperText',
+  title: 'Primitives/Form/HelperText',
   component: HelperText,
   tags: ['autodocs'],
   args: { children: '8자 이상, 숫자를 하나 이상 포함하세요' },

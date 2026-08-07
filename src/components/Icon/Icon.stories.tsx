@@ -12,7 +12,7 @@ const StarSvg = () => (
 )
 
 const meta = {
-  title: 'Primitives/Icon',
+  title: 'Primitives/표시/Icon',
   component: Icon,
   tags: ['autodocs'],
   argTypes: {
