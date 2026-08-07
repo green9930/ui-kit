@@ -1,5 +1,6 @@
 import { forwardRef, type ElementType, type HTMLAttributes } from 'react'
 import { cx } from '../../utils/cx'
+import '../../styles/tokens.css'
 import styles from './Code.module.css'
 
 export type CodeVariant = 'inline' | 'block'

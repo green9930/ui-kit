@@ -1,6 +1,7 @@
 import { forwardRef, useState, type InputHTMLAttributes, type ReactNode } from 'react'
 import { cx } from '../../utils/cx'
 import type { ColorScheme, Size } from '../../types'
+import '../../styles/tokens.css'
 import styles from './Switch.module.css'
 
 export interface SwitchProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'size' | 'type'> {

@@ -1,6 +1,7 @@
 import { forwardRef, type HTMLAttributes } from 'react'
 import { cx } from '../../utils/cx'
 import type { ColorScheme, Size } from '../../types'
+import '../../styles/tokens.css'
 import styles from './ProgressBar.module.css'
 
 export interface ProgressBarProps extends Omit<HTMLAttributes<HTMLDivElement>, 'label'> {

@@ -8,6 +8,7 @@ import {
 } from 'react'
 import { cx } from '../../utils/cx'
 import type { AvatarSize } from '../../types'
+import '../../styles/tokens.css'
 import styles from './Avatar.module.css'
 
 export interface AvatarProps extends HTMLAttributes<HTMLSpanElement> {

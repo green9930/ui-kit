@@ -1,6 +1,7 @@
 import { forwardRef, type CSSProperties, type HTMLAttributes } from 'react'
 import { cx } from '../../utils/cx'
 import type { FontWeight, TextSize, Tone } from '../../types'
+import '../../styles/tokens.css'
 import styles from './Text.module.css'
 
 export type TextAlign = 'left' | 'center' | 'right'

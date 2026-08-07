@@ -1,6 +1,7 @@
 import { forwardRef, type CSSProperties, type ElementType, type HTMLAttributes } from 'react'
 import { cx } from '../../utils/cx'
 import type { FontWeight } from '../../types'
+import '../../styles/tokens.css'
 import styles from './Heading.module.css'
 
 export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6

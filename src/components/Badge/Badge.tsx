@@ -2,6 +2,7 @@ import { forwardRef, type ElementType, type HTMLAttributes } from 'react'
 import { cx } from '../../utils/cx'
 import { Slot } from '../../utils/Slot'
 import type { ColorScheme, Size } from '../../types'
+import '../../styles/tokens.css'
 import styles from './Badge.module.css'
 
 /** Button의 variant 축과 이름은 같지만 구성이 다르다(link가 없고 subtle이 있다) —

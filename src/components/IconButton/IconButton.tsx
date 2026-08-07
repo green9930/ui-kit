@@ -1,6 +1,7 @@
 import { forwardRef, type ButtonHTMLAttributes } from 'react'
 import { cx } from '../../utils/cx'
 import type { ColorScheme, Size } from '../../types'
+import '../../styles/tokens.css'
 import styles from './IconButton.module.css'
 
 /** Button과 같은 3단 variant를 쓰지만 'link'는 뺀다 — 아이콘 하나만 담는 정사각

@@ -10,6 +10,7 @@ import {
 } from 'react'
 import { cx } from '../../utils/cx'
 import type { ColorScheme, Size } from '../../types'
+import '../../styles/tokens.css'
 import styles from './Checkbox.module.css'
 
 export interface CheckboxProps

@@ -1,6 +1,7 @@
 import { forwardRef, type HTMLAttributes } from 'react'
 import { cx } from '../../utils/cx'
 import type { ColorScheme, Size } from '../../types'
+import '../../styles/tokens.css'
 import styles from './Spinner.module.css'
 
 export interface SpinnerProps extends HTMLAttributes<HTMLSpanElement> {

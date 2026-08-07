@@ -1,6 +1,7 @@
 import { forwardRef, type LabelHTMLAttributes } from 'react'
 import { cx } from '../../utils/cx'
 import type { Size } from '../../types'
+import '../../styles/tokens.css'
 import styles from './Label.module.css'
 
 export interface LabelProps extends LabelHTMLAttributes<HTMLLabelElement> {

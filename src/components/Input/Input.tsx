@@ -1,6 +1,7 @@
 import { forwardRef, type InputHTMLAttributes, type ReactNode } from 'react'
 import { cx } from '../../utils/cx'
 import type { Size } from '../../types'
+import '../../styles/tokens.css'
 import styles from './Input.module.css'
 
 /** Input 전용 variant. 공통 Variant(solid/outline/ghost/link)와 축이 달라 별도로 둔다. */

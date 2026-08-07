@@ -2,6 +2,7 @@ import { forwardRef, type ElementType, type ReactElement, type SVGProps } from '
 import { cx } from '../../utils/cx'
 import { Slot } from '../../utils/Slot'
 import type { IconSize } from '../../types'
+import '../../styles/tokens.css'
 import styles from './Icon.module.css'
 
 export interface IconProps extends SVGProps<SVGSVGElement> {

@@ -9,6 +9,7 @@ import {
 } from 'react'
 import { cx } from '../../utils/cx'
 import type { Size } from '../../types'
+import '../../styles/tokens.css'
 import styles from './Textarea.module.css'
 
 /** Input과 같은 축. 컴포넌트끼리 import하지 않는다는 규약 때문에 별도로 선언한다 */

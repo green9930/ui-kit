@@ -1,6 +1,7 @@
 import { forwardRef, type HTMLAttributes, type MouseEvent } from 'react'
 import { cx } from '../../utils/cx'
 import type { ColorScheme, Size } from '../../types'
+import '../../styles/tokens.css'
 import styles from './Tag.module.css'
 
 /** Badge와 같은 이름·같은 세 값이지만 Badge.tsx를 import하지 않는다(Tier 1 컴포넌트

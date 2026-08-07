@@ -11,6 +11,7 @@ import {
 import { cx } from '../../utils/cx'
 import { Slot } from '../../utils/Slot'
 import type { ColorScheme, Size, Variant } from '../../types'
+import '../../styles/tokens.css'
 import styles from './Button.module.css'
 
 /** Button은 공통 variant 축을 그대로 쓴다. 축이 다른 컴포넌트는 자기 유니온을 좁혀 선언한다. */

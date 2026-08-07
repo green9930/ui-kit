@@ -1,6 +1,7 @@
 import { forwardRef, type ElementType, type HTMLAttributes } from 'react'
 import { cx } from '../../utils/cx'
 import { Slot } from '../../utils/Slot'
+import '../../styles/tokens.css'
 import styles from './VisuallyHidden.module.css'
 
 export interface VisuallyHiddenProps extends HTMLAttributes<HTMLElement> {

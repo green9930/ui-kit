@@ -10,6 +10,7 @@ import {
 import { cx } from '../../utils/cx'
 import { Slot } from '../../utils/Slot'
 import type { ColorScheme } from '../../types'
+import '../../styles/tokens.css'
 import styles from './Link.module.css'
 
 export type LinkVariant = 'inline' | 'standalone'
