@@ -1,0 +1,46 @@
+/*
+ * font-family는 svg 자체엔 거의 의미가 없지만(그래픽 엘리먼트라 텍스트를 그리지
+ * 않는 한 안 쓰인다), 모든 Tier 1 스타일시트가 이 한 줄을 갖는다는 규약을 예외
+ * 없이 지킨다 — 소비자가 `svg { font-family: ... }`로 전역 리셋을 걸어도(드물지만
+ * 가능) 우리 쪽이 항상 양보하도록 specificity를 0으로 낮춘다.
+ */
+:where(.icon) {
+  font-family: var(--uikit-font-family, inherit);
+}
+
+.icon {
+  flex-shrink: 0;
+}
+
+/*
+ * svg 자신이 fill 속성을 이미 갖고 있으면(값이 'none'이든 특정 색이든) 저자의
+ * 선택을 존중해 손대지 않는다. fill이 전혀 없는 svg만 currentColor로 통일한다 —
+ * stroke 기반 아이콘(예: fill="none" stroke="currentColor")의 표준적인 작성법을
+ * 깨지 않으면서, fill을 안 쓴 미니멀한 svg에는 currentColor를 강제해 결과를
+ * 일관되게 만든다.
+ */
+.icon:where(:not([fill])) {
+  fill: currentColor;
+}
+
+/* ---- size ---- */
+
+.icon:where([data-size='xs']) {
+  width: var(--uikit-icon-size-xs);
+  height: var(--uikit-icon-size-xs);
+}
+
+.icon:where([data-size='sm']) {
+  width: var(--uikit-icon-size-sm);
+  height: var(--uikit-icon-size-sm);
+}
+
+.icon:where([data-size='md']) {
+  width: var(--uikit-icon-size-md);
+  height: var(--uikit-icon-size-md);
+}
+
+.icon:where([data-size='lg']) {
+  width: var(--uikit-icon-size-lg);
+  height: var(--uikit-icon-size-lg);
+}
