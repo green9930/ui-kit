@@ -37,6 +37,19 @@ describe('Label', () => {
     expect(screen.getByText('이름').closest('label')).toHaveAttribute('data-size', 'md')
   })
 
+  // HelperText와 대칭인 축 검증 — 크기 단계가 잘못된 font-size 토큰으로 잘못
+  // 연결되는 게 가장 흔한 실수라 sm/md/lg 세 단계를 모두 확인한다. jsdom은 var()를
+  // 실제 값으로 계산하지 않고 참조 문자열을 그대로 돌려준다(IconButton.test.tsx와
+  // 동일한 실측 확인) — 그래서 정확한 픽셀 대신 정확한 토큰을 읽는지를 검증한다.
+  it.each([
+    ['sm', 'var(--uikit-font-size-xs)'],
+    ['md', 'var(--uikit-font-size-sm)'],
+    ['lg', 'var(--uikit-font-size-md)'],
+  ] as const)('uses the right font-size token at size=%s', (size, expectedVar) => {
+    render(<Label size={size}>이름</Label>)
+    expect(getComputedStyle(screen.getByText('이름')).fontSize).toBe(expectedVar)
+  })
+
   it('connects to a form control via htmlFor', () => {
     render(<Label htmlFor="email">이메일</Label>)
     expect(screen.getByText('이메일').closest('label')).toHaveAttribute('for', 'email')
@@ -61,12 +74,14 @@ describe('Label', () => {
 
   // Label은 htmlFor로 외부 컨트롤을 가리킬 뿐 감싸지 않으므로 자체 isDisabled prop이
   // 없다 — "폼 컨트롤을 따라간다"는 상태는 소비자가 data-disabled를 직접 얹었을 때만
-  // 반영된다.
+  // 반영된다. 실제로 상태가 있다고 주장하는 지점은 색이다(cursor는 부가적인 신호일
+  // 뿐이라 색만 확인하면 놓칠 수 있는 회귀를 잡는다).
   it('dims when a consumer mirrors the form control state via data-disabled', () => {
-    render(<Label data-disabled="true" data-testid="label">이름</Label>)
+    render(<Label data-disabled data-testid="label">이름</Label>)
     const label = screen.getByTestId('label')
     const computed = getComputedStyle(label)
     expect(computed.cursor).toBe('not-allowed')
+    expect(computed.color).toBe('var(--uikit-color-disabled-fg)')
   })
 
   it('forwards ref to the label element', () => {

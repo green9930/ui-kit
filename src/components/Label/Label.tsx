@@ -11,6 +11,14 @@ export interface LabelProps extends LabelHTMLAttributes<HTMLLabelElement> {
   size?: Size
   /** 필수 입력 표식(*)을 시각적으로만 덧붙인다 */
   isRequired?: boolean
+  /**
+   * Label의 실제 disabled API다. isDisabled prop을 따로 만들지 않는 이유는 Label이
+   * htmlFor로 외부 컨트롤을 가리킬 뿐 감싸지 않아 그 상태를 스스로 알 방법이 없기
+   * 때문이다 — 대신 소비자(또는 나중의 FormField)가 폼 컨트롤의 disabled 상태를
+   * 그대로 여기 얹는다. TS는 어차피 data-*를 항상 허용하지만, 여기 선언해둬야
+   * autodocs와 생성된 .d.ts에 이 API가 드러난다.
+   */
+  'data-disabled'?: boolean
 }
 
 /**
