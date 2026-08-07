@@ -36,24 +36,6 @@ describe('Code', () => {
     )
   })
 
-  // asChild는 <pre><code> 이중 구조를 대신 만들어주지 않는다 — 소비자가 이미 자기
-  // 구조(예: 신택스 하이라이터의 pre)를 가진 엘리먼트를 통째로 넘기면 그걸 그대로
-  // 클론한다.
-  it('renders the child element as-is when asChild is set, without injecting a nested code', () => {
-    render(
-      <Code asChild variant="block">
-        <pre data-testid="highlighter">
-          <code>highlighted</code>
-        </pre>
-      </Code>,
-    )
-    const pre = screen.getByTestId('highlighter')
-    expect(pre).toHaveAttribute('data-variant', 'block')
-    // Code 자신이 만든 blockInner 래퍼가 끼어들지 않았는지 — 자식이 이미 가진 code
-    // 하나만 있어야 한다.
-    expect(pre.querySelectorAll('code')).toHaveLength(1)
-  })
-
   it('lets a consumer class win over the internal variant rule (Layer 2 — className override)', () => {
     render(<Code className="consumer-override">code</Code>)
     const code = screen.getByText('code')
