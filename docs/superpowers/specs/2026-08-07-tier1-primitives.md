@@ -145,8 +145,19 @@ IconButton은 정사각이므로 Button의 `min-width`를 쓰지 않고 `width =
   `textbox` role이 함께 사라진다.
 - Label / HelperText / ErrorMessage는 §4-2 표에 없으므로 마찬가지로 갖지 않는다.
 
-`asChild`를 갖는 것은 §4 표에 명시된 것뿐이다 — Icon(전용), VisuallyHidden, 그리고
-Link(Next.js `<Link>` 래핑이 실제 수요다).
+`asChild`를 갖는 것은 §4 표에 명시된 것뿐이다 — Icon(전용), VisuallyHidden,
+Link(Next.js `<Link>` 래핑이 실제 수요다), 그리고 Badge.
+
+**Badge 추가 근거** (2026-08-07). `<Badge asChild><a href="/tag/react">`처럼 클릭
+가능한 배지는 실제 수요다. Text·Code·Kbd도 구조적으로는 가능하지만 바꿀 이유가
+마땅치 않아 열지 않는다 — npm 공개 배포라 한번 내보낸 API는 영원히 지원해야 하고,
+나중에 더하는 건 비파괴적이지만 빼는 건 파괴적 변경이다.
+
+**Heading은 명시적으로 제외한다.** `asChild`를 주면 렌더되는 태그가 소비자 것이
+되는데 `role="heading"`도 `aria-level`도 붙지 않아, `<Heading level={2} asChild><div>`가
+heading 의미를 통째로 잃는다. `level`이 폰트 크기 조회용 키로 전락하는 것이고, 이는
+아래에서 `level`과 `size`를 분리한 이유("붙여두면 접근성을 깨뜨린다")를 그대로
+되풀이하는 것이다.
 
 **제어/비제어**: 셋 다 지원한다. `checked`가 넘어오면 제어, 없으면 내부 상태.
 React 기본 관례라 별도 결정 항목으로 올리지 않는다.
@@ -164,7 +175,7 @@ PasswordInput(Tier 3)이 전부 이 위에 올라가므로 지금 열어둔다.
 | --- | --- | --- | --- | --- | --- |
 | Text | — | xs sm md lg xl | — | `weight`, `tone`(default/muted), `align`, `truncate`(줄 수), `mono` | — |
 | Heading | — | (level에서 파생, 재정의 가능) | — | `level`(1–6, 시맨틱), `size`, `weight`, `truncate` | — |
-| Badge | solid / subtle / outline | sm md lg | ✓ | `isRound` | — |
+| Badge | solid / subtle / outline | sm md lg | ✓ | `isRound`, `asChild` | — |
 | Tag | solid / subtle / outline | sm md lg | ✓ | `onRemove`(있으면 X 버튼), `isRound` | hover(제거 가능할 때), disabled |
 | Avatar | — | xs sm md lg xl | — | `src`, `name`(이니셜 폴백), `isRound`, `fallback` | 이미지 로드 실패 |
 | Icon | — | xs sm md lg | — | `asChild` 전용 — svg를 받아 크기·`currentColor`만 통일 | — |
