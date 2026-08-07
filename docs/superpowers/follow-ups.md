@@ -78,3 +78,9 @@ Node 하한은 `vitest`/`jsdom` 같은 devDependency에서 온다. `engines`는 
 ### Button의 non-`asChild` 분기가 항상 Fragment로 감싼다
 
 스피너가 `null`일 때도 감싸지만 React가 알아서 처리한다. 기능상 no-op이라 손대지 않는다.
+
+### 스피너 테두리 두께 `2px`
+
+아이콘 크기를 12/14/16px로 줄인 뒤(`fa146b2`) 상대적으로 두꺼워 보일 수 있어
+1.5px 후보를 열어뒀지만, 실물 확인 후 **2px 유지로 확정**했다(2026-08-07). 다시
+꺼내지 않는다. `text-decoration-thickness`와 같은 범주의 장식 상수라 토큰화도 하지 않는다.
