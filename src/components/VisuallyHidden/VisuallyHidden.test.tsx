@@ -32,14 +32,18 @@ describe('VisuallyHidden', () => {
     expect(computed.display).not.toBe('none')
   })
 
-  it('renders the child element when asChild is set', () => {
-    render(
+  it('renders the child element when asChild is set, with no wrapper span left behind', () => {
+    const { container } = render(
       <VisuallyHidden asChild>
         <button type="button">숨은 버튼</button>
       </VisuallyHidden>,
     )
     expect(screen.getByRole('button', { name: '숨은 버튼' })).toBeInTheDocument()
-    expect(screen.queryByText('span')).not.toBeInTheDocument()
+    // 리뷰 라운드 1 M8 — 이전 assertion(`queryByText('span')`)은 텍스트 "span"을
+    // 찾는 것이라 애초에 절대 매치될 수 없어, asChild가 통째로 제거돼도 항상
+    // 통과하는 눈속임 체크였다. 실제로 원소 트리에 <span>이 남아있지 않은지
+    // querySelector로 직접 확인한다.
+    expect(container.querySelector('span')).toBeNull()
   })
 
   // 클립된 콘텐츠가 포커서블한 엘리먼트(예: 스킵 링크)를 담고 있으면 여전히
