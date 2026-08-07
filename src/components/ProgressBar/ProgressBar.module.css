@@ -1,0 +1,88 @@
+/* font-family만 specificity 0으로 낮춰 소비자의 `div { font-family: ... }`에 양보한다 */
+:where(.progressBar) {
+  font-family: var(--uikit-font-family, inherit);
+}
+
+.progressBar {
+  display: flex;
+  align-items: center;
+  gap: var(--uikit-space-2);
+  box-sizing: border-box;
+  width: 100%;
+}
+
+/*
+ * 아래부터 `.progressBar`/`.track` 뒤에 오는 조건은 전부 `:where()`로 감싸
+ * specificity를 (0,1,0)에 고정한다. colorScheme은 variant가 없어(§2) size와
+ * indeterminate만 분기한다.
+ */
+
+.track {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  box-sizing: border-box;
+  border-radius: var(--uikit-radius-full);
+  /* plan.md 스킴 슬롯 매핑: 트랙은 색이 의미를 나르지 않는 배경면이라 스킴이
+     아니라 시맨틱 별칭(--uikit-color-border)을 읽는다. */
+  background-color: var(--uikit-color-border);
+}
+
+.fill {
+  height: 100%;
+  border-radius: var(--uikit-radius-full);
+  /* 채움만 스킴 슬롯(solid-bg)을 읽는다 — 진행률이라는 의미를 나르는 유일한 면이다. */
+  background-color: var(--uikit-scheme-solid-bg);
+  transition: width var(--uikit-duration-normal) var(--uikit-ease-out);
+}
+
+/* ---- size ---- */
+
+.progressBar:where([data-size='sm']) .track {
+  height: var(--uikit-progress-height-sm);
+}
+
+.progressBar:where([data-size='md']) .track {
+  height: var(--uikit-progress-height-md);
+}
+
+.progressBar:where([data-size='lg']) .track {
+  height: var(--uikit-progress-height-lg);
+}
+
+/*
+ * ---- indeterminate ----
+ * 진행률을 모르는 채로 채움이 계속 움직이는 것 자체가 유일한 "작업 중" 신호다 —
+ * Spinner의 회전과 같은 이유로 --uikit-duration-spin을 그대로 재사용한다(별도
+ * --uikit-progress-duration-* 토큰을 새로 만드는 것도 검토했지만, 의미가 "얼마나
+ * 걸릴지 모르는 채 계속 도는 동작"으로 완전히 같아 중복 토큰이 될 뿐이라 기각했다).
+ * 이 토큰은 tokens.css의 prefers-reduced-motion 블록에서 0.01ms가 아니라 1.5s로
+ * 떨어지도록 이미 예외 처리돼 있으므로, 여기 별도의 media query 오버라이드가
+ * 없어도 reduced-motion에서 "멈춰서 고장난 것처럼" 보이지 않는다 — 느려질 뿐이다.
+ */
+.progressBar:where([data-indeterminate]) .fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 40%;
+  transition: none;
+  animation-name: uikit-progress-indeterminate;
+  animation-duration: var(--uikit-duration-spin);
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+@keyframes uikit-progress-indeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(250%);
+  }
+}
+
+.value {
+  flex-shrink: 0;
+  color: var(--uikit-color-fg-muted);
+  font-size: var(--uikit-font-size-xs);
+}
