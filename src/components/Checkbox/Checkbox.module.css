@@ -1,0 +1,168 @@
+/* font-family만 specificity 0으로 낮춰 소비자의 `label { font-family: ... }`에 양보한다 */
+:where(.root) {
+  font-family: var(--uikit-font-family, inherit);
+}
+
+.root {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  gap: var(--uikit-space-2);
+  cursor: pointer;
+  color: var(--uikit-color-fg);
+  font-size: var(--uikit-font-size-sm);
+}
+
+/*
+ * 아래부터 `.root` 뒤에 오는 조건은 전부 `:where()`로 감싸 specificity를 (0,1,0)에
+ * 고정한다. 소비자는 className을 이 label(.root)에만 붙일 수 있으므로, 이 규약은
+ * `.root` 자신에 걸리는 셀렉터에만 해당한다 — `.face`/`.input`처럼 소비자가 직접
+ * 손댈 훅이 없는 내부 요소를 향한 자손/형제 셀렉터는 Button의 `.spinner`와
+ * 마찬가지로 대상이 아니다.
+ */
+
+.root:where([data-disabled]) {
+  cursor: not-allowed;
+  color: var(--uikit-color-disabled-fg);
+}
+
+/* ---- 숨긴 네이티브 input ---- */
+/* display:none/visibility:hidden 대신 clip 기법을 쓴다 — 그러면 접근성 트리와
+   탭 순서에서 사라지지 않고 포커스를 계속 받을 수 있다. */
+.input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---- face ---- */
+
+.face {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  border: var(--uikit-border-width-thin) solid var(--uikit-color-border-strong);
+  border-radius: var(--uikit-radius-sm);
+  background-color: transparent;
+  color: var(--uikit-scheme-solid-fg);
+  transition:
+    background-color var(--uikit-duration-fast) var(--uikit-ease-out),
+    border-color var(--uikit-duration-fast) var(--uikit-ease-out);
+}
+
+/* 포커스는 숨긴 input이 받는다. :focus-visible은 가상 클래스라 data-*로 옮길 수
+   없으므로 형제 선택자로 시각적 면(.face)에 직접 링을 그린다. */
+.input:where(:focus-visible) + .face {
+  outline: 2px solid var(--uikit-scheme-focus-ring);
+  outline-offset: 2px;
+}
+
+.check,
+.dash {
+  opacity: 0;
+  transition: opacity var(--uikit-duration-fast) var(--uikit-ease-out);
+}
+
+.check {
+  width: 100%;
+  height: 100%;
+}
+
+.dash {
+  position: absolute;
+  width: 60%;
+  height: var(--uikit-border-width-thick);
+  background-color: currentColor;
+  border-radius: var(--uikit-radius-full);
+}
+
+/* ---- size (root에서 파생 — .face/.check가 데이터 속성을 직접 갖지 않는다) ---- */
+
+.root:where([data-size='sm']) .face {
+  width: var(--uikit-checkbox-size-sm);
+  height: var(--uikit-checkbox-size-sm);
+}
+
+.root:where([data-size='md']) .face {
+  width: var(--uikit-checkbox-size-md);
+  height: var(--uikit-checkbox-size-md);
+}
+
+.root:where([data-size='lg']) .face {
+  width: var(--uikit-checkbox-size-lg);
+  height: var(--uikit-checkbox-size-lg);
+}
+
+/* ---- checked / indeterminate ---- */
+
+.root:where([data-checked]) .face,
+.root:where([data-indeterminate]) .face {
+  background-color: var(--uikit-scheme-solid-bg);
+  border-color: var(--uikit-scheme-solid-bg);
+}
+
+.root:where([data-checked]) .check {
+  opacity: 1;
+}
+
+/* indeterminate가 checked보다 우선한다 — 체크 표시와 대시가 동시에 보이면 어느
+   쪽도 명확하지 않다 */
+.root:where([data-indeterminate]) .check {
+  opacity: 0;
+}
+
+.root:where([data-indeterminate]) .dash {
+  opacity: 1;
+}
+
+/* ---- hover (미체크 상태에서만 의미가 있다) ---- */
+
+.root:where(:hover:not([data-disabled])) .face {
+  border-color: var(--uikit-scheme-solid-bg);
+}
+
+/* ---- invalid ---- */
+/* colorScheme이 있어도 오류 표시는 스킴과 무관하게 danger 시맨틱 별칭을 읽는다 —
+   Global Constraints가 막는 건 팔레트 직접 참조이고, 시맨틱 별칭은 허용된다. */
+
+.root:where([data-invalid]) .face {
+  border-color: var(--uikit-color-danger-border);
+}
+
+.root:where([data-invalid]) .input:where(:focus-visible) + .face {
+  outline-color: var(--uikit-color-danger-ring);
+}
+
+/* ---- disabled ---- */
+
+.root:where([data-disabled]) .face {
+  border-color: var(--uikit-color-disabled-border);
+}
+
+.root:where([data-disabled][data-checked]) .face,
+.root:where([data-disabled][data-indeterminate]) .face {
+  background-color: var(--uikit-color-disabled-bg);
+  border-color: var(--uikit-color-disabled-border);
+  color: var(--uikit-color-disabled-fg);
+}
+
+/* ---- label placement ---- */
+/* DOM 순서는 항상 input → face → label로 고정한다(형제 선택자가 이 순서에
+   의존한다). 시각적 순서만 flex order로 바꾼다. */
+
+.label {
+  order: 1;
+}
+
+.root:where([data-label-placement='start']) .label {
+  order: -1;
+}
