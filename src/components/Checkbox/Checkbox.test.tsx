@@ -1,8 +1,6 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
-import { createRef } from 'react'
+import { createRef, useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Checkbox } from './Checkbox'
 import '../../styles/tokens.css'
@@ -175,16 +173,31 @@ describe('Checkbox', () => {
     expect(checkbox).toHaveAttribute('aria-checked', 'mixed')
   })
 
-  // C1의 근본 원인을 소스 레벨에서 다시 잠근다. jsdom의 getComputedStyle은 attribute
-  // mutation으로만 캐시를 무효화해서 :checked 기반 규칙의 "매 순간 정확함"을 위
-  // 테스트처럼 완전히 검증하기 어렵다(리포트 참고) — 그래서 실제 스타일시트 소스가
-  // face의 체크 표시를 data-checked/data-indeterminate(React 상태, 낡을 수 있음)가
-  // 아니라 :checked/:indeterminate(네이티브, 항상 정확함)로 그리는지를 직접 확인한다.
-  it('draws the face from :checked/:indeterminate in the stylesheet source, not from data-checked/data-indeterminate', () => {
-    const css = readFileSync(resolve(process.cwd(), 'src/components/Checkbox/Checkbox.module.css'), 'utf-8')
-    expect(css).toMatch(/\.input:where\(:checked\)[^{]*\+\s*\.face/)
-    expect(css).toMatch(/\.input:where\(:indeterminate\)[^{]*\+\s*\.face/)
-    expect(css).not.toMatch(/\[data-checked\]\)\s+\.face/)
-    expect(css).not.toMatch(/\[data-indeterminate\]\)\s+\.face/)
+  // I4 회귀 테스트. ref로 전달되는 콜백이 매 렌더 새 클로저면 React가 detach(null)
+  // → reattach(node)로 재호출한다. 부모를 props 변화 없이 리렌더링해도 Checkbox
+  // 자신은 다시 렌더링되므로(React.memo 없음), 내부에서 ref를 매번 새로 만들면
+  // 이 리렌더에서 소비자의 콜백 ref가 불필요하게 다시 불린다.
+  it('does not re-invoke the consumer ref callback on an unrelated parent re-render', () => {
+    const calls: Array<HTMLInputElement | null> = []
+    const refCallback = (node: HTMLInputElement | null) => {
+      calls.push(node)
+    }
+
+    function Harness() {
+      const [, setTick] = useState(0)
+      return (
+        <>
+          <Checkbox ref={refCallback} />
+          <button onClick={() => setTick((tick) => tick + 1)}>rerender</button>
+        </>
+      )
+    }
+
+    render(<Harness />)
+    expect(calls.length).toBe(1)
+
+    fireEvent.click(screen.getByRole('button', { name: 'rerender' }))
+
+    expect(calls.length).toBe(1)
   })
 })

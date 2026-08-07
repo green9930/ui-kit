@@ -111,13 +111,21 @@
  * 쓰지 않는다.
  */
 
-.input:where(:checked):not(:indeterminate) + .face,
+/*
+ * :not(:indeterminate)를 :where() 밖에 두면 :not()이 자기 인자의 specificity를
+ * 그대로 가져와 .input(1) + :not(:indeterminate)(1) + .face(1) = (0,3,0)이 된다 —
+ * 아래 disabled 조합 규칙도 우연히 (0,3,0)이라 지금은 순서로만 이겨서, 순서가
+ * 바뀌면 깨지는 규약 위반이었다(리뷰에서 확인). :checked:not(:indeterminate)
+ * 전체를 :where() 인자로 넣어 (0,2,0)까지 낮춘다 — disabled 조합의 (0,3,0)이
+ * 순서와 무관하게 항상 이긴다.
+ */
+.input:where(:checked:not(:indeterminate)) + .face,
 .input:where(:indeterminate) + .face {
   background-color: var(--uikit-scheme-solid-bg);
   border-color: var(--uikit-scheme-solid-bg);
 }
 
-.input:where(:checked):not(:indeterminate) + .face .check {
+.input:where(:checked:not(:indeterminate)) + .face .check {
   opacity: 1;
 }
 
