@@ -33,11 +33,14 @@ export const Skeleton = forwardRef<HTMLSpanElement, SkeletonProps>(function Skel
   { variant = 'text', width, height, lines, className, style, ...rest },
   ref,
 ) {
-  const resolvedStyle: CSSProperties = {
-    ...style,
-    width,
-    height,
-  }
+  // 소비자의 style은 실제로 DOM에 반영되는 루트 엘리먼트 딱 하나에만 얹는다 —
+  // 단일 줄 경로에서는 그 span 자신, 여러 줄 경로에서는 바깥 래퍼다. width/height는
+  // "이 치수의 도형을 그려라"라는 컴포넌트 prop이라 성격이 다르다 — 줄마다 반복해서
+  // 적용되는 게 맞고(각 줄이 같은 높이를 가져야 텍스트처럼 보인다), dimensionStyle로
+  // 분리해 style과 별도로 다룬다. 이전에는 `{ ...style, width, height }`를 하나로
+  // 합쳐 매 줄에 그대로 복사했는데, 그러면 예를 들어 `style={{ margin: 8 }}`가
+  // 래퍼와 모든 줄에 각각 적용돼 마진이 중첩되는 버그가 있었다(리뷰 라운드 1 M15).
+  const dimensionStyle: CSSProperties = { width, height }
 
   // variant가 text가 아니면 lines를 무시한다 — 위 주석 참고.
   const lineCount = variant === 'text' ? Math.max(1, lines ?? 1) : 1
@@ -49,15 +52,16 @@ export const Skeleton = forwardRef<HTMLSpanElement, SkeletonProps>(function Skel
         aria-hidden="true"
         className={cx(styles.skeleton, className)}
         data-variant={variant}
-        style={resolvedStyle}
+        style={{ ...style, ...dimensionStyle }}
         {...rest}
       />
     )
   }
 
   // 여러 줄일 때는 바깥 래퍼에 ref/className/style을 싣고, 줄마다 별도의 skeleton
-  // span을 그린다. 마지막 줄만 짧게 그려 "문단이 끝나는 자리"처럼 보이게 한다 —
-  // 모든 줄이 같은 너비면 표 같은 인상을 줘 실제 텍스트 문단과 어긋난다.
+  // span을 그린다(줄 자체에는 소비자 style을 다시 넣지 않는다 — 위 주석 참고).
+  // 마지막 줄만 짧게 그려 "문단이 끝나는 자리"처럼 보이게 한다 — 모든 줄이 같은
+  // 너비면 표 같은 인상을 줘 실제 텍스트 문단과 어긋난다.
   return (
     <span
       ref={ref}
@@ -68,13 +72,10 @@ export const Skeleton = forwardRef<HTMLSpanElement, SkeletonProps>(function Skel
     >
       {Array.from({ length: lineCount }, (_, index) => {
         const isLast = index === lineCount - 1
+        const lineStyle =
+          isLast && width === undefined ? { ...dimensionStyle, width: '75%' } : dimensionStyle
         return (
-          <span
-            key={index}
-            className={styles.skeleton}
-            data-variant={variant}
-            style={isLast && width === undefined ? { ...resolvedStyle, width: '75%' } : resolvedStyle}
-          />
+          <span key={index} className={styles.skeleton} data-variant={variant} style={lineStyle} />
         )
       })}
     </span>

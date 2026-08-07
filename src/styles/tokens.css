@@ -150,6 +150,17 @@
   /* 시머가 한 사이클 도는 시간. reduced-motion에서는 Skeleton이 애니메이션 자체를
      끄므로(정지한 단색 면) 이 토큰은 별도 media query 예외가 필요 없다 */
   --uikit-skeleton-duration: 1200ms;
+  /*
+   * circle/rect 기본 치수와 text 한 줄의 높이(리뷰 라운드 1 M5). Skeleton.module.css가
+   * 처음에는 --uikit-avatar-size-md를 그대로 빌려 썼는데, 그러면 나중에 Avatar 크기
+   * 사다리를 재조정할 때 Skeleton까지 조용히 같이 움직인다 — 두 컴포넌트는 우연히
+   * 값이 같을 뿐 의미가 다른 축이라(§6-1의 아이콘 스케일과 같은 논리) 독립된 토큰을
+   * 둔다. text 줄 높이는 1em(글꼴 크기에 상대적)이라 px/rem 토큰과 다른 성격이지만,
+   * 소비자가 오버라이드할 수 있어야 한다는 점은 같아 이름 있는 토큰으로 올린다.
+   */
+  --uikit-skeleton-size-circle: 40px;
+  --uikit-skeleton-size-rect: 40px;
+  --uikit-skeleton-size-text: 1em;
 }
 
 @media (prefers-reduced-motion: reduce) {

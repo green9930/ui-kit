@@ -80,17 +80,37 @@ describe('Skeleton', () => {
       render(<Skeleton data-testid="skeleton" variant="rect" lines={5} />)
       expect(screen.getByTestId('skeleton').children).toHaveLength(0)
     })
+
+    // 리뷰 라운드 1 M15 — 소비자 style은 실제로 DOM에 반영되는 루트 하나(여러 줄
+    // 경로에서는 바깥 래퍼)에만 얹혀야 한다. 수정 전에는 각 줄에도 같은 style이
+    // 복사돼 예를 들어 opacity 같은 값이 중첩 적용됐다.
+    it('applies consumer style once on the wrapper, not compounded onto every line', () => {
+      render(<Skeleton data-testid="skeleton" lines={2} style={{ opacity: 0.5 }} />)
+      const wrapper = screen.getByTestId('skeleton')
+      expect(wrapper.style.opacity).toBe('0.5')
+      const [first, second] = Array.from(wrapper.children) as HTMLElement[]
+      expect(first.style.opacity).toBe('')
+      expect(second.style.opacity).toBe('')
+    })
   })
 
-  it('maps variant to its own size token', () => {
+  // 리뷰 라운드 1 M5 — Skeleton은 이제 Avatar의 크기 토큰을 빌려 쓰지 않고 자기
+  // 전용 토큰(--uikit-skeleton-size-*)을 읽는다. Avatar 크기 사다리를 나중에
+  // 조정해도 Skeleton이 조용히 같이 바뀌지 않는다는 걸 이 assertion이 고정한다.
+  it('maps variant to its own dedicated size token, not a borrowed Avatar token', () => {
     const { rerender } = render(<Skeleton data-testid="skeleton" variant="circle" />)
     expect(getComputedStyle(screen.getByTestId('skeleton')).width).toBe(
-      'var(--uikit-avatar-size-md)',
+      'var(--uikit-skeleton-size-circle)',
     )
 
     rerender(<Skeleton data-testid="skeleton" variant="rect" />)
     expect(getComputedStyle(screen.getByTestId('skeleton')).height).toBe(
-      'var(--uikit-avatar-size-md)',
+      'var(--uikit-skeleton-size-rect)',
+    )
+
+    rerender(<Skeleton data-testid="skeleton" variant="text" />)
+    expect(getComputedStyle(screen.getByTestId('skeleton')).height).toBe(
+      'var(--uikit-skeleton-size-text)',
     )
   })
 
