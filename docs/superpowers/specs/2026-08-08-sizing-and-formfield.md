@@ -80,10 +80,26 @@ thumb은 10/12/14px, 이동 거리는 12/14/16px가 된다.
 ```
 
 `outline`을 완전히 없애고 1px 테두리 색만 바꾸는 안은 채택하지 않았다. WCAG 2.4.11
-(Focus Appearance)의 최소 영역·대비 요건을 1px 색 변경만으로 만족시키기 어렵고,
-Windows 고대비 모드에서는 저자가 지정한 테두리 색이 강제로 덮이는데 그때 대체할
-표시가 남지 않는다. 링을 한 겹 두면 원하는 인상(아웃라인이 붕 뜨지 않는 모양)을
-유지하면서 두 요건을 모두 만족한다.
+(Focus Appearance)의 최소 영역·대비 요건을 1px 색 변경만으로 만족시키기 어렵기
+때문이다. 링을 한 겹 두면 원하는 인상(아웃라인이 붕 뜨지 않는 모양)을 유지하면서
+그 요건을 만족한다.
+
+**정정 (2026-08-08, 최종 리뷰).** 이 문단은 원래 "Windows 고대비 모드에서 테두리 색이
+강제로 덮이므로 링이 대체 표시가 되어준다"고 적고 있었다. **거꾸로였다.** forced-colors
+모드는 `box-shadow`를 `none`으로 강제하고 `border-color`는 상태와 무관하게 시스템 색으로
+덮는다 — 즉 **사라지는 쪽이 링이고, 살아남는 쪽이 우리가 걷어낸 `outline`이다.** 그 결과
+Input/Textarea는 고대비 모드에서 포커스 표시가 아예 없어졌다(WCAG 2.4.7, Level A 위반).
+
+그래서 포커스 규칙에 **투명 아웃라인을 함께 둔다**:
+
+```css
+outline: var(--uikit-border-width-thick) solid transparent;
+outline-offset: var(--uikit-border-width-thin);
+```
+
+forced-colors 모드는 `outline-color`만 시스템 색으로 강제하고 `outline-style`/`-width`는
+건드리지 않으므로, 평소에는 투명해서 안 보이고 고대비 모드에서만 실제 링으로 나타난다.
+`outline`은 레이아웃을 차지하지 않으므로 높이 안정성 논거도 그대로다.
 
 `box-shadow`는 레이아웃을 차지하지 않으므로 컨트롤 높이가 흔들리지 않는다.
 
