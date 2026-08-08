@@ -239,4 +239,16 @@ describe('Button', () => {
     expect(computed.borderBottomWidth).toBe('var(--uikit-spinner-border)')
     expect(computed.borderLeftWidth).toBe('var(--uikit-spinner-border)')
   })
+
+  // 스펙 §1-2 회귀 테스트. md/lg가 같은 여백(--uikit-space-3)을 갖는 것은 의도다 —
+  // 크기 구분은 height가 맡는다. link variant의 --uikit-space-1은 이 사다리의
+  // 예외라 여기서 다루지 않는다.
+  it.each([
+    ['sm', 'var(--uikit-space-2)'],
+    ['md', 'var(--uikit-space-3)'],
+    ['lg', 'var(--uikit-space-3)'],
+  ] as const)('uses %s inline padding from the shared ladder', (size, expected) => {
+    render(<Button size={size}>저장</Button>)
+    expect(getComputedStyle(screen.getByRole('button')).paddingInline).toBe(expected)
+  })
 })

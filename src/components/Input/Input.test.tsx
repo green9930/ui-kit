@@ -153,4 +153,69 @@ describe('Input', () => {
     expect(screen.getByRole('textbox')).not.toHaveAttribute('readonly')
     expect(screen.getByRole('textbox').parentElement).not.toHaveAttribute('data-read-only')
   })
+
+  // 스펙 §2 회귀 테스트. jsdom에는 포인터/키보드 포커스 히스토리가 없어
+  // :focus-visible을 getComputedStyle로 검증할 수 없다(Tag.test.tsx의 findCssRule과
+  // 동일한 근거) — 대신 실제로 주입된 CSSOM에서 규칙을 찾아 선언된 속성을 확인한다.
+  // outline을 쓰던 이전 버전에서는 이 테스트가 outline은 비어 있지 않고
+  // border-color/box-shadow는 비어 있는 상태로 실패한다(직접 되돌려 확인).
+  function findCssRule(className: string, fragments: string[]): CSSStyleRule | undefined {
+    for (const sheet of Array.from(document.styleSheets)) {
+      let rules: CSSRuleList
+      try {
+        rules = sheet.cssRules
+      } catch {
+        continue
+      }
+      for (const rule of Array.from(rules)) {
+        if (
+          rule instanceof CSSStyleRule &&
+          rule.selectorText.includes(className) &&
+          fragments.every((fragment) => rule.selectorText.includes(fragment))
+        ) {
+          return rule
+        }
+      }
+    }
+    return undefined
+  }
+
+  it('draws the focus ring with border-color + box-shadow instead of outline, so the control height cannot shift', () => {
+    render(<Input />)
+    const group = screen.getByRole('textbox').parentElement as HTMLElement
+    const rule = findCssRule(group.className, [':focus-visible'])
+
+    expect(rule).toBeDefined()
+    // outline은 완전히 비어 있어야 한다 — box-shadow는 레이아웃을 차지하지 않으므로
+    // 이 속성을 쓰는 한 높이(--uikit-control-height-*)가 흔들릴 수 없다.
+    expect(rule?.style.outline).toBe('')
+    expect(rule?.style.borderWidth).toBe('')
+    expect(rule?.style.borderColor).toContain('var(--uikit-color-focus-ring)')
+    expect(rule?.style.boxShadow).toContain('color-mix')
+    expect(rule?.style.boxShadow).toContain('var(--uikit-color-focus-ring)')
+  })
+
+  // isInvalid + focus 조합. outline-color만 덮어쓰던 이전 규칙은 outline이 사라지며
+  // 대상을 잃었으므로, danger 링이 실제로 보이는지 border-color/box-shadow로 확인한다.
+  it('shows the danger ring, not the default focus ring, when invalid and focused at the same time', () => {
+    render(<Input isInvalid />)
+    const group = screen.getByRole('textbox').parentElement as HTMLElement
+    const rule = findCssRule(group.className, ['data-invalid', ':focus-visible'])
+
+    expect(rule).toBeDefined()
+    expect(rule?.style.outlineColor).toBe('')
+    expect(rule?.style.borderColor).toContain('var(--uikit-color-danger-ring)')
+    expect(rule?.style.boxShadow).toContain('var(--uikit-color-danger-ring)')
+  })
+
+  // 스펙 §1-2 회귀 테스트. Button과 동일한 사다리(md/lg가 --uikit-space-3로 같다).
+  it.each([
+    ['sm', 'var(--uikit-space-2)'],
+    ['md', 'var(--uikit-space-3)'],
+    ['lg', 'var(--uikit-space-3)'],
+  ] as const)('uses %s inline padding from the shared ladder', (size, expected) => {
+    render(<Input size={size} />)
+    const group = screen.getByRole('textbox').parentElement as HTMLElement
+    expect(getComputedStyle(group).paddingInline).toBe(expected)
+  })
 })

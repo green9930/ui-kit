@@ -231,4 +231,63 @@ describe('Textarea', () => {
     expect(screen.getByRole('textbox')).not.toHaveAttribute('readonly')
     expect(screen.getByRole('textbox').parentElement).not.toHaveAttribute('data-read-only')
   })
+
+  // 스펙 §2 회귀 테스트. Input.test.tsx와 동일한 근거 — jsdom에는 :focus-visible을
+  // getComputedStyle로 검증할 방법이 없어 주입된 CSSOM 규칙을 직접 찾는다.
+  function findCssRule(className: string, fragments: string[]): CSSStyleRule | undefined {
+    for (const sheet of Array.from(document.styleSheets)) {
+      let rules: CSSRuleList
+      try {
+        rules = sheet.cssRules
+      } catch {
+        continue
+      }
+      for (const rule of Array.from(rules)) {
+        if (
+          rule instanceof CSSStyleRule &&
+          rule.selectorText.includes(className) &&
+          fragments.every((fragment) => rule.selectorText.includes(fragment))
+        ) {
+          return rule
+        }
+      }
+    }
+    return undefined
+  }
+
+  it('draws the focus ring with border-color + box-shadow instead of outline, so the control height cannot shift', () => {
+    render(<Textarea />)
+    const group = screen.getByRole('textbox').parentElement as HTMLElement
+    const rule = findCssRule(group.className, [':focus-visible'])
+
+    expect(rule).toBeDefined()
+    expect(rule?.style.outline).toBe('')
+    expect(rule?.style.borderWidth).toBe('')
+    expect(rule?.style.borderColor).toContain('var(--uikit-color-focus-ring)')
+    expect(rule?.style.boxShadow).toContain('color-mix')
+    expect(rule?.style.boxShadow).toContain('var(--uikit-color-focus-ring)')
+  })
+
+  it('shows the danger ring, not the default focus ring, when invalid and focused at the same time', () => {
+    render(<Textarea isInvalid />)
+    const group = screen.getByRole('textbox').parentElement as HTMLElement
+    const rule = findCssRule(group.className, ['data-invalid', ':focus-visible'])
+
+    expect(rule).toBeDefined()
+    expect(rule?.style.outlineColor).toBe('')
+    expect(rule?.style.borderColor).toContain('var(--uikit-color-danger-ring)')
+    expect(rule?.style.boxShadow).toContain('var(--uikit-color-danger-ring)')
+  })
+
+  // 스펙 §1-2 회귀 테스트. Input/Button과 동일한 사다리. 위아래 여백(padding-block)은
+  // 이 변경의 대상이 아니므로 좌우(padding-inline)만 고정한다.
+  it.each([
+    ['sm', 'var(--uikit-space-2)'],
+    ['md', 'var(--uikit-space-3)'],
+    ['lg', 'var(--uikit-space-3)'],
+  ] as const)('uses %s inline padding from the shared ladder', (size, expected) => {
+    render(<Textarea size={size} />)
+    const group = screen.getByRole('textbox').parentElement as HTMLElement
+    expect(getComputedStyle(group).paddingInline).toBe(expected)
+  })
 })
