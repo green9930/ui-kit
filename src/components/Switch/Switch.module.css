@@ -3,11 +3,29 @@
   font-family: var(--uikit-font-family, inherit);
 }
 
+/*
+ * padding-block은 클릭 영역을 넓히려고 둔다(최종 리뷰 I5). 새 사다리에서 트랙이
+ * 14/16/18px이 되면서 세 크기 전부 WCAG 2.5.8의 24px 바닥 아래로 내려갔는데,
+ * 이 <label>이 곧 타겟이므로(네이티브 input은 1×1로 클립돼 있고 트랙은 aria-hidden
+ * 장식이다) 여기에 투명한 여백을 두면 보이는 트랙 크기를 건드리지 않고 타겟만
+ * 24px 이상으로 키울 수 있다. 좌우는 넣지 않는다 — 트랙 폭이 이미 26px 이상이다.
+ *
+ * 음수 margin으로 이 여백을 상쇄해 레이아웃 발자국을 예전 그대로 되돌리는 흔한
+ * 기법은 일부러 쓰지 않았다. 두 가지가 걸린다: (1) 소비자의 `style`은 이 컴포넌트가
+ * 의도적으로 .root에 얹으므로(아래 Switch.tsx 주석) `style={{ marginBottom: 12 }}`
+ * 한 줄이 상쇄를 그대로 날려버린다. (2) 상쇄를 걸면 세로로 쌓인 스위치들의 타겟이
+ * 서로 겹쳐(gap 8px < 여백 5+5px) 겹친 띠에서는 나중 엘리먼트가 이기므로, 위쪽
+ * 스위치의 실제 타겟이 다시 24px 밑으로 내려간다 — 2.5.8이 막으려던 상황이 그대로
+ * 재현된다. 그래서 발자국이 커지는 쪽(sm 기준 14px → 24px)을 택했다. 이제
+ * "차지하는 자리 = 누를 수 있는 자리"라 목록에서도 인라인에서도 겹침이 없다.
+ * 대신 텍스트 사이에 인라인으로 놓으면 그 줄의 높이가 24px로 올라간다.
+ */
 .root {
   display: inline-flex;
   align-items: center;
   box-sizing: border-box;
   gap: var(--uikit-space-2);
+  padding-block: var(--uikit-switch-hit-pad);
   cursor: pointer;
   color: var(--uikit-color-fg);
   font-size: var(--uikit-font-size-sm);

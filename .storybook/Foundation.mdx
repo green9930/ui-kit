@@ -211,6 +211,32 @@ Checkbox/Radio의 **md와 lg가 16px로 같은 것은 의도된 결정**입니�
   </div>
 
   <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+    <code style={{ width: 140, fontSize: 12, flexShrink: 0 }}>--uikit-switch-hit-pad</code>
+    <div style={{ display: 'flex', gap: 16 }}>
+      {['sm', 'md', 'lg'].map((step) => (
+        <div
+          key={step}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            paddingBlock: 'var(--uikit-switch-hit-pad)',
+            background: 'color-mix(in srgb, var(--uikit-color-primary-500) 12%, transparent)',
+          }}
+        >
+          <div
+            style={{
+              width: `var(--uikit-switch-width-${step})`,
+              height: `var(--uikit-switch-height-${step})`,
+              borderRadius: 'var(--uikit-radius-full)',
+              background: 'var(--uikit-color-border-strong)',
+            }}
+          />
+        </div>
+      ))}
+    </div>
+  </div>
+
+  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
     <code style={{ width: 140, fontSize: 12, flexShrink: 0 }}>--uikit-spinner-border</code>
     <div
       style={{
@@ -289,6 +315,13 @@ Input/Textarea의 포커스 규칙에는 **투명한 `outline`이 한 겹 더** 
 `border-color`를 시스템 색으로 덮어버려서, 그 모드에서는 이 투명 아웃라인만 살아남아
 유일한 포커스 표시가 됩니다(`outline-color`만 강제되고 `outline-style`/`-width`는
 저자 값이 유지되기 때문입니다).
+
+`--uikit-switch-hit-pad`(5px, 위 그림의 옅은 띠)는 눈에 보이지 않는 여백입니다. 트랙이
+14/16/18px이라 세 크기 모두 WCAG 2.5.8(Target Size, Minimum)의 24px 바닥보다 작아서,
+Switch의 `<label>`에 이만큼 위아래 여백을 둬 **보이는 트랙 크기는 그대로 두고 누를 수
+있는 영역만** 24px 이상으로 만듭니다. 그만큼 Switch가 차지하는 세로 자리도 커집니다 —
+음수 margin으로 되돌리면 세로로 쌓인 스위치들의 타겟이 서로 겹쳐 기준을 다시 깨기
+때문에 일부러 상쇄하지 않았습니다.
 
 `--uikit-skeleton-duration`(1200ms)과 `--uikit-skeleton-size-{circle,rect,text}`는
 Primitives/Status/Skeleton 스토리에서, `--uikit-line-height-none`(1)은 Badge/Tag/Kbd처럼

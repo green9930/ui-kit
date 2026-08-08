@@ -137,6 +137,52 @@ describe('Switch', () => {
     expect(getComputedStyle(track).backgroundColor).not.toBe(checkedColor)
   })
 
+  /*
+   * 최종 리뷰 I5 회귀 테스트 — WCAG 2.5.8(Target Size, Minimum)의 24×24 바닥.
+   * 새 사다리에서 트랙이 14/16/18px이 되면서 세 크기 전부 바닥 아래로 내려갔는데,
+   * .root에 여백이 없고 native input은 1×1로 클립돼 있어 트랙이 곧 타겟이었다.
+   *
+   * jsdom에는 레이아웃이 없어 getBoundingClientRect로 실제 픽셀을 잴 수 없다.
+   * 대신 (a) 여백 규칙이 실제 엘리먼트에서 캐스케이드 결과로 살아 있는지와
+   * (b) 토큰 값들의 산술이 24px을 만족하는지를 나눠 확인한다 — 커스텀 프로퍼티는
+   * :root 선언이 상속돼 내려오므로 실제 px 문자열로 읽을 수 있다. 트랙 높이를 더
+   * 낮추거나 여백 토큰을 줄이면 (b)가 실패한다.
+   */
+  it('pads the root so the pointer target clears the 24px WCAG 2.5.8 floor at every size', () => {
+    render(<Switch aria-label="알림" />)
+    const root = screen.getByRole('switch').closest('label') as HTMLElement
+    const computed = getComputedStyle(root)
+
+    // (a) 여백이 실제로 이 엘리먼트에 적용된다.
+    expect(computed.paddingBlock).toBe('var(--uikit-switch-hit-pad)')
+
+    // (b) 트랙 높이 + 위아래 여백이 24px 이상이다.
+    const px = (name: string) => Number.parseFloat(computed.getPropertyValue(name))
+    const pad = px('--uikit-switch-hit-pad')
+    expect(pad).toBeGreaterThan(0)
+    for (const size of ['sm', 'md', 'lg'] as const) {
+      expect(px(`--uikit-switch-height-${size}`) + 2 * pad).toBeGreaterThanOrEqual(24)
+      // 좌우로는 여백을 두지 않았다 — 트랙 폭이 이미 기준을 넘기 때문이다.
+      expect(px(`--uikit-switch-width-${size}`)).toBeGreaterThanOrEqual(24)
+    }
+    expect(computed.paddingInline).toBe('')
+  })
+
+  // 여백은 라벨 배치와 무관하게 같아야 한다 — order로만 자리를 바꾸므로(:where 규칙
+  // 어디에도 방향별 여백이 없다) start/end 어느 쪽이든 타겟 높이가 같다.
+  it.each(['start', 'end'] as const)(
+    'keeps the same target padding with labelPlacement=%s',
+    (placement) => {
+      render(
+        <Switch labelPlacement={placement} aria-label="알림">
+          알림 받기
+        </Switch>,
+      )
+      const root = screen.getByRole('switch').closest('label') as HTMLElement
+      expect(getComputedStyle(root).paddingBlock).toBe('var(--uikit-switch-hit-pad)')
+    },
+  )
+
   // Checkbox/Radio와 같은 회귀. style이 rest를 타고 숨겨진 native input으로 가면 아무
   // 경고 없이 무시된다.
   it('applies style to the same element as className', () => {
