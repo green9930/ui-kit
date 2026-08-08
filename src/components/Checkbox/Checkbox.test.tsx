@@ -87,6 +87,21 @@ describe('Checkbox', () => {
     expect(checkbox.closest('label')).toHaveAttribute('data-invalid', 'true')
   })
 
+  // 리뷰 라운드 1 I2 회귀 테스트. Input.test.tsx와 동일한 근거.
+  it('derives the visual invalid state from a bare aria-invalid prop, not just isInvalid (I2)', () => {
+    render(<Checkbox aria-invalid="true" />)
+    const checkbox = screen.getByRole('checkbox')
+    expect(checkbox).toHaveAttribute('aria-invalid', 'true')
+    expect(checkbox.closest('label')).toHaveAttribute('data-invalid', 'true')
+  })
+
+  it('does not treat aria-invalid="grammar"/"spelling" as the danger state, but preserves the value', () => {
+    render(<Checkbox aria-invalid="grammar" />)
+    const checkbox = screen.getByRole('checkbox')
+    expect(checkbox).toHaveAttribute('aria-invalid', 'grammar')
+    expect(checkbox.closest('label')).not.toHaveAttribute('data-invalid')
+  })
+
   it('reflects labelPlacement as a data attribute', () => {
     render(<Checkbox labelPlacement="start">동의합니다</Checkbox>)
     expect(screen.getByRole('checkbox').closest('label')).toHaveAttribute(

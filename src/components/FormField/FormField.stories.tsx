@@ -48,7 +48,14 @@ export const Required: Story = {
   ),
 }
 
-/** errorMessage가 helperText를 대신한다 — 둘을 동시에 넘겨도 도움말은 렌더되지 않는다 */
+/*
+ * errorMessage가 helperText를 대신한다 — 둘을 동시에 넘겨도 도움말은 렌더되지 않는다.
+ *
+ * Input에 isInvalid를 따로 넘기지 않았는데도 빨간 테두리가 보인다 — FormField가
+ * 주입하는 aria-invalid를 Input이 자기 isInvalid와 함께 읽어 data-invalid(시각
+ * 상태)까지 반영하기 때문이다(리뷰 라운드 1 I2). 그 전에는 aria-invalid="true"만
+ * 붙고 시각적으로는 유효해 보이는 상태였다 — 이 스토리가 그 회귀를 그대로 보여준다.
+ */
 export const Invalid: Story = {
   args: { errorMessage: '이메일 형식이 올바르지 않습니다' },
   render: (args) => (

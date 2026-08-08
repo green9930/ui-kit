@@ -12,7 +12,16 @@ export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
   variant?: InputVariant
   /** height 기준 크기 단계. 기본 'md' */
   size?: Size
-  /** 유효성 검증 실패 표시. 스킴이 없으므로 danger 시맨틱 별칭을 직접 읽는다 */
+  /**
+   * 유효성 검증 실패 표시. 스킴이 없으므로 danger 시맨틱 별칭을 직접 읽는다.
+   *
+   * `aria-invalid`가 표준 DOM prop으로 별도로 넘어온 경우(FormField, react-hook-form
+   * 같은 폼 라이브러리가 얹는다) 이 값과 함께 최종 invalid 판정에 쓰인다 — 이
+   * 컴포넌트가 그 값을 누가 얹었는지 몰라도 시각 상태(`data-invalid`)와 렌더되는
+   * `aria-invalid`가 항상 일치한다(리뷰 라운드 1 I2). `aria-invalid="grammar"`/
+   * `"spelling"`처럼 boolean이 아닌 값은 유효한 상태지만 실제 "잘못됨"은 아니므로
+   * danger 표시를 켜지 않는다 — Input.tsx의 `resolvedInvalid` 계산 참고.
+   */
   isInvalid?: boolean
   /**
    * 네이티브 `disabled`의 별칭. isInvalid와 이름 축을 맞추려고 둘 다 받는다 —
@@ -55,6 +64,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
     fullWidth = false,
     className,
     style,
+    'aria-invalid': ariaInvalidProp,
     ...rest
   },
   ref,
@@ -62,6 +72,18 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   // 별칭이 네이티브를 이긴다 — 자세한 근거는 InputProps의 isDisabled JSDoc 참고.
   const resolvedDisabled = isDisabled ?? disabled ?? false
   const resolvedReadOnly = isReadOnly ?? readOnly ?? false
+
+  // aria-invalid를 `rest`에 남겨 `{...rest}`가 나중에 덮어쓰게 하지 않는다(리뷰
+  // 라운드 1 I2/C1) — 그러면 승부가 소스 순서에 걸려, "값이 없을 때 키를 안 만든다"를
+  // FormField 쪽에서 지켜도 다음 소비자가 같은 실수를 반복할 수 있다. 여기서 직접
+  // 꺼내 한 번만 계산·적용하면 그 경합 자체가 사라진다. 'grammar'/'spelling'은
+  // 유효한 aria-invalid 값이지만 실제 "잘못됨"을 뜻하지 않으므로 truthy가 아니라
+  // 정확히 true(boolean)/'true'(string)인지 비교한다.
+  const resolvedInvalid = isInvalid || ariaInvalidProp === true || ariaInvalidProp === 'true'
+  // 소비자가 boolean이 아닌 값(grammar/spelling 등)을 명시했다면 그 값을 그대로
+  // 보존한다 — "시각적으로 invalid로 취급할지"와 "실제 렌더되는 attribute 값"은
+  // 다른 몫이다.
+  const resolvedAriaInvalid = ariaInvalidProp !== undefined ? ariaInvalidProp : resolvedInvalid || undefined
 
   return (
     <span
@@ -72,7 +94,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
       style={style}
       data-size={size}
       data-variant={variant}
-      data-invalid={isInvalid || undefined}
+      data-invalid={resolvedInvalid || undefined}
       data-disabled={resolvedDisabled || undefined}
       data-read-only={resolvedReadOnly || undefined}
       data-full-width={fullWidth || undefined}
@@ -87,7 +109,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         className={styles.input}
         disabled={resolvedDisabled}
         readOnly={resolvedReadOnly}
-        aria-invalid={isInvalid || undefined}
+        aria-invalid={resolvedAriaInvalid}
         {...rest}
       />
       {endSlot ? (

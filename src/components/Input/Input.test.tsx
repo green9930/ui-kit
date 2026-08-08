@@ -69,6 +69,26 @@ describe('Input', () => {
     expect(input.parentElement).toHaveAttribute('data-invalid', 'true')
   })
 
+  // 리뷰 라운드 1 I2 회귀 테스트. aria-invalid는 FormField나 react-hook-form 같은 폼
+  // 라이브러리가 얹는 표준 DOM prop이라, Input 자신의 isInvalid가 전혀 없어도 이
+  // 값 하나로 시각 상태(data-invalid, 빨간 테두리)까지 반영돼야 한다 — 아니면
+  // aria-invalid="true"인데 눈으로는 유효해 보이는 상태가 된다.
+  it('derives the visual invalid state from a bare aria-invalid prop, not just isInvalid (I2)', () => {
+    render(<Input aria-invalid="true" />)
+    const input = screen.getByRole('textbox')
+    expect(input).toHaveAttribute('aria-invalid', 'true')
+    expect(input.parentElement).toHaveAttribute('data-invalid', 'true')
+  })
+
+  // aria-invalid는 'grammar'/'spelling'도 유효한 값이다 — "잘못됨"을 뜻하지 않으므로
+  // danger 표시를 켜면 안 되고, 소비자가 명시한 값 자체는 그대로 보존해야 한다.
+  it('does not treat aria-invalid="grammar"/"spelling" as the danger state, but preserves the value', () => {
+    render(<Input aria-invalid="grammar" />)
+    const input = screen.getByRole('textbox')
+    expect(input).toHaveAttribute('aria-invalid', 'grammar')
+    expect(input.parentElement).not.toHaveAttribute('data-invalid')
+  })
+
   it('maps isDisabled to the native disabled attribute', () => {
     render(<Input isDisabled />)
     expect(screen.getByRole('textbox')).toBeDisabled()

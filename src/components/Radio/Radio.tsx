@@ -9,7 +9,13 @@ export interface RadioProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
   size?: Size
   /** 색상 계열. 기본 'primary' */
   colorScheme?: ColorScheme
-  /** 유효성 검증 실패 표시. Checkbox와 동일하게 스킴과 무관한 danger 시맨틱 별칭을 읽는다 */
+  /**
+   * 유효성 검증 실패 표시. Checkbox와 동일하게 스킴과 무관한 danger 시맨틱 별칭을 읽는다.
+   *
+   * `aria-invalid`가 표준 DOM prop으로 별도로 넘어온 경우 이 값과 함께 최종 invalid
+   * 판정에 쓰인다 — Input과 동일한 이유(리뷰 라운드 1 I2). `aria-invalid="grammar"`/
+   * `"spelling"`은 danger 표시를 켜지 않는다.
+   */
   isInvalid?: boolean
   /** 라디오 옆에 붙는 라벨 텍스트 */
   children?: ReactNode
@@ -32,10 +38,15 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
     defaultChecked,
     disabled,
     onChange,
+    'aria-invalid': ariaInvalidProp,
     ...rest
   },
   ref,
 ) {
+  // Input.tsx와 동일한 이유·동일한 계산(리뷰 라운드 1 I2/C1 참고).
+  const resolvedInvalid = isInvalid || ariaInvalidProp === true || ariaInvalidProp === 'true'
+  const resolvedAriaInvalid = ariaInvalidProp !== undefined ? ariaInvalidProp : resolvedInvalid || undefined
+
   // checked가 넘어오면 제어, 넘어오지 않으면 defaultChecked로 시드한 내부 상태.
   // Checkbox와 동일한 규칙.
   const isControlled = checked !== undefined
@@ -63,7 +74,7 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
       data-size={size}
       data-scheme={colorScheme}
       data-checked={isChecked || undefined}
-      data-invalid={isInvalid || undefined}
+      data-invalid={resolvedInvalid || undefined}
       data-disabled={disabled || undefined}
     >
       <input
@@ -71,7 +82,7 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
         type="radio"
         className={styles.input}
         disabled={disabled}
-        aria-invalid={isInvalid || undefined}
+        aria-invalid={resolvedAriaInvalid}
         onChange={(event) => {
           if (!isControlled) setInternalChecked(event.target.checked)
           onChange?.(event)

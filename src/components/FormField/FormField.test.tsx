@@ -1,8 +1,10 @@
-import { createRef } from 'react'
+import { createRef, type InputHTMLAttributes, type ReactElement } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { FormField } from './FormField'
 import { Input } from '../Input'
+import { Textarea } from '../Textarea'
+import { Checkbox } from '../Checkbox'
 import '../../styles/tokens.css'
 
 describe('FormField', () => {
@@ -290,6 +292,26 @@ describe('FormField', () => {
     consoleError.mockRestore()
   })
 
+  // 리뷰 라운드 1 minor: {items.map(...)}처럼 결과적으로 원소가 하나뿐인 배열은
+  // "여러 개"가 아니라 그 하나를 컨트롤로 본다 — 경고 없이, 배선도 정상 적용된다.
+  it('treats a single-element array as one control, not as "multiple" — wiring still applies', () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    render(
+      <FormField label="이메일">
+        {/* 타입은 ReactElement 하나를 요구하지만, {items.map(...)}가 실제로 만들어내는
+            건 배열이다 — 그 런타임 모양을 그대로 재현하려고 as unknown으로 우회한다. */}
+        {[<input key="only" data-testid="only" />] as unknown as ReactElement}
+      </FormField>,
+    )
+    const control = screen.getByTestId('only')
+    const label = screen.getByText('이메일').closest('label') as HTMLLabelElement
+
+    expect(control).toBeInTheDocument()
+    expect(consoleError).not.toHaveBeenCalled()
+    expect(label.getAttribute('for')).toBe(control.getAttribute('id'))
+    consoleError.mockRestore()
+  })
+
   // ---- 실제 Tier 1 컨트롤(Input)과의 통합 ----
 
   it('wires correctly with the real Input component, not just a bare native input', () => {
@@ -306,6 +328,79 @@ describe('FormField', () => {
     expect(input).toBeRequired()
     expect(input).toHaveAttribute('aria-invalid', 'true')
     expect(input.getAttribute('aria-describedby')).toBe(error.getAttribute('id'))
+  })
+
+  // ---- 리뷰 라운드 1 회귀: C1 / I2 ----
+
+  /*
+   * I2 수정(Input 등이 자기 rest보다 aria-invalid를 먼저 꺼내 한 번만 적용하도록
+   * 바꾼 것)이 C1의 실패 형태를 컨트롤 쪽에서도 한 번 더 막아준다 — 그래서 실제
+   * Input/Textarea/Checkbox로 C1을 재현하면 I2 수정 이후에는 통과해버려 FormField
+   * 자신의 버그를 더 이상 가려내지 못한다(리뷰가 명시한 "defense on both sides").
+   * C1을 FormField 하나만 고립시켜 검증하려면, I2 수정 *이전*의 취약한 순서
+   * (`aria-invalid={isInvalid || undefined}`를 계산해두고 그 뒤에 `{...rest}`를
+   * 펼치는) 그대로를 재현하는 합성 컨트롤이 필요하다 — 실제 컴포넌트를 다시
+   * 취약하게 되돌릴 수는 없으니, 같은 모양의 최소 컴포넌트를 테스트 파일 안에 둔다.
+   */
+  function LegacyStyleControl({
+    isInvalid = false,
+    ...rest
+  }: { isInvalid?: boolean } & InputHTMLAttributes<HTMLInputElement>) {
+    return <input aria-invalid={isInvalid || undefined} {...rest} />
+  }
+
+  // C1: computedInvalid가 false일 때 `injected['aria-invalid'] = undefined`로 키
+  // 자체를 만들면, cloneElement가 그 undefined 키까지 그대로 옮기고(순회가
+  // `for (propName in config)`라 값이 undefined인 키도 옮겨진다) 위 같은 순서로
+  // 짜인 컨트롤은 그 undefined가 자신의 계산값(true)을 지운다. FormField는 label
+  // 배선만 쓰고 유효성 검증은 컨트롤이 스스로(isInvalid) 들고 있는, 실제로 보고된
+  // 시나리오.
+  it('does not strip a control-owned aria-invalid when FormField itself has nothing to say about validity (C1)', () => {
+    render(
+      <FormField label="이메일">
+        <LegacyStyleControl isInvalid />
+      </FormField>,
+    )
+    expect(screen.getByRole('textbox')).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  // 위 고립 테스트와 별개로, 실제 Tier 1 컴포넌트로도 같은 시나리오가 깨지지
+  // 않는지 통합 수준에서 확인한다 — I2 수정 덕분에 지금은 이 조합도 안전하다.
+  it('does not strip aria-invalid on the real Input/Textarea/Checkbox either, under the same conditions', () => {
+    render(
+      <FormField label="이메일">
+        <Input isInvalid />
+      </FormField>,
+    )
+    expect(screen.getByRole('textbox')).toHaveAttribute('aria-invalid', 'true')
+
+    render(
+      <FormField label="자기소개">
+        <Textarea isInvalid />
+      </FormField>,
+    )
+    expect(screen.getAllByRole('textbox')[1]).toHaveAttribute('aria-invalid', 'true')
+
+    render(
+      <FormField label="약관">
+        <Checkbox isInvalid />
+      </FormField>,
+    )
+    expect(screen.getByRole('checkbox')).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  // I2: FormField가 aria-invalid를 주입해도(errorMessage만으로 computedInvalid가
+  // 참이 될 때) Input 자신은 그 표준 DOM prop을 몰라 data-invalid(빨간 테두리)를
+  // 켜지 않았다 — aria-invalid는 참인데 시각적으로는 유효해 보이는 상태.
+  it('makes the control look invalid (data-invalid), not just aria-invalid, when only errorMessage drives the state (I2)', () => {
+    render(
+      <FormField label="이메일" errorMessage="이메일 형식이 올바르지 않습니다">
+        <Input />
+      </FormField>,
+    )
+    const input = screen.getByRole('textbox')
+    expect(input).toHaveAttribute('aria-invalid', 'true')
+    expect(input.parentElement).toHaveAttribute('data-invalid', 'true')
   })
 
   // ---- 그 외 관례 ----

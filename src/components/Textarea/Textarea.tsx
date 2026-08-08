@@ -23,7 +23,14 @@ export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElemen
   variant?: TextareaVariant
   /** height 기준 크기 단계. 기본 'md' */
   size?: Size
-  /** 유효성 검증 실패 표시. 스킴이 없으므로 danger 시맨틱 별칭을 직접 읽는다 */
+  /**
+   * 유효성 검증 실패 표시. 스킴이 없으므로 danger 시맨틱 별칭을 직접 읽는다.
+   *
+   * `aria-invalid`가 표준 DOM prop으로 별도로 넘어온 경우(FormField, react-hook-form
+   * 같은 폼 라이브러리가 얹는다) 이 값과 함께 최종 invalid 판정에 쓰인다 — Input과
+   * 동일한 이유(리뷰 라운드 1 I2). `aria-invalid="grammar"`/`"spelling"`은 danger
+   * 표시를 켜지 않는다 — Textarea.tsx의 `resolvedInvalid` 계산 참고.
+   */
   isInvalid?: boolean
   /**
    * 네이티브 `disabled`의 별칭. isInvalid와 이름 축을 맞추려고 둘 다 받는다 —
@@ -93,6 +100,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
     onInput,
     value,
     defaultValue,
+    'aria-invalid': ariaInvalidProp,
     ...rest
   },
   ref,
@@ -141,6 +149,10 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
   const resolvedDisabled = isDisabled ?? disabled ?? false
   const resolvedReadOnly = isReadOnly ?? readOnly ?? false
 
+  // Input.tsx와 동일한 이유·동일한 계산(리뷰 라운드 1 I2/C1 참고).
+  const resolvedInvalid = isInvalid || ariaInvalidProp === true || ariaInvalidProp === 'true'
+  const resolvedAriaInvalid = ariaInvalidProp !== undefined ? ariaInvalidProp : resolvedInvalid || undefined
+
   return (
     <span
       className={cx(styles.group, className)}
@@ -150,7 +162,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
       style={style}
       data-size={size}
       data-variant={variant}
-      data-invalid={isInvalid || undefined}
+      data-invalid={resolvedInvalid || undefined}
       data-disabled={resolvedDisabled || undefined}
       data-read-only={resolvedReadOnly || undefined}
       data-full-width={fullWidth || undefined}
@@ -168,7 +180,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
         defaultValue={defaultValue}
         disabled={resolvedDisabled}
         readOnly={resolvedReadOnly}
-        aria-invalid={isInvalid || undefined}
+        aria-invalid={resolvedAriaInvalid}
         data-resize={resolvedResize}
         onInput={(event) => {
           adjustHeight()

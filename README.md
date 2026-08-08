@@ -3,7 +3,7 @@
 여러 사이드 프로젝트에서 재사용할 React UI 컴포넌트 킷. npm에 공개 배포하며, 소비하는 프로젝트가 어떤 스타일링 스택(Tailwind, CSS Modules, 일반 CSS, styled-components 등)을 쓰든 제약 없이 커스터마이징할 수 있게 설계했다.
 
 - 런타임 의존성 0개. `react`/`react-dom`만 peer dependency.
-- 컴포넌트 26개. 목록은 [아래](#컴포넌트-목록).
+- 컴포넌트 27개. 목록은 [아래](#컴포넌트-목록).
 - ESM 전용. **번들러를 쓰는 앱에서는** CSS import 없이 바로 쓸 수 있다 — 각 컴포넌트가
   자기 CSS와 디자인 토큰 스타일시트를 스스로 가져온다. 반대로 번들러를 거치지 않는
   환경에서는 이 자동 import가 그대로 문제가 된다 — [테스트 환경 설정](#테스트-환경-설정) 참고.
@@ -195,7 +195,7 @@ button { font-family: 'Pretendard'; } /* specificity (0,0,1) > (0,0,0) — 항�
 
 ### 2. breakpoint는 런타임에 오버라이드할 수 없다 (아직 쓰이는 곳은 없다)
 
-**현재 26개 컴포넌트 중 미디어쿼리를 쓰는 것은 하나도 없다.** breakpoint는 예약된 장치이고, 아래는 반응형 동작이 생겼을 때 미리 알아둬야 할 성질이다 — 지금 당장 영향받는 스타일은 없다.
+**현재 27개 컴포넌트 중 미디어쿼리를 쓰는 것은 하나도 없다.** breakpoint는 예약된 장치이고, 아래는 반응형 동작이 생겼을 때 미리 알아둬야 할 성질이다 — 지금 당장 영향받는 스타일은 없다.
 
 미디어쿼리는 CSS 커스텀 프로퍼티(`var()`)를 읽지 못한다.
 
@@ -221,7 +221,7 @@ button { font-family: 'Pretendard'; } /* specificity (0,0,1) > (0,0,0) — 항�
 
 ## 컴포넌트 목록
 
-26개. 각 컴포넌트의 prop 표는 Storybook의 Docs 탭에 있다.
+27개. 각 컴포넌트의 prop 표는 Storybook의 Docs 탭에 있다.
 
 | 분류 | 컴포넌트 |
 |---|---|
@@ -230,6 +230,7 @@ button { font-family: 'Pretendard'; } /* specificity (0,0,1) > (0,0,0) — 항�
 | Display | `Text`, `Heading`, `Badge`, `Tag`, `Avatar`, `Icon`, `Code`, `Kbd` |
 | Status | `Spinner`, `ProgressBar`, `Skeleton`, `Divider` |
 | Utility | `Image`, `AspectRatio`, `VisuallyHidden` |
+| Composite | `FormField` |
 
 ## 개발
 

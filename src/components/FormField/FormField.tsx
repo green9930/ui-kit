@@ -1,4 +1,5 @@
 import {
+  Children,
   Fragment,
   cloneElement,
   forwardRef,
@@ -53,7 +54,15 @@ export interface FormFieldProps extends Omit<HTMLAttributes<HTMLDivElement>, 'ch
    * 폼 컨트롤 하나(Input, Textarea 등 `id`/`aria-*`/`required`를 받는 엘리먼트).
    * 여러 개, 문자열/숫자 같은 비엘리먼트, Fragment, null/undefined는 배선
    * (`id`/`aria-describedby`/`aria-invalid`/`required` 주입)이 적용되지 않는다 —
-   * 그래도 조용히 삼키지 않고 주어진 그대로 렌더하며 `console.error`로 알린다.
+   * 그래도 조용히 삼키지 않고 주어진 그대로 렌더하며(개발 모드에서) `console.error`로
+   * 알린다. `{items.map(...)}`처럼 결과적으로 원소가 하나뿐인 배열은 "여러 개"로
+   * 취급하지 않고 그 하나를 컨트롤로 본다.
+   *
+   * Checkbox/Radio/Switch는 여기 맞는 대상이 아니다 — 이들은 라벨을 자기
+   * `children`으로 이미 품고 있어(클릭 영역의 일부라서다), FormField가 `label`로
+   * 또 하나의 `<label htmlFor>`를 씌우면 두 라벨이 겹쳐 접근 가능한 이름이
+   * "약관 동의합니다"처럼 이어져버린다. FormField는 라벨이 컨트롤과 분리된 별개
+   * 블록인 Input/Textarea/Select류를 위한 것이다.
    */
   children: ReactElement
 }
@@ -69,6 +78,21 @@ type AnyProps = Record<string, unknown>
  */
 function isSingleControlElement(node: ReactNode): node is ReactElement<AnyProps> {
   return isValidElement(node) && node.type !== Fragment
+}
+
+/**
+ * 단순 `isValidElement`만으로는 `{items.map(...)}`가 우연히 원소 하나짜리 배열을
+ * 만드는 흔한 패턴을 잡지 못한다(배열 자체는 valid element가 아니므로). 그렇다고
+ * 배열 안을 재귀적으로 파고들어 Fragment를 펼치면 안 된다 — 최상위에서 Fragment
+ * 하나를 직접 넘긴 경우(리뷰에서 이미 다룬 케이스)는 여전히 무효로 남아야 한다.
+ * `Children.count`/`Children.toArray`는 최상위 항목만 세고 Fragment 내부까지
+ * 펼치지 않으므로 그 구분을 그대로 지켜준다.
+ */
+function extractSingleControlElement(node: ReactNode): ReactElement<AnyProps> | null {
+  if (isSingleControlElement(node)) return node
+  if (Children.count(node) !== 1) return null
+  const [onlyChild] = Children.toArray(node)
+  return isSingleControlElement(onlyChild) ? onlyChild : null
 }
 
 /**
@@ -109,16 +133,24 @@ export const FormField = forwardRef<HTMLDivElement, FormFieldProps>(function For
   const computedInvalid = isInvalid || showError
   const describedById = showError ? errorId : showHelper ? helperId : undefined
 
-  const validChild = isSingleControlElement(children) ? children : null
+  const validChild = extractSingleControlElement(children)
 
   if (!validChild) {
     // 브리프 Step 5: "조용히 삼키지 않는다." 여러 개/텍스트/Fragment/null은 그대로
     // 렌더는 하되(swallow 금지) 배선(id/aria-describedby/aria-invalid/required)이
     // 적용되지 않았다는 사실을 개발자가 알 수 있게 콘솔로 알린다.
-    console.error(
-      '[FormField] children은 컨트롤 엘리먼트 하나여야 id/aria-describedby/' +
-        'aria-invalid/required 배선이 연결된다. 지금 값은 배선 없이 그대로 렌더된다.',
-    )
+    //
+    // NODE_ENV 게이팅(리뷰 라운드 1 I3): 이 저장소의 첫 console.* 호출이라 스스로
+    // 관례를 정하는 셈이다. React 자신의 dev 경고 전부가 __DEV__로 걸려 프로덕션
+    // 빌드에서 제거되는 것과 같은 이유 — 게이팅하지 않으면 목록 안에서 잘못 쓰인
+    // FormField 하나가 렌더마다(리스트 행마다, StrictMode에서는 두 배로, SSR
+    // 서버 로그에도) 콘솔 줄을 계속 찍어 Sentry breadcrumb까지 오염시킨다.
+    if (process.env.NODE_ENV !== 'production') {
+      console.error(
+        '[FormField] children은 컨트롤 엘리먼트 하나여야 id/aria-describedby/' +
+          'aria-invalid/required 배선이 연결된다. 지금 값은 배선 없이 그대로 렌더된다.',
+      )
+    }
   }
 
   let control: ReactNode = children
@@ -133,13 +165,26 @@ export const FormField = forwardRef<HTMLDivElement, FormFieldProps>(function For
     // 명시적으로 값을 고른 경우와 "안 넘김"을 구분해야 한다(false도 "빈 자리"가 아니다).
     controlId = (childProps.id as string | undefined) ?? controlIdFallback
     if (childProps.id === undefined) injected.id = controlIdFallback
-    if (childProps.required === undefined) injected.required = isRequired
-    if (childProps['aria-invalid'] === undefined) {
-      injected['aria-invalid'] = computedInvalid || undefined
+
+    // 리뷰 라운드 1 C1: 값이 없을 때도 `injected[k] = v || undefined`로 키 자체를
+    // 만들면 안 된다. `cloneElement`는 `for (propName in config)`로 순회하므로
+    // 값이 undefined인 키도 그대로 옮겨지고, Input/Textarea/Checkbox/Radio는 전부
+    // 자기 `aria-invalid={isInvalid || undefined}`를 `{...rest}` *앞에* 둔다 —
+    // 그 뒤에 오는 rest의 `aria-invalid: undefined` 키가 컨트롤 자신이 이미 계산해둔
+    // 값을 지워버린다. "빈 자리를 채운다"가 실제로는 "있던 값을 지운다"가 됐던
+    // 지점이라, 값이 있을 때만 키를 만드는 쪽으로 고친다.
+    if (childProps.required === undefined && isRequired) injected.required = true
+    if (childProps['aria-invalid'] === undefined && computedInvalid) {
+      injected['aria-invalid'] = true
     }
 
     // aria-describedby만 예외로 공백 병합한다 — IDREF 목록은 원래 여러 개를 담는
-    // 자리라, 덮어쓰면 소비자가 이미 붙여둔 설명이 사라진다.
+    // 자리라, 덮어쓰면 소비자가 이미 붙여둔 설명이 사라진다. 병합 순서는 FormField
+    // 자신의 id를 먼저 두고 소비자의 id를 뒤에 잇는다 — aria-describedby는 참조
+    // 순서대로 스크린리더가 읽으므로, 지금 상태(helper/error)를 설명하는 값이 먼저
+    // 읽혀야 그게 "지금 이 필드의 주된 설명"이라는 우선순위가 그대로 전달된다.
+    // React Aria의 useField가 쓰는 것과 같은 순서라 다음 Tier 3 컴포넌트도 이
+    // 관례를 그대로 따르면 된다.
     if (describedById) {
       const consumerDescribedBy = childProps['aria-describedby'] as string | undefined
       injected['aria-describedby'] = consumerDescribedBy

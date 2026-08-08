@@ -26,9 +26,15 @@ export interface CheckboxProps
    * 별개로 명시하는 편이 스크린리더 조합 전반에서 더 신뢰할 수 있다.
    */
   indeterminate?: boolean
-  /** 유효성 검증 실패 표시. 스킴이 있어도 오류 표시는 스킴과 무관하게 danger 시맨틱
-   *  별칭을 읽는다 — colorScheme="success"인 체크박스가 invalid일 때도 빨갛게 보여야
-   *  한다 */
+  /**
+   * 유효성 검증 실패 표시. 스킴이 있어도 오류 표시는 스킴과 무관하게 danger 시맨틱
+   * 별칭을 읽는다 — colorScheme="success"인 체크박스가 invalid일 때도 빨갛게 보여야
+   * 한다.
+   *
+   * `aria-invalid`가 표준 DOM prop으로 별도로 넘어온 경우 이 값과 함께 최종 invalid
+   * 판정에 쓰인다 — Input과 동일한 이유(리뷰 라운드 1 I2). `aria-invalid="grammar"`/
+   * `"spelling"`은 danger 표시를 켜지 않는다.
+   */
   isInvalid?: boolean
   /** 라벨(children)을 입력 앞/뒤 어디에 둘지. 기본 'end' */
   labelPlacement?: 'start' | 'end'
@@ -58,11 +64,16 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
     defaultChecked,
     disabled,
     onChange,
+    'aria-invalid': ariaInvalidProp,
     ...rest
   },
   ref,
 ) {
   const nodeRef = useRef<HTMLInputElement | null>(null)
+
+  // Input.tsx와 동일한 이유·동일한 계산(리뷰 라운드 1 I2/C1 참고).
+  const resolvedInvalid = isInvalid || ariaInvalidProp === true || ariaInvalidProp === 'true'
+  const resolvedAriaInvalid = ariaInvalidProp !== undefined ? ariaInvalidProp : resolvedInvalid || undefined
 
   // checked가 넘어오면 제어, 넘어오지 않으면 defaultChecked로 시드한 내부 상태.
   // 렌더 중간에 checked의 유무가 바뀌어도 모드를 다시 판정하지 않는다 — 최초 렌더에서
@@ -115,7 +126,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
       data-scheme={colorScheme}
       data-checked={isChecked || undefined}
       data-indeterminate={indeterminate || undefined}
-      data-invalid={isInvalid || undefined}
+      data-invalid={resolvedInvalid || undefined}
       data-disabled={disabled || undefined}
       data-label-placement={labelPlacement}
     >
@@ -125,7 +136,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
         className={styles.input}
         disabled={disabled}
         aria-checked={indeterminate ? 'mixed' : undefined}
-        aria-invalid={isInvalid || undefined}
+        aria-invalid={resolvedAriaInvalid}
         onChange={(event) => {
           if (!isControlled) setInternalChecked(event.target.checked)
           onChange?.(event)
