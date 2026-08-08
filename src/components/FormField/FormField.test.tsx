@@ -2,6 +2,7 @@ import { createRef, type InputHTMLAttributes, type ReactElement } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { FormField } from './FormField'
+import type { FieldControlProps } from './useFieldWiring'
 import { Input } from '../Input'
 import { Textarea } from '../Textarea'
 import { Checkbox } from '../Checkbox'
@@ -113,6 +114,55 @@ describe('FormField', () => {
     const field = screen.getByTestId('field')
     expect(field.querySelector('[aria-hidden="true"]')?.textContent).toContain('*')
     expect(screen.getByRole('textbox')).toBeRequired()
+  })
+
+  // ---- isDisabled: 라벨과 컨트롤이 함께 흐려진다(최종 리뷰 I4) ----
+
+  /*
+   * Label은 htmlFor로 외부 컨트롤을 가리킬 뿐 감싸지 않아 disabled 상태를 스스로
+   * 알 수 없고, 그래서 Tier 1은 "소비자(또는 나중의 FormField)가 얹어준다"는
+   * 전제로 data-disabled 훅만 열어 뒀다. FormField가 그 "나중의 FormField"인데
+   * 아무도 그 훅을 쓰지 않아, 흐려진 컨트롤 옆에 멀쩡한 대비의 라벨이 남아 있었다.
+   */
+  it('greys out the label together with the control when isDisabled is set', () => {
+    render(
+      <FormField label="이메일" isDisabled>
+        <Input />
+      </FormField>,
+    )
+    const label = screen.getByText('이메일').closest('label') as HTMLLabelElement
+
+    expect(label).toHaveAttribute('data-disabled')
+    // 실제로 흐려지는지까지 확인한다 — 속성만 붙고 규칙이 안 걸리면 의미가 없다.
+    expect(getComputedStyle(label).color).toBe('var(--uikit-color-disabled-fg)')
+    expect(screen.getByRole('textbox')).toBeDisabled()
+  })
+
+  // data-disabled를 false로 넘기면 React가 data-disabled="false"를 그리고 CSS의
+  // [data-disabled]는 값이 아니라 존재로 매칭해 흐린 상태가 그대로 남는다.
+  it('does not leave a data-disabled attribute on the label when isDisabled is false', () => {
+    render(
+      <FormField label="이메일">
+        <Input />
+      </FormField>,
+    )
+    const label = screen.getByText('이메일').closest('label') as HTMLLabelElement
+
+    expect(label).not.toHaveAttribute('data-disabled')
+    expect(getComputedStyle(label).color).not.toBe('var(--uikit-color-disabled-fg)')
+    expect(screen.getByRole('textbox')).not.toBeDisabled()
+  })
+
+  it('lets a consumer-supplied disabled win over isDisabled, even when it disagrees', () => {
+    render(
+      <FormField label="이메일" isDisabled>
+        <input disabled={false} />
+      </FormField>,
+    )
+    expect(screen.getByRole('textbox')).not.toBeDisabled()
+    // 라벨은 FormField 자신의 선언을 따른다 — 라벨의 흐림은 컨트롤이 아니라
+    // FormField가 말하는 "이 필드는 비활성"의 시각 표현이다.
+    expect(screen.getByText('이메일').closest('label')).toHaveAttribute('data-disabled')
   })
 
   // ---- 소비자 값이 이긴다: 주입 우선순위 충돌 케이스 ----
@@ -300,7 +350,7 @@ describe('FormField', () => {
       <FormField label="이메일">
         {/* 타입은 ReactElement 하나를 요구하지만, {items.map(...)}가 실제로 만들어내는
             건 배열이다 — 그 런타임 모양을 그대로 재현하려고 as unknown으로 우회한다. */}
-        {[<input key="only" data-testid="only" />] as unknown as ReactElement}
+        {[<input key="only" data-testid="only" />] as unknown as ReactElement<FieldControlProps>}
       </FormField>,
     )
     const control = screen.getByTestId('only')
@@ -419,6 +469,63 @@ describe('FormField', () => {
     const input = screen.getByRole('textbox')
     expect(input).toHaveAttribute('aria-invalid', 'true')
     expect(input.parentElement).toHaveAttribute('data-invalid', 'true')
+  })
+
+  // ---- 주입 계약의 런타임 검증(T2) ----
+
+  /*
+   * cloneElement는 자식이 받은 props를 실제로 쓰는지까지 확인하지 못하고, 실패가
+   * 완전히 조용하다 — id를 흘려버리는 컨트롤을 넣으면 <label for="...">가 아무것도
+   * 가리키지 못해 접근 가능한 이름이 사라지는데 아무 경고도 나지 않는다. 아래
+   * 첫 단언이 그 상태를 그대로 재현하고(getByRole의 name 매칭이 실패한다), 두 번째가
+   * 이제는 경고가 난다는 것을 고정한다.
+   */
+  it('warns in dev when the child drops the injected id, leaving the label pointing at nothing', () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    // props를 루트까지 전달하지 않는 컨트롤. id만 삼키고 나머지는 넘긴다.
+    function DropsId({ id: _id, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
+      return <input {...rest} />
+    }
+
+    render(
+      <FormField label="이메일">
+        <DropsId />
+      </FormField>,
+    )
+
+    expect(screen.queryByRole('textbox', { name: '이메일' })).toBeNull()
+    expect(consoleError).toHaveBeenCalledWith(expect.stringContaining('[FormField]'))
+    consoleError.mockRestore()
+  })
+
+  it('does not warn when the child honors the injected id', () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    render(
+      <FormField label="이메일">
+        <Input />
+      </FormField>,
+    )
+    expect(screen.getByRole('textbox', { name: '이메일' })).toBeInTheDocument()
+    expect(consoleError).not.toHaveBeenCalled()
+    consoleError.mockRestore()
+  })
+
+  // 소비자가 직접 id를 넘긴 경우에도 같은 계약이 적용된다 — 라벨이 그 id를 가리키므로
+  // 컨트롤이 그것을 흘려버리면 결과는 똑같이 "이름 없는 컨트롤"이다.
+  it('warns when the child drops a consumer-supplied id too', () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    function DropsId({ id: _id, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
+      return <input {...rest} />
+    }
+
+    render(
+      <FormField label="이메일">
+        <DropsId id="custom-id" />
+      </FormField>,
+    )
+
+    expect(consoleError).toHaveBeenCalledWith(expect.stringContaining('custom-id'))
+    consoleError.mockRestore()
   })
 
   // ---- 그 외 관례 ----

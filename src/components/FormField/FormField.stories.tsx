@@ -14,6 +14,13 @@ const meta = {
   title: 'Composites/Form/FormField',
   component: FormField,
   tags: ['autodocs'],
+  /*
+   * 세로로 쌓는 것이 이 컴포넌트의 일이라 폭이 정해지지 않으면 라벨/컨트롤/도움말의
+   * 정렬을 볼 수 없다 — Input/Textarea 스토리와 같은 480px 프레임 안에서 검토한다.
+   * meta에 두는 이유: 모든 스토리가 같은 프레임을 필요로 하고, 개별 스토리에만
+   * 붙이면 새 스토리를 추가할 때마다 빠뜨리게 된다.
+   */
+  parameters: { fixedWidth: 480 },
   argTypes: {
     size: { control: 'inline-radio', options: ['sm', 'md', 'lg'] },
   },
@@ -62,6 +69,21 @@ export const Invalid: Story = {
   render: (args) => (
     <FormField {...args}>
       <Input defaultValue="not-an-email" />
+    </FormField>
+  ),
+}
+
+/**
+ * `isDisabled`는 라벨과 컨트롤을 함께 흐리게 만든다. Label은 htmlFor로 컨트롤을
+ * 가리킬 뿐 감싸지 않아 그 상태를 스스로 알 수 없어서, Tier 1이 열어둔
+ * `data-disabled` 훅을 FormField가 대신 얹어준다(최종 리뷰 I4). 이 스토리가 없던
+ * 때는 흐려진 입력창 옆에 멀쩡한 대비의 라벨이 남았다.
+ */
+export const Disabled: Story = {
+  args: { isDisabled: true },
+  render: (args) => (
+    <FormField {...args}>
+      <Input placeholder="you@example.com" />
     </FormField>
   ),
 }
