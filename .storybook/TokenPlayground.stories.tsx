@@ -259,7 +259,7 @@ function TokenPlayground() {
           <Avatar size="md" name="유아이" />
           <Spinner size="md" />
           <div style={{ width: 160 }}>
-            <ProgressBar size="md" value={60} label="progress-height 미리보기" />
+            <ProgressBar size="md" value={60} aria-label="progress-height 미리보기" />
           </div>
           <div style={{ width: 120 }}>
             <Skeleton variant="text" />

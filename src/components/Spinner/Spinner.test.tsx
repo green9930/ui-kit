@@ -14,8 +14,8 @@ describe('Spinner', () => {
     expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument()
   })
 
-  it('lets a custom label override the accessible name', () => {
-    render(<Spinner label="파일 업로드 중" />)
+  it('lets a custom aria-label override the accessible name', () => {
+    render(<Spinner aria-label="파일 업로드 중" />)
     expect(screen.getByRole('status', { name: '파일 업로드 중' })).toBeInTheDocument()
   })
 
@@ -24,8 +24,8 @@ describe('Spinner', () => {
   // 아니라서(button/link/heading 등 한정 목록에 없음) 화면에 없는 텍스트
   // 자식을 이름의 출처로 쓸 수 없다 — aria-label이 유일한 경로이고, 텍스트
   // 자식 자체가 없으니 두 번째 발화 경로가 구조적으로 없다.
-  it('carries the label only via aria-label, with no text child that could be read a second time', () => {
-    render(<Spinner label="로딩" />)
+  it('carries the name only via aria-label, with no text child that could be read a second time', () => {
+    render(<Spinner aria-label="로딩" />)
     const spinner = screen.getByRole('status')
     expect(spinner).toHaveAttribute('aria-label', '로딩')
     expect(spinner).toBeEmptyDOMElement()

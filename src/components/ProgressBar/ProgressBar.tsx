@@ -4,7 +4,7 @@ import type { ColorScheme, Size } from '../../types'
 import '../../styles/tokens.css'
 import styles from './ProgressBar.module.css'
 
-export interface ProgressBarProps extends Omit<HTMLAttributes<HTMLDivElement>, 'label'> {
+export interface ProgressBarProps extends Omit<HTMLAttributes<HTMLDivElement>, 'aria-label'> {
   /** height 기준 크기 단계. 기본 'md' */
   size?: Size
   /** 색상 계열. 기본 'primary' */
@@ -14,8 +14,13 @@ export interface ProgressBarProps extends Omit<HTMLAttributes<HTMLDivElement>, '
   /** value의 상한. 기본 100 */
   max?: number
   /**
-   * 접근 가능한 이름(aria-label). 화면에는 그리지 않는다 — 시각적 캡션이 필요하면
-   * 소비자가 Text 등으로 옆에 직접 둔다(Tier 1은 조합하지 않는다).
+   * 접근 가능한 이름. 화면에는 그리지 않는다 — 시각적 캡션이 필요하면 소비자가
+   * Text 등으로 옆에 직접 둔다(Tier 1은 조합하지 않는다).
+   *
+   * `label`이 아니라 `aria-label`인 이유(스펙 §4-4): `label`은 이 저장소 안에서
+   * Divider의 "화면에 보이는 ReactNode"라는 뜻으로도 쓰여, 이름만 보고 화면에
+   * 그려지는지 아닌지 알 방법이 없었다. IconButton이 같은 문제를 `aria-label`
+   * 재선언으로 풀었으므로 그 답을 그대로 따른다.
    *
    * 필수다(리뷰 라운드 1, Important 1) — `role="progressbar"`는 ARIA의 Accessible
    * Name Required 역할이라, 이름이 없으면 axe `aria-progressbar-name`(WCAG 4.1.2)을
@@ -23,7 +28,7 @@ export interface ProgressBarProps extends Omit<HTMLAttributes<HTMLDivElement>, '
    * 바로 그 위반을 만들어낸다 — IconButton의 필수 `aria-label`(IconButton.tsx)과
    * 같은 이유로, 런타임 경고 대신 컴파일 타임에 막는다.
    */
-  label: string
+  'aria-label': string
   /** 진행률을 숫자로도 화면에 보여준다. indeterminate일 때는 보여줄 숫자가
    *  없어 아무것도 렌더하지 않는다 */
   showValue?: boolean
@@ -52,7 +57,7 @@ export const ProgressBar = forwardRef<HTMLDivElement, ProgressBarProps>(function
     colorScheme = 'primary',
     value,
     max = 100,
-    label,
+    'aria-label': ariaLabel,
     showValue = false,
     className,
     ...rest
@@ -80,7 +85,7 @@ export const ProgressBar = forwardRef<HTMLDivElement, ProgressBarProps>(function
       aria-valuemax={safeMax}
       aria-valuenow={clampedValue}
       aria-busy={isIndeterminate || undefined}
-      aria-label={label}
+      aria-label={ariaLabel}
       {...rest}
     >
       <div className={styles.track}>

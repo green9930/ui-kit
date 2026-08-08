@@ -12,7 +12,7 @@ const meta = {
       options: ['primary', 'secondary', 'danger', 'warning', 'success'],
     },
   },
-  args: { value: 60, label: '진행률' },
+  args: { value: 60, 'aria-label': '진행률' },
   parameters: { fixedWidth: 480 },
 } satisfies Meta<typeof ProgressBar>
 
@@ -42,9 +42,9 @@ export const ColorSchemes: Story = {
 }
 
 export const Indeterminate: Story = {
-  args: { value: undefined, label: '불러오는 중' },
+  args: { value: undefined, 'aria-label': '불러오는 중' },
 }
 
 export const WithVisibleValue: Story = {
-  args: { showValue: true, label: '업로드 진행률' },
+  args: { showValue: true, 'aria-label': '업로드 진행률' },
 }

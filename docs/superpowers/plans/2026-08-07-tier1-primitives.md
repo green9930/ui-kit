@@ -174,7 +174,7 @@ Text, Heading, Badge, Tag, Avatar, Icon, Code, Kbd
 
 Spinner, ProgressBar, Skeleton, Divider, Image, AspectRatio, VisuallyHidden
 
-- [ ] Spinner — colorScheme ✓, `label` 기본 "Loading", 테두리 2px
+- [ ] Spinner — colorScheme ✓, `aria-label` 기본 "Loading", 테두리 2px
 - [ ] ProgressBar — `value` 없으면 indeterminate, colorScheme ✓
 - [ ] Skeleton — text/circle/rect, 좌→우 시머, reduced-motion에서 정지
 - [ ] Divider — solid/dashed, `orientation`, `label`(가운데 텍스트)

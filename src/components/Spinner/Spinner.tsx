@@ -4,13 +4,21 @@ import type { ColorScheme, Size } from '../../types'
 import '../../styles/tokens.css'
 import styles from './Spinner.module.css'
 
-export interface SpinnerProps extends HTMLAttributes<HTMLSpanElement> {
+export interface SpinnerProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'aria-label'> {
   /** height 기준 크기 단계. 기본 'md' */
   size?: Size
   /** 색상 계열. 기본 'primary' */
   colorScheme?: ColorScheme
-  /** 스크린리더가 읽을 접근 가능한 이름. 기본 'Loading' */
-  label?: string
+  /**
+   * 스크린리더가 읽을 접근 가능한 이름. 기본 'Loading'. 화면에는 그리지 않는다.
+   *
+   * `label`이 아니라 `aria-label`인 이유(스펙 §4-4): `label`은 이 저장소 안에서
+   * Divider의 "화면에 보이는 ReactNode"라는 뜻으로도 쓰인다. 이름만 보고 어느 쪽인지
+   * 알 방법이 없어 `<Spinner label="업로드 중" />`이 화면에 아무것도 안 그리는 걸
+   * 소비자가 예측할 수 없었다. IconButton이 같은 문제를 `aria-label` 재선언으로
+   * 풀었으므로 그 답을 그대로 따른다 — 여기서는 기본값이 있어 optional이다.
+   */
+  'aria-label'?: string
 }
 
 /**
@@ -24,7 +32,7 @@ export interface SpinnerProps extends HTMLAttributes<HTMLSpanElement> {
  * 매핑에 못박힌 대로다.
  */
 export const Spinner = forwardRef<HTMLSpanElement, SpinnerProps>(function Spinner(
-  { size = 'md', colorScheme = 'primary', label = 'Loading', className, ...rest },
+  { size = 'md', colorScheme = 'primary', 'aria-label': ariaLabel = 'Loading', className, ...rest },
   ref,
 ) {
   return (
@@ -38,7 +46,7 @@ export const Spinner = forwardRef<HTMLSpanElement, SpinnerProps>(function Spinne
       // 겪었던 이중 발화(같은 이름이 두 경로로 노출)가 구조적으로 생기지 않는다.
       // role="status"는 암묵적으로 aria-live="polite" + aria-atomic="true"를 낸다.
       role="status"
-      aria-label={label}
+      aria-label={ariaLabel}
       className={cx(styles.spinner, className)}
       data-size={size}
       data-scheme={colorScheme}

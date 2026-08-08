@@ -39,6 +39,6 @@ export const ColorSchemes: Story = {
   ),
 }
 
-export const CustomLabel: Story = {
-  args: { label: '파일 업로드 중' },
+export const CustomAriaLabel: Story = {
+  args: { 'aria-label': '파일 업로드 중' },
 }
