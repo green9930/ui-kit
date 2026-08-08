@@ -52,6 +52,8 @@ export { AspectRatio } from './components/AspectRatio'
 export type { AspectRatioProps } from './components/AspectRatio'
 export { VisuallyHidden } from './components/VisuallyHidden'
 export type { VisuallyHiddenProps } from './components/VisuallyHidden'
+export { FormField } from './components/FormField'
+export type { FormFieldProps } from './components/FormField'
 export type {
   Size,
   ColorScheme,
