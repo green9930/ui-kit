@@ -159,6 +159,13 @@ heading 의미를 통째로 잃는다. `level`이 폰트 크기 조회용 키로
 아래에서 `level`과 `size`를 분리한 이유("붙여두면 접근성을 깨뜨린다")를 그대로
 되풀이하는 것이다.
 
+**`disabled`와 `isDisabled`를 둘 다 받는다** (2026-08-08 결정). 처음엔 Input/Textarea가
+native `disabled`/`readOnly`를 `Omit`하고 `isDisabled`/`isReadOnly`만 노출했는데,
+같은 폼에 놓이는 Checkbox/Radio/Switch/Button은 native `disabled`를 쓴다. 소비자가
+컴포넌트마다 어느 이름인지 외워야 하고, `<Input {...fieldProps} />`처럼 react-hook-form이나
+Formik의 필드 props를 펼치면 컴파일이 깨진다. native를 `Omit`하지 않고 `isDisabled`를
+별칭으로 남겨 `isDisabled ?? disabled`로 해석한다.
+
 **제어/비제어**: 셋 다 지원한다. `checked`가 넘어오면 제어, 없으면 내부 상태.
 React 기본 관례라 별도 결정 항목으로 올리지 않는다.
 
@@ -194,8 +201,8 @@ PasswordInput(Tier 3)이 전부 이 위에 올라가므로 지금 열어둔다.
 
 | 컴포넌트 | variant | size | colorScheme | 그 외 props | 상태 |
 | --- | --- | --- | --- | --- | --- |
-| Spinner | — | sm md lg | ✓ | `label`(스크린리더용, 기본 "Loading") | reduced-motion |
-| ProgressBar | — | sm md lg | ✓ | `value`(없으면 indeterminate), `max`, `label`(필수), `showValue` | indeterminate, reduced-motion |
+| Spinner | — | sm md lg | ✓ | `aria-label`(기본 "Loading") | reduced-motion |
+| ProgressBar | — | sm md lg | ✓ | `value`(없으면 indeterminate), `max`, `aria-label`(필수), `showValue` | indeterminate, reduced-motion |
 | Skeleton | text / circle / rect | — | — | `width`, `height`, `lines`(text일 때) | reduced-motion(애니메이션 정지) |
 | Divider | solid / dashed | — | — | `orientation`, `label`(가운데 텍스트) | — |
 
@@ -204,6 +211,13 @@ PasswordInput(Tier 3)이 전부 이 위에 올라가므로 지금 열어둔다.
 규격 위반이다. `<ProgressBar value={50} />`이라는 가장 흔한 사용이 곧 axe
 `aria-progressbar-name` 위반(WCAG 4.1.2)이 되므로, 타입 레벨에서 막는다. IconButton의
 `aria-label`을 필수로 만든 것과 같은 판단이다 — 잊으면 컴파일이 실패해야 한다.
+
+**Spinner와 ProgressBar는 `label`이 아니라 `aria-label`을 받는다** (2026-08-08 결정).
+`label`이 저장소 안에서 세 가지 뜻으로 쓰이고 있었다 — Spinner·ProgressBar에서는 화면에
+안 보이는 접근성 이름, Divider에서는 화면에 렌더되는 `ReactNode`. `<ProgressBar
+label="Uploading…" />`가 화면에 아무것도 안 그리는 걸 쓰는 사람이 알 방법이 없다.
+IconButton이 이미 `aria-label`을 타입 레벨에서 필수로 만드는 방식으로 같은 문제를
+풀었으므로 그 답을 따른다. `label`은 Divider의 "화면에 보이는 것"으로 의미가 통일된다.
 
 **Spinner를 Button에서 추출한다**: 지금 `Button.module.css`의 `.spinner`는 비공개다.
 공개 Spinner를 만들되 Button은 계속 자기 CSS를 쓴다 — Button이 Spinner를 import하면
