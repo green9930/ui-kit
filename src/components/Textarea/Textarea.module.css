@@ -79,7 +79,7 @@
 }
 
 /* disabled와 구분되는 별도 시각 상태다 — Input.module.css와 동일한 근거. */
-.group:where([data-readonly]) {
+.group:where([data-read-only]) {
   background-color: var(--uikit-color-surface-subtle);
 }
 

@@ -59,7 +59,7 @@ describe('Textarea', () => {
     render(<Textarea isReadOnly defaultValue="고정값" />)
     const textarea = screen.getByRole('textbox')
     expect(textarea).toHaveAttribute('readonly')
-    expect(textarea.parentElement).toHaveAttribute('data-readonly', 'true')
+    expect(textarea.parentElement).toHaveAttribute('data-read-only', 'true')
   })
 
   it('marks fullWidth with a data attribute on the wrapper', () => {
@@ -202,5 +202,33 @@ describe('Textarea', () => {
     expect(group.className).toMatch(/consumer-styled/)
     expect(group.style.maxWidth).toBe('400px')
     expect(textarea.style.maxWidth).toBe('')
+  })
+
+  // Input과 같은 계약(스펙 §4-2) — 네이티브 disabled/readOnly를 Omit하지 않는다.
+  it('accepts the native disabled prop as well as isDisabled', () => {
+    const { rerender } = render(<Textarea disabled />)
+    expect(screen.getByRole('textbox')).toBeDisabled()
+
+    rerender(<Textarea isDisabled />)
+    expect(screen.getByRole('textbox')).toBeDisabled()
+  })
+
+  it('accepts the native readOnly prop as well as isReadOnly', () => {
+    const { rerender } = render(<Textarea readOnly />)
+    expect(screen.getByRole('textbox')).toHaveAttribute('readonly')
+
+    rerender(<Textarea isReadOnly />)
+    expect(screen.getByRole('textbox')).toHaveAttribute('readonly')
+  })
+
+  // 충돌 시 우선순위: isDisabled ?? disabled.
+  it('lets isDisabled/isReadOnly override the native props when both are given', () => {
+    const { rerender } = render(<Textarea disabled isDisabled={false} />)
+    expect(screen.getByRole('textbox')).not.toBeDisabled()
+    expect(screen.getByRole('textbox').parentElement).not.toHaveAttribute('data-disabled')
+
+    rerender(<Textarea readOnly isReadOnly={false} />)
+    expect(screen.getByRole('textbox')).not.toHaveAttribute('readonly')
+    expect(screen.getByRole('textbox').parentElement).not.toHaveAttribute('data-read-only')
   })
 })

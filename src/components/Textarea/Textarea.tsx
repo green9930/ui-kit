@@ -18,17 +18,31 @@ export type TextareaVariant = 'outline' | 'filled'
 /** CSS `resize` 속성 그대로. `both`는 네이티브 기본값과 이름이 같아 헷갈리지 않게 유지한다 */
 export type TextareaResize = 'none' | 'vertical' | 'both'
 
-export interface TextareaProps
-  extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'disabled' | 'readOnly'> {
+export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   /** 시각적 강조 단계. 기본 'outline' */
   variant?: TextareaVariant
   /** height 기준 크기 단계. 기본 'md' */
   size?: Size
+  /** 유효성 검증 실패 표시. 스킴이 없으므로 danger 시맨틱 별칭을 직접 읽는다 */
   isInvalid?: boolean
+  /**
+   * 네이티브 `disabled`의 별칭. isInvalid와 이름 축을 맞추려고 둘 다 받는다 —
+   * 네이티브를 Omit하지 않는 이유는 스펙 §4-2에 있다: 같은 폼에 놓이는
+   * Checkbox/Radio/Switch/Button은 네이티브 `disabled`를 쓰고,
+   * `<Textarea {...fieldProps} />`처럼 react-hook-form·Formik의 필드 props를 펼치면
+   * `disabled`가 그대로 넘어온다.
+   *
+   * 우선순위: `isDisabled ?? disabled`. 둘 다 넘어오면 명시적으로 이 라이브러리의
+   * 이름을 고른 쪽(isDisabled)이 이긴다. `isDisabled={false} disabled`는 활성이다.
+   */
   isDisabled?: boolean
+  /** 네이티브 `readOnly`의 별칭. 우선순위는 `isReadOnly ?? readOnly`로 isDisabled와 같다 */
   isReadOnly?: boolean
+  /** 입력 앞에 놓는 아이콘/텍스트 */
   startSlot?: ReactNode
+  /** 입력 뒤에 놓는 아이콘/버튼 */
   endSlot?: ReactNode
+  /** 부모 폭을 가득 채운다 */
   fullWidth?: boolean
   /**
    * 사용자의 드래그 리사이즈 허용 여부. `autoResize`가 켜지면 이 값과 무관하게
@@ -64,8 +78,10 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
     variant = 'outline',
     size = 'md',
     isInvalid = false,
-    isDisabled = false,
-    isReadOnly = false,
+    isDisabled,
+    isReadOnly,
+    disabled,
+    readOnly,
     startSlot,
     endSlot,
     fullWidth = false,
@@ -121,6 +137,9 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
   )
 
   const resolvedResize = autoResize ? 'none' : resize
+  // 별칭이 네이티브를 이긴다 — 자세한 근거는 TextareaProps의 isDisabled JSDoc 참고.
+  const resolvedDisabled = isDisabled ?? disabled ?? false
+  const resolvedReadOnly = isReadOnly ?? readOnly ?? false
 
   return (
     <span
@@ -132,8 +151,8 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
       data-size={size}
       data-variant={variant}
       data-invalid={isInvalid || undefined}
-      data-disabled={isDisabled || undefined}
-      data-readonly={isReadOnly || undefined}
+      data-disabled={resolvedDisabled || undefined}
+      data-read-only={resolvedReadOnly || undefined}
       data-full-width={fullWidth || undefined}
     >
       {startSlot ? (
@@ -147,8 +166,8 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
         rows={rows}
         value={value}
         defaultValue={defaultValue}
-        disabled={isDisabled}
-        readOnly={isReadOnly}
+        disabled={resolvedDisabled}
+        readOnly={resolvedReadOnly}
         aria-invalid={isInvalid || undefined}
         data-resize={resolvedResize}
         onInput={(event) => {

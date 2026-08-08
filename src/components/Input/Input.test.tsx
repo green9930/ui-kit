@@ -77,7 +77,7 @@ describe('Input', () => {
     render(<Input isReadOnly defaultValue="고정값" />)
     const input = screen.getByRole('textbox')
     expect(input).toHaveAttribute('readonly')
-    expect(input.parentElement).toHaveAttribute('data-readonly', 'true')
+    expect(input.parentElement).toHaveAttribute('data-read-only', 'true')
   })
 
   it('marks fullWidth with a data attribute on the wrapper', () => {
@@ -121,5 +121,36 @@ describe('Input', () => {
     expect(group.className).toMatch(/consumer-styled/)
     expect(group.style.maxWidth).toBe('400px')
     expect(input.style.maxWidth).toBe('')
+  })
+
+  // 스펙 §4-2: 네이티브 disabled/readOnly를 Omit하지 않는다. react-hook-form이나
+  // Formik의 필드 props를 그대로 펼치는 <Input {...fieldProps} />가 컴파일돼야 하고,
+  // 같은 폼의 Checkbox/Radio/Switch/Button과 이름이 갈리지 않아야 한다.
+  it('accepts the native disabled prop as well as isDisabled', () => {
+    const { rerender } = render(<Input disabled />)
+    expect(screen.getByRole('textbox')).toBeDisabled()
+
+    rerender(<Input isDisabled />)
+    expect(screen.getByRole('textbox')).toBeDisabled()
+  })
+
+  it('accepts the native readOnly prop as well as isReadOnly', () => {
+    const { rerender } = render(<Input readOnly />)
+    expect(screen.getByRole('textbox')).toHaveAttribute('readonly')
+
+    rerender(<Input isReadOnly />)
+    expect(screen.getByRole('textbox')).toHaveAttribute('readonly')
+  })
+
+  // 충돌 시 우선순위: isDisabled ?? disabled. 명시적으로 이 라이브러리의 이름을 고른
+  // 쪽이 이긴다 — isDisabled={false}는 "빠뜨림"이 아니라 "활성으로 지정"이다.
+  it('lets isDisabled/isReadOnly override the native props when both are given', () => {
+    const { rerender } = render(<Input disabled isDisabled={false} />)
+    expect(screen.getByRole('textbox')).not.toBeDisabled()
+    expect(screen.getByRole('textbox').parentElement).not.toHaveAttribute('data-disabled')
+
+    rerender(<Input readOnly isReadOnly={false} />)
+    expect(screen.getByRole('textbox')).not.toHaveAttribute('readonly')
+    expect(screen.getByRole('textbox').parentElement).not.toHaveAttribute('data-read-only')
   })
 })
