@@ -22,6 +22,12 @@ type Story = StoryObj<typeof meta>
 
 export const Playground: Story = {}
 
+/**
+ * **md와 lg는 일부러 같은 크기(16px)입니다.** 사다리는 14/16/16px이고, 이 스토리에서
+ * 두 번째와 세 번째가 똑같아 보이는 것은 고장이 아닙니다 — 체크 글리프는 커져도 읽기
+ * 쉬워지지 않아 이 축이 md~lg 사이에서 할 일이 없다고 보고 값을 붙였습니다(스펙 §1-3).
+ * 두 크기를 구분해야 한다면 함께 놓이는 컨트롤(Input/Button)의 높이가 그 일을 합니다.
+ */
 export const Sizes: Story = {
   render: (args) => (
     <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>

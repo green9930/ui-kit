@@ -110,9 +110,74 @@ cleanup 규약이 내부 사정에 묶여 있어(Task 0에서 구조를 한 번 
 얼리기에 이르다. `cx`는 clsx 3줄짜리 재구현이라 소비자가 아쉬우면 clsx를 쓰면 된다.
 실제 요청이 오면 그때 `exports` 맵에 서브패스를 연다.
 
+## VisuallyHidden 클립 블록의 세 번째 복제가 나오면 뽑는다
+
+같은 8줄(`position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden;
+clip: rect(0 0 0 0); white-space: nowrap; border: 0`)이 지금 **두 곳**에 있다 —
+`VisuallyHidden.module.css`와 `FormField.module.css`의 `.hiddenLabel`(그리고
+Checkbox/Radio/Switch의 네이티브 input 클립은 같은 기법이지만 목적이 달라 별도로 센다).
+
+지금은 뽑지 않는다. 두 번째 복제는 "복제가 문제인지" 아직 모르는 상태이고,
+CSS Modules에서 공유 블록을 만드는 방법이 전부 비용이 있다 — `@import`한 partial은
+각 모듈에 내용이 복제되거나 클래스 이름 해싱과 얽히고, `composes:`는 CSS Modules
+전용 문법이라 소비자가 이 CSS를 다른 도구로 다시 처리할 때 깨진다. **세 번째 복제가
+생기는 순간** 그때 뽑는다(그때는 "우연히 같은 CSS"가 아니라 "공유해야 하는 규칙"이
+확정된 것이다). `font-family` 반복에 대해 내린 판단과 같은 형태의 임계치다.
+
+## 스타일시트 안의 소스 순서 규약: size → variant → state → disabled → 예외
+
+이 사이클에서 실제 회귀를 낳은 규약이라 계획서(사이클과 함께 사라진다)가 아니라
+여기에 적어 남긴다. 이 저장소의 조건부 규칙은 `.x` 뒤 조건을 전부 `:where()`로
+감싸 specificity를 (0,1,0)에 고정하므로 **경쟁하는 규칙들이 항상 동률**이고, 승패는
+소스 순서 하나로 갈린다.
+
+`aa706d9`에서 Input/Textarea의 포커스 규칙이 variant 규칙보다 위에 있어 `border-color`가
+항상 졌다 — 포커스가 걸려도 테두리 색이 절대 바뀌지 않는, 죽은 규칙이 배포 직전까지
+살아 있었다. 규칙이 무엇을 선언하는지만 확인하는 테스트는 이것을 잡지 못한다(그
+테스트들은 초록불이었다). 새 규칙을 추가할 때는 (1) 위 순서 안의 제자리에 넣고,
+(2) 같은 속성을 선언하는 다른 규칙이 있으면 실제 엘리먼트에서 `getComputedStyle`로
+"이겼는지"까지 확인한다.
+
+## outline-offset 2px은 토큰화하지 않았다
+
+`--uikit-focus-ring-width`를 도입하면서(최종 리뷰 I1) 일곱 컴포넌트의 `outline: 2px`은
+토큰이 됐지만 `outline-offset: 2px`은 리터럴로 남겼다 — 위 `text-decoration-thickness: 2px`
+항목과 같은 범주의 1~2px 장식 상수로 본다. 포커스 표시 전체를 키우려는 소비자가
+오프셋만 못 바꿔 아쉬워하는 사례가 나오면 그때 `--uikit-focus-ring-offset`을 연다.
+
+## Checkbox/Radio도 24px 타겟 바닥 아래다
+
+Switch는 최종 리뷰 I5에서 `--uikit-switch-hit-pad`로 올렸지만, 같은 검토를
+Checkbox(14/16/16px)와 Radio(14/16/16px)에도 해야 한다. 둘 다 라벨(children)이
+클릭 영역의 일부라 라벨이 있으면 타겟이 충분히 커지는 경우가 많지만,
+`<Checkbox aria-label="동의" />`처럼 라벨 없이 쓰면 Switch와 똑같이 WCAG
+2.5.8(Target Size, Minimum)의 24×24 바닥 아래다.
+
+이번 사이클 브리프의 범위가 Switch였고, 같은 기법(투명 padding)을 그대로 적용하면
+되지만 발자국이 커지는 부작용도 같아서(Switch 항목의 근거 참고) 한 번 더 실물로
+보고 정하는 편이 낫다고 판단해 미뤘다. **다음 사이클에서 닫는다.**
+
 # 알려진 한계
 
 고칠 대상이 아니라, 이 설계를 쓰는 사람이 알고 있어야 하는 성질.
+
+## Switch는 차지하는 자리가 트랙보다 크다
+
+`--uikit-switch-hit-pad`(5px)만큼 위아래로 투명한 여백이 있어, 세로 발자국이 트랙
+높이가 아니라 24/26/28px이다(최종 리뷰 I5). 음수 margin으로 상쇄하지 않은 것은
+의도다 — 상쇄하면 세로로 쌓인 스위치들의 타겟이 서로 겹쳐 WCAG 2.5.8을 다시 깨고,
+소비자가 `style`에 margin 한 줄만 넣어도 상쇄가 통째로 날아간다. "차지하는 자리 =
+누를 수 있는 자리"를 택한 결과이고, 텍스트 사이에 인라인으로 놓으면 그 줄의 높이가
+24px로 오른다.
+
+## `children`이 컨트롤인지는 타입으로 막을 수 없다
+
+`FormFieldProps.children`은 `ReactElement<FieldControlProps>`지만 이것이 자식을
+걸러주지는 않는다 — JSX 표현식의 타입은 React 타입 정의상 `ReactElement<any, any>`라
+`<FormField><Divider /></FormField>`도 그대로 컴파일된다. 타입이 실제로 지켜주는 것은
+**주입하는 객체 쪽**(키 오타, 값 타입)이고, 계약 위반은 `useFieldWiring`의 개발 모드
+검사가 런타임에 잡는다(마운트 후 주입한 id가 문서에 있는지 확인). 이 한계는 React의
+JSX 타이핑에서 오는 것이라 이 저장소에서 닫을 수 없다.
 
 ## 비어 있는 `role="status"`는 마운트 시 읽히지 않을 수 있다
 
@@ -134,6 +199,9 @@ Tier 3에서 이 패턴을 제공하는 컴포넌트(예: `LiveRegion`)를 만�
 `tokens.css`가 담고 있는 것은 특이도 0인 커스텀 프로퍼티 선언과 `color-scheme`뿐이라
 컴포넌트 규칙과 겹칠 지점이 없고, 커스텀 프로퍼티는 선언 위치가 아니라 참조 시점에
 해석되기 때문이다.
+
+(이것은 파일 *사이의* 로드 순서 이야기다. 한 스타일시트 *안의* 규칙 순서는 규약이
+아니라 정합성 요건이고, 위 "스타일시트 안의 소스 순서 규약" 항목에 따로 적었다.)
 
 기록해두는 이유는 이게 **앞으로의 편집을 제약하기 때문**이다. `tokens.css`에 특이도가
 0이 아닌 실제 스타일 규칙(예: `.something { ... }`이나 리셋 성격의 선언)을 넣는 순간

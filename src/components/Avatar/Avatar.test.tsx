@@ -74,14 +74,30 @@ describe('Avatar', () => {
     widthSpy.mockRestore()
   })
 
-  // 이미지 로드 실패: 폴백(이니셜)으로 되돌아가야 하고, 깨진 이미지가 잠깐이라도
-  // 보여서는 안 된다(로드가 끝나 data-hidden이 떨어질 때까지 opacity: 0으로 숨어 있다).
+  /*
+   * 이미지 로드 실패: 폴백(이니셜)으로 되돌아가야 하고, 깨진 이미지가 잠깐이라도
+   * 보여서는 안 된다 — status가 'error'가 되면 <img>는 숨는 게 아니라 렌더 자체가
+   * 멈춘다.
+   *
+   * 최종 리뷰 minor: 이전 판은 `expect(img).toHaveAttribute('data-hidden', 'true')`로
+   * 끝났는데, 그 시점의 img는 이미 언마운트돼 문서에서 떨어져 나간 노드다 — 거기서
+   * 읽는 속성은 에러가 나기 *전에* 찍힌 값이라 에러 경로를 어떻게 바꿔도 실패하지
+   * 않았다. 살아 있는 트리에 단언한다.
+   */
   it('falls back to initials when the image fails to load', () => {
     render(<Avatar src="/broken.png" name="Jane Doe" data-testid="avatar" />)
-    const img = screen.getByTestId('avatar').querySelector('img') as HTMLImageElement
+    const avatar = screen.getByTestId('avatar')
+    const img = avatar.querySelector('img') as HTMLImageElement
+
     fireEvent.error(img)
+
     expect(screen.getByText('JD')).toBeInTheDocument()
-    expect(img).toHaveAttribute('data-hidden', 'true')
+    // 잡아둔 참조가 왜 못 미더운지를 그대로 고정해둔다.
+    expect(img.isConnected).toBe(false)
+    // 지금 화면에 있는 것: img는 없고 폴백만 있다.
+    expect(avatar.querySelector('img')).toBeNull()
+    // 접근 가능한 이름은 이제 폴백 컨테이너가 낸다(img의 alt가 아니라).
+    expect(screen.getByRole('img', { name: 'Jane Doe' })).toBe(avatar)
   })
 
   // 로드 완료 전(opacity: 0으로만 시각적으로 숨겨져 있을 뿐 접근성 트리에는 그대로

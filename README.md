@@ -98,7 +98,7 @@ import { Link } from 'react-router-dom'
 
 `asChild`의 자식은 반드시 React element 하나여야 한다(문자열이나 fragment는 불가).
 
-**`asChild`를 갖는 것은 5개뿐이다** — `Button`, `Link`, `Badge`, `Icon`, `VisuallyHidden`. 나머지는 의도적으로 갖지 않는다. 폼 컨트롤들은 숨긴 native input + 보이는 면 + 라벨을 형제로 렌더해서 복제할 자식 자체가 없고, `Heading`은 `asChild`를 주면 렌더 태그가 소비자 것이 되면서 `aria-level`이 사라져 heading 의미를 잃는다. 한번 공개한 API는 빼는 게 파괴적 변경이라, 확실한 수요가 있는 것만 열었다.
+**`asChild`를 갖는 것은 4개뿐이다** — `Button`, `Link`, `Badge`, `VisuallyHidden`. (`Icon`은 이 목록에 없다 — 토글이 없고 **항상** 자식 `svg`를 클론하는 asChild *전용* 컴포넌트라, 켜고 끌 스위치 자체가 없다.) 나머지는 의도적으로 갖지 않는다. 폼 컨트롤들은 숨긴 native input + 보이는 면 + 라벨을 형제로 렌더해서 복제할 자식 자체가 없고, `Heading`은 `asChild`를 주면 렌더 태그가 소비자 것이 되면서 `aria-level`이 사라져 heading 의미를 잃는다. 한번 공개한 API는 빼는 게 파괴적 변경이라, 확실한 수요가 있는 것만 열었다.
 
 ## variant / size / colorScheme
 
@@ -197,7 +197,7 @@ button { font-family: 'Pretendard'; } /* specificity (0,0,1) > (0,0,0) — 항�
 
 ### 2. breakpoint는 런타임에 오버라이드할 수 없다 (아직 쓰이는 곳은 없다)
 
-**현재 27개 컴포넌트 중 미디어쿼리를 쓰는 것은 하나도 없다.** breakpoint는 예약된 장치이고, 아래는 반응형 동작이 생겼을 때 미리 알아둬야 할 성질이다 — 지금 당장 영향받는 스타일은 없다.
+**현재 27개 컴포넌트 중 breakpoint 미디어쿼리를 쓰는 것은 하나도 없다.**(`Skeleton`이 `prefers-reduced-motion`을, `tokens.css`가 같은 쿼리로 duration 토큰을 다루지만 둘 다 폭과 무관한 사용자 설정 쿼리다.) breakpoint는 예약된 장치이고, 아래는 반응형 동작이 생겼을 때 미리 알아둬야 할 성질이다 — 지금 당장 영향받는 스타일은 없다.
 
 미디어쿼리는 CSS 커스텀 프로퍼티(`var()`)를 읽지 못한다.
 
