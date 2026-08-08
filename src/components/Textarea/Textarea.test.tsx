@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Textarea } from './Textarea'
+import { findCssRule } from '../../test-utils/findCssRule'
 import '../../styles/tokens.css'
 
 describe('Textarea', () => {
@@ -233,29 +234,11 @@ describe('Textarea', () => {
   })
 
   // 스펙 §2 회귀 테스트. Input.test.tsx와 동일한 근거 — jsdom에는 :focus-visible을
-  // getComputedStyle로 검증할 방법이 없어 주입된 CSSOM 규칙을 직접 찾는다.
-  function findCssRule(className: string, fragments: string[]): CSSStyleRule | undefined {
-    for (const sheet of Array.from(document.styleSheets)) {
-      let rules: CSSRuleList
-      try {
-        rules = sheet.cssRules
-      } catch {
-        continue
-      }
-      for (const rule of Array.from(rules)) {
-        if (
-          rule instanceof CSSStyleRule &&
-          rule.selectorText.includes(className) &&
-          fragments.every((fragment) => rule.selectorText.includes(fragment))
-        ) {
-          return rule
-        }
-      }
-    }
-    return undefined
-  }
-
-  it('draws the focus ring with border-color + box-shadow instead of outline, so the control height cannot shift', () => {
+  // getComputedStyle로 검증할 방법이 없어 주입된 CSSOM 규칙을 직접 찾는다. 이 두
+  // 테스트는 "규칙이 무엇을 선언하는가"만 증명한다 — 아래 "actually wins the
+  // cascade" 테스트가 "이기는가"를 증명한다(리뷰 라운드 1 C1/I1, Input.test.tsx와
+  // 동일한 근거).
+  it('declares border-*-color + box-shadow instead of outline on the focus rule, so the control height cannot shift', () => {
     render(<Textarea />)
     const group = screen.getByRole('textbox').parentElement as HTMLElement
     const rule = findCssRule(group.className, [':focus-visible'])
@@ -263,20 +246,45 @@ describe('Textarea', () => {
     expect(rule).toBeDefined()
     expect(rule?.style.outline).toBe('')
     expect(rule?.style.borderWidth).toBe('')
-    expect(rule?.style.borderColor).toContain('var(--uikit-color-focus-ring)')
+    expect(rule?.style.borderTopColor).toContain('var(--uikit-color-focus-ring)')
     expect(rule?.style.boxShadow).toContain('color-mix')
     expect(rule?.style.boxShadow).toContain('var(--uikit-color-focus-ring)')
   })
 
-  it('shows the danger ring, not the default focus ring, when invalid and focused at the same time', () => {
+  it('declares the danger ring, not the default focus ring, when invalid and focused at the same time', () => {
     render(<Textarea isInvalid />)
     const group = screen.getByRole('textbox').parentElement as HTMLElement
     const rule = findCssRule(group.className, ['data-invalid', ':focus-visible'])
 
     expect(rule).toBeDefined()
     expect(rule?.style.outlineColor).toBe('')
-    expect(rule?.style.borderColor).toContain('var(--uikit-color-danger-ring)')
+    expect(rule?.style.borderTopColor).toContain('var(--uikit-color-danger-ring)')
     expect(rule?.style.boxShadow).toContain('var(--uikit-color-danger-ring)')
+  })
+
+  // 리뷰 라운드 1 C1/I1 회귀 테스트. Input.test.tsx와 동일한 근거·기법 —
+  // getComputedStyle 캐시를 attribute mutation으로 강제 무효화한 뒤(Switch.test.tsx
+  // 참고) 실제로 이긴 border-top-color 값을 읽는다.
+  it('actually wins the cascade over the variant border-color when focused (not just declares it)', () => {
+    render(<Textarea />)
+    const textarea = screen.getByRole('textbox')
+    const group = textarea.parentElement as HTMLElement
+
+    textarea.focus()
+    group.setAttribute('data-force-recompute', '')
+
+    expect(getComputedStyle(group).borderTopColor).toBe('var(--uikit-color-focus-ring)')
+  })
+
+  it('actually wins the cascade with the danger ring color when invalid and focused (not just declares it)', () => {
+    render(<Textarea isInvalid />)
+    const textarea = screen.getByRole('textbox')
+    const group = textarea.parentElement as HTMLElement
+
+    textarea.focus()
+    group.setAttribute('data-force-recompute', '')
+
+    expect(getComputedStyle(group).borderTopColor).toBe('var(--uikit-color-danger-ring)')
   })
 
   // 스펙 §1-2 회귀 테스트. Input/Button과 동일한 사다리. 위아래 여백(padding-block)은

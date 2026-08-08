@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Tag } from './Tag'
+import { findCssRule } from '../../test-utils/findCssRule'
 import '../../styles/tokens.css'
 
 describe('Tag', () => {
@@ -208,28 +209,9 @@ describe('Tag', () => {
   })
 
   // Fix 1 M8 — jsdom에는 포인터 상태가 없어 :hover/:focus-visible을 getComputedStyle로
-  // 검증할 수 없다. 대신 실제로 주입된 CSSOM에서 해당 규칙을 찾아 선언을 확인한다
-  // (소스 텍스트 정규식이 아니라 파싱된 규칙이라 테스트 극장이 아니다).
-  function findCssRule(className: string, pseudoFragment: string): CSSStyleRule | undefined {
-    for (const sheet of Array.from(document.styleSheets)) {
-      let rules: CSSRuleList
-      try {
-        rules = sheet.cssRules
-      } catch {
-        continue
-      }
-      for (const rule of Array.from(rules)) {
-        if (
-          rule instanceof CSSStyleRule &&
-          rule.selectorText.includes(className) &&
-          rule.selectorText.includes(pseudoFragment)
-        ) {
-          return rule
-        }
-      }
-    }
-    return undefined
-  }
+  // 검증할 수 없다. findCssRule은 실제로 주입된 CSSOM에서 해당 규칙을 찾아 선언을
+  // 확인한다(소스 텍스트 정규식이 아니라 파싱된 규칙이라 테스트 극장이 아니다).
+  // 여러 컴포넌트 테스트가 이 기법을 쓰게 되어 test-utils로 뽑았다(리뷰 라운드 1).
 
   it('defines a hover background-color rule on the remove button', () => {
     render(<Tag onRemove={() => {}}>React</Tag>)

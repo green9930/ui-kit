@@ -71,6 +71,14 @@
   --uikit-solid-ring-mix: 22%;
   --uikit-border-width-thick: 2px;
 
+  /*
+   * Input/Textarea 포커스 링(box-shadow)의 확산 거리와 투명도. 스펙 §2가 값을
+   * 못박아 두지만(0 0 0 3px, 25%), 리터럴로 두면 소비자가 이 두 수치만 따로
+   * 오버라이드할 방법이 없다 — 나머지 치수 토큰과 같은 규칙을 적용해 이름을 준다.
+   */
+  --uikit-focus-ring-width: 3px;
+  --uikit-focus-ring-alpha: 25%;
+
   --uikit-z-base: 0;
   --uikit-z-dropdown: 1000;
   --uikit-z-sticky: 1100;

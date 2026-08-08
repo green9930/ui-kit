@@ -30,22 +30,6 @@
   flex-shrink: 0;
 }
 
-/*
- * 포커스는 네이티브 input이 받는다. 링은 input 자신이 아니라 slot까지 포함한
- * 전체 면(.group)에 둘러야 하므로 :focus-visible을 :has()로 부모까지 끌어올린다.
- *
- * outline이 아니라 border-color + box-shadow로 그린다. box-shadow는 레이아웃을
- * 차지하지 않으므로 포커스가 걸려도 --uikit-control-height-*가 흔들리지 않는다 —
- * 테두리 두께를 바꾸는 대신 이 방식을 택한 이유가 그것이다. outline만 지우고
- * 1px 테두리 색만 바꾸는 안은 택하지 않았다: WCAG 2.4.11(Focus Appearance)의
- * 최소 영역·대비 요건을 1px 색 변경만으로 만족시키기 어렵고, Windows 고대비
- * 모드는 저자가 지정한 테두리 색을 강제로 덮어써 그때 남는 대체 표시가 없다.
- */
-.group:where(:has(.input:focus-visible)) {
-  border-color: var(--uikit-color-focus-ring);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--uikit-color-focus-ring) 25%, transparent);
-}
-
 /* ---- size ---- */
 
 .group:where([data-size='sm']) {
@@ -92,12 +76,50 @@
   border-color: var(--uikit-color-danger-border);
 }
 
+/*
+ * 포커스는 네이티브 input이 받는다. 링은 input 자신이 아니라 slot까지 포함한
+ * 전체 면(.group)에 둘러야 하므로 :focus-visible을 :has()로 부모까지 끌어올린다.
+ *
+ * 반드시 variant 규칙 뒤, 이 state 섹션에 있어야 한다 — 위 variant 규칙들의
+ * border-color도 specificity가 이 규칙과 똑같이 (0,1,0)이라, 동률이면 소스
+ * 순서가 갈린다. outline을 쓰던 이전 버전은 어떤 variant도 outline을 건드리지
+ * 않아 순서가 무관했지만, border-color로 옮기면서 순서가 곧 승패가 됐다(리뷰에서
+ * 발견한 회귀) — 이 자리보다 앞에 두면 outline/filled variant가 항상 이겨서
+ * 포커스가 걸려도 테두리 색이 절대 바뀌지 않는다.
+ *
+ * outline이 아니라 border-color + box-shadow로 그린다. box-shadow는 레이아웃을
+ * 차지하지 않으므로 포커스가 걸려도 --uikit-control-height-*가 흔들리지 않는다 —
+ * 테두리 두께를 바꾸는 대신 이 방식을 택한 이유가 그것이다. outline만 지우고
+ * 1px 테두리 색만 바꾸는 안은 택하지 않았다: WCAG 2.4.11(Focus Appearance)의
+ * 최소 영역·대비 요건을 1px 색 변경만으로 만족시키기 어렵고, Windows 고대비
+ * 모드는 저자가 지정한 테두리 색을 강제로 덮어써 그때 남는 대체 표시가 없다.
+ *
+ * border-color 대신 네 변을 각각 longhand(border-top/right/bottom/left-color)로
+ * 쓴다 — Button의 스피너 두께(--uikit-spinner-border)와 같은 이유다. var()가 든
+ * shorthand는 jsdom이 개별 값으로 못 펴 테스트가 실제로 이겼는지 읽을 수 없고,
+ * longhand로 쓰면 실제 브라우저 결과는 shorthand와 동일하면서 테스트로 관찰까지
+ * 된다.
+ */
+.group:where(:has(.input:focus-visible)) {
+  border-top-color: var(--uikit-color-focus-ring);
+  border-right-color: var(--uikit-color-focus-ring);
+  border-bottom-color: var(--uikit-color-focus-ring);
+  border-left-color: var(--uikit-color-focus-ring);
+  box-shadow: 0 0 0 var(--uikit-focus-ring-width)
+    color-mix(in srgb, var(--uikit-color-focus-ring) var(--uikit-focus-ring-alpha), transparent);
+}
+
 /* outline-color만 덮어쓰던 이전 방식은 outline이 없어지면서 대상을 잃었다. 위
-   focus 규칙과 같은 두 속성(border-color, box-shadow)을 danger 색으로 다시
-   선언해, invalid하면서 focus인 경우 danger 링만 보이게 한다. */
+   focus 규칙과 같은 속성들을 danger 색으로 다시 선언해, invalid하면서 focus인
+   경우 danger 링만 보이게 한다. 소스 순서상 위 focus 규칙보다 뒤에 있어야
+   [data-invalid] 여부와 무관하게 이 규칙이 항상 이긴다. */
 .group:where([data-invalid]:has(.input:focus-visible)) {
-  border-color: var(--uikit-color-danger-ring);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--uikit-color-danger-ring) 25%, transparent);
+  border-top-color: var(--uikit-color-danger-ring);
+  border-right-color: var(--uikit-color-danger-ring);
+  border-bottom-color: var(--uikit-color-danger-ring);
+  border-left-color: var(--uikit-color-danger-ring);
+  box-shadow: 0 0 0 var(--uikit-focus-ring-width)
+    color-mix(in srgb, var(--uikit-color-danger-ring) var(--uikit-focus-ring-alpha), transparent);
 }
 
 .group:where([data-disabled]) {
