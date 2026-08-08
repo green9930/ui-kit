@@ -15,6 +15,6 @@
     "isolatedModules": true,
     "noEmit": true
   },
-  "include": ["src", ".storybook", "vitest.setup.ts"],
+  "include": ["src", ".storybook", "vitest.setup.ts", "test-utils"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }

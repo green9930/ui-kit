@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Tag } from './Tag'
-import { findCssRule } from '../../test-utils/findCssRule'
+import { findCssRule } from '../../../test-utils/findCssRule'
 import '../../styles/tokens.css'
 
 describe('Tag', () => {
