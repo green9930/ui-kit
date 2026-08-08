@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { VisuallyHidden } from './VisuallyHidden'
 
 const meta = {
-  title: 'Primitives/유틸/VisuallyHidden',
+  title: 'Primitives/Utility/VisuallyHidden',
   component: VisuallyHidden,
   tags: ['autodocs'],
 } satisfies Meta<typeof VisuallyHidden>

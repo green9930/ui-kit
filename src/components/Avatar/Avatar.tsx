@@ -118,7 +118,12 @@ export const Avatar = forwardRef<HTMLSpanElement, AvatarProps>(function Avatar(
           src={src}
           alt={name ?? ''}
           className={styles.image}
-          data-loaded={status === 'loaded' || undefined}
+          // Image.tsx의 <img data-hidden>과 같은 뜻·같은 극성으로 맞춘 공개 CSS
+          // 훅이다("이 img는 지금 시각적으로 눌려 있다"). 예전엔 여기만 반대
+          // 극성(data-loaded)이라, 두 컴포넌트를 함께 스타일링하는 소비자가
+          // 컴포넌트마다 조건을 뒤집어 써야 했다. 바로 아래 aria-hidden과 조건이
+          // 같은 것도 읽기 쉬워진다.
+          data-hidden={showingFallback || undefined}
           // 로드 전(opacity: 0으로만 숨겨져 있고 display는 그대로라 접근성 트리에서는
           // 안 사라짐)에도 alt=name이 살아있으면, 이 시점에 함께 보이는 폴백 컨테이너의
           // role="img" aria-label=name과 겹쳐 스크린리더가 같은 이름을 두 번 읽는다.

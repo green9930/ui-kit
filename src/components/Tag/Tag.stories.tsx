@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Tag } from './Tag'
 
 const meta = {
-  title: 'Primitives/표시/Tag',
+  title: 'Primitives/Display/Tag',
   component: Tag,
   tags: ['autodocs'],
   argTypes: {

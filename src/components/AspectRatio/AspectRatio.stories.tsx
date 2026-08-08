@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { AspectRatio } from './AspectRatio'
 
 const meta = {
-  title: 'Primitives/유틸/AspectRatio',
+  title: 'Primitives/Utility/AspectRatio',
   component: AspectRatio,
   tags: ['autodocs'],
 } satisfies Meta<typeof AspectRatio>

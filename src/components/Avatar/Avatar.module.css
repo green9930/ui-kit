@@ -75,9 +75,10 @@
  * 절대 위치"라고 잘못 적어뒀었다. fallback에는 position이 없다). fallback은
  * `.avatar`가 이미 flex 컨테이너이니 일반 흐름 안에서 100% 너비/높이로 같은
  * 자리를 채우는 것으로 충분하고, image가 그 위에 절대 위치로 겹쳐 그려진다.
- * image는 로드 완료 전까지 opacity: 0으로 숨어 있다가 data-loaded가 붙는 순간에만
- * 나타난다 — "깨진 이미지 아이콘이 잠깐 보였다가 사라지는" 플래시가 구조적으로
- * 생길 수 없다(Avatar.tsx의 상태 기계 참고).
+ * image는 로드 완료 전까지 data-hidden이 붙어 opacity: 0으로 숨어 있다가, 그 속성이
+ * 떨어지는 순간에만 나타난다 — "깨진 이미지 아이콘이 잠깐 보였다가 사라지는" 플래시가
+ * 구조적으로 생길 수 없다(Avatar.tsx의 상태 기계 참고). data-hidden은 Image의 <img>가
+ * 쓰는 것과 같은 이름·같은 극성의 공개 훅이다.
  *
  * opacity에 transition을 걸지 않는다(Fix 1 M3) — fallback은 status가 'loaded'로
  * 바뀌는 순간 React 커밋 한 번으로 즉시 DOM에서 사라지는데, image가 서서히
@@ -92,11 +93,10 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0;
 }
 
-.image:where([data-loaded]) {
-  opacity: 1;
+.image:where([data-hidden]) {
+  opacity: 0;
 }
 
 .fallback {

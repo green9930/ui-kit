@@ -31,9 +31,9 @@ export const Required: Story = {
 }
 
 /*
- * data-disabled는 타입에 없는 값이라(Label에 isDisabled prop이 없다) args 오브젝트로
- * 넘기면 tsc가 "알 수 없는 속성"으로 막는다. JSX 위에서는 data-*가 항상 허용되는
- * TypeScript 특례를 그대로 쓰기 위해 render로 직접 엘리먼트를 만든다.
+ * data-disabled는 Label의 실제 disabled API다(LabelProps에 선언돼 있다). render로
+ * 직접 엘리먼트를 만드는 건 이 값이 boolean 존재 여부로 동작하는 속성이라 컨트롤에서
+ * 토글하기보다 켜진 모습을 그대로 보여주는 편이 낫기 때문이다.
  */
 export const FollowingDisabledControl: Story = {
   render: (args) => <Label {...args} data-disabled />,

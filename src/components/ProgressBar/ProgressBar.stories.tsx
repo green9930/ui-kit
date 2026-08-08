@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { ProgressBar } from './ProgressBar'
 
 const meta = {
-  title: 'Primitives/상태/ProgressBar',
+  title: 'Primitives/Status/ProgressBar',
   component: ProgressBar,
   tags: ['autodocs'],
   argTypes: {

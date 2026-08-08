@@ -48,7 +48,7 @@ describe('Avatar', () => {
     expect(screen.getByText('JD')).toBeInTheDocument()
     const img = screen.getByTestId('avatar').querySelector('img') as HTMLImageElement
     fireEvent.load(img)
-    expect(img).toHaveAttribute('data-loaded', 'true')
+    expect(img).not.toHaveAttribute('data-hidden')
     expect(screen.queryByText('JD')).not.toBeInTheDocument()
   })
 
@@ -67,7 +67,7 @@ describe('Avatar', () => {
 
     render(<Avatar src="/cached.png" name="Jane Doe" data-testid="avatar" />)
     const img = screen.getByTestId('avatar').querySelector('img') as HTMLImageElement
-    expect(img).toHaveAttribute('data-loaded', 'true')
+    expect(img).not.toHaveAttribute('data-hidden')
     expect(screen.queryByText('JD')).not.toBeInTheDocument()
 
     completeSpy.mockRestore()
@@ -75,13 +75,13 @@ describe('Avatar', () => {
   })
 
   // 이미지 로드 실패: 폴백(이니셜)으로 되돌아가야 하고, 깨진 이미지가 잠깐이라도
-  // 보여서는 안 된다(opacity: 0으로 항상 숨겨져 있다가 data-loaded일 때만 보인다).
+  // 보여서는 안 된다(로드가 끝나 data-hidden이 떨어질 때까지 opacity: 0으로 숨어 있다).
   it('falls back to initials when the image fails to load', () => {
     render(<Avatar src="/broken.png" name="Jane Doe" data-testid="avatar" />)
     const img = screen.getByTestId('avatar').querySelector('img') as HTMLImageElement
     fireEvent.error(img)
     expect(screen.getByText('JD')).toBeInTheDocument()
-    expect(img).not.toHaveAttribute('data-loaded')
+    expect(img).toHaveAttribute('data-hidden', 'true')
   })
 
   // 로드 완료 전(opacity: 0으로만 시각적으로 숨겨져 있을 뿐 접근성 트리에는 그대로
@@ -123,11 +123,11 @@ describe('Avatar', () => {
     const { rerender } = render(<Avatar src="/first.png" name="Jane Doe" data-testid="avatar" />)
     const img = screen.getByTestId('avatar').querySelector('img') as HTMLImageElement
     fireEvent.load(img)
-    expect(img).toHaveAttribute('data-loaded', 'true')
+    expect(img).not.toHaveAttribute('data-hidden')
 
     rerender(<Avatar src="/second.png" name="Jane Doe" data-testid="avatar" />)
     const nextImg = screen.getByTestId('avatar').querySelector('img') as HTMLImageElement
-    expect(nextImg).not.toHaveAttribute('data-loaded')
+    expect(nextImg).toHaveAttribute('data-hidden', 'true')
   })
 
   it('defaults to size md', () => {

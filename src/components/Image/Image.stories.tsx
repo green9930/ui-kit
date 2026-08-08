@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Image } from './Image'
 
 const meta = {
-  title: 'Primitives/유틸/Image',
+  title: 'Primitives/Utility/Image',
   component: Image,
   tags: ['autodocs'],
   argTypes: {

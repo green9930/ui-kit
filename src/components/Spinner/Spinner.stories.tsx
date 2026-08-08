@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Spinner } from './Spinner'
 
 const meta = {
-  title: 'Primitives/상태/Spinner',
+  title: 'Primitives/Status/Spinner',
   component: Spinner,
   tags: ['autodocs'],
   argTypes: {
