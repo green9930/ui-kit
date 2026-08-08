@@ -106,8 +106,8 @@
   border-right-color: var(--uikit-color-focus-ring);
   border-bottom-color: var(--uikit-color-focus-ring);
   border-left-color: var(--uikit-color-focus-ring);
-  box-shadow: 0 0 0 var(--uikit-focus-ring-width)
-    color-mix(in srgb, var(--uikit-color-focus-ring) var(--uikit-focus-ring-alpha), transparent);
+  box-shadow: 0 0 0 var(--uikit-focus-ring-spread)
+    color-mix(in srgb, var(--uikit-color-focus-ring) var(--uikit-focus-ring-mix), transparent);
 }
 
 /* Input.module.css와 동일한 근거 — outline-color 재정의는 outline이 없어지며
@@ -119,8 +119,8 @@
   border-right-color: var(--uikit-color-danger-ring);
   border-bottom-color: var(--uikit-color-danger-ring);
   border-left-color: var(--uikit-color-danger-ring);
-  box-shadow: 0 0 0 var(--uikit-focus-ring-width)
-    color-mix(in srgb, var(--uikit-color-danger-ring) var(--uikit-focus-ring-alpha), transparent);
+  box-shadow: 0 0 0 var(--uikit-focus-ring-spread)
+    color-mix(in srgb, var(--uikit-color-danger-ring) var(--uikit-focus-ring-mix), transparent);
 }
 
 .group:where([data-disabled]) {

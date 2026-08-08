@@ -147,7 +147,7 @@
 }
 
 .removeButton:where(:focus-visible) {
-  outline: 2px solid var(--uikit-scheme-focus-ring);
+  outline: var(--uikit-focus-ring-width) solid var(--uikit-scheme-focus-ring);
   /* Button/IconButton과 같은 2px로 맞춘다(Fix 1 M6) — 이전엔 1px였는데 이 라이브러리
      안에서 focus-visible 아웃라인 오프셋 값을 다르게 쓸 근거가 없었다. */
   outline-offset: 2px;

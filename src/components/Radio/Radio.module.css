@@ -53,7 +53,7 @@
 }
 
 .input:where(:focus-visible) + .face {
-  outline: 2px solid var(--uikit-scheme-focus-ring);
+  outline: var(--uikit-focus-ring-width) solid var(--uikit-scheme-focus-ring);
   outline-offset: 2px;
 }
 

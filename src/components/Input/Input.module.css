@@ -123,8 +123,8 @@
   border-right-color: var(--uikit-color-focus-ring);
   border-bottom-color: var(--uikit-color-focus-ring);
   border-left-color: var(--uikit-color-focus-ring);
-  box-shadow: 0 0 0 var(--uikit-focus-ring-width)
-    color-mix(in srgb, var(--uikit-color-focus-ring) var(--uikit-focus-ring-alpha), transparent);
+  box-shadow: 0 0 0 var(--uikit-focus-ring-spread)
+    color-mix(in srgb, var(--uikit-color-focus-ring) var(--uikit-focus-ring-mix), transparent);
 }
 
 /* outline-color만 덮어쓰던 이전 방식은 outline이 없어지면서 대상을 잃었다. 위
@@ -140,8 +140,8 @@
   border-right-color: var(--uikit-color-danger-ring);
   border-bottom-color: var(--uikit-color-danger-ring);
   border-left-color: var(--uikit-color-danger-ring);
-  box-shadow: 0 0 0 var(--uikit-focus-ring-width)
-    color-mix(in srgb, var(--uikit-color-danger-ring) var(--uikit-focus-ring-alpha), transparent);
+  box-shadow: 0 0 0 var(--uikit-focus-ring-spread)
+    color-mix(in srgb, var(--uikit-color-danger-ring) var(--uikit-focus-ring-mix), transparent);
 }
 
 .group:where([data-disabled]) {

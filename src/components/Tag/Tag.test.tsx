@@ -227,6 +227,9 @@ describe('Tag', () => {
     const rule = findCssRule(button.className, ':focus-visible')
     expect(rule).toBeDefined()
     expect(rule?.style.outline).toContain('var(--uikit-scheme-focus-ring)')
+    // 두께는 공유 토큰에서 온다(최종 리뷰 I1) — 예전에는 일곱 컴포넌트가 각자 2px을
+    // 박아둬서 소비자가 --uikit-focus-ring-width를 덮어도 Input/Textarea만 바뀌었다.
+    expect(rule?.style.outline).toContain('var(--uikit-focus-ring-width)')
     expect(rule?.style.outlineOffset).toBe('2px')
   })
 

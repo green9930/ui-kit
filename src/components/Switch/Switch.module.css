@@ -49,7 +49,7 @@
 }
 
 .input:where(:focus-visible) + .track {
-  outline: 2px solid var(--uikit-scheme-focus-ring);
+  outline: var(--uikit-focus-ring-width) solid var(--uikit-scheme-focus-ring);
   outline-offset: 2px;
 }
 

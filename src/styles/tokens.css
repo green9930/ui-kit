@@ -72,12 +72,36 @@
   --uikit-border-width-thick: 2px;
 
   /*
-   * Input/Textarea 포커스 링(box-shadow)의 확산 거리와 투명도. 스펙 §2가 값을
-   * 못박아 두지만(0 0 0 3px, 25%), 리터럴로 두면 소비자가 이 두 수치만 따로
-   * 오버라이드할 방법이 없다 — 나머지 치수 토큰과 같은 규칙을 적용해 이름을 준다.
+   * 포커스 표시는 이 저장소에 두 종류가 있고, 토큰도 그래서 두 개다(최종 리뷰 I1).
+   *
+   * - `--uikit-focus-ring-width`: 불투명한 선의 두께. Button/IconButton/Link/
+   *   Checkbox/Radio/Switch/Tag 일곱 개가 `outline-width`로 읽는다. 예전에는 각
+   *   파일이 2px을 박아둬서, 소비자가 이 토큰을 3px로 바꾸면 Input/Textarea만
+   *   두꺼워지고 나머지 일곱은 그대로였다.
+   * - `--uikit-focus-ring-spread`: Input/Textarea 링(box-shadow)의 확산 거리.
+   *
+   * 하나로 합치지 않은 이유: 두 표시는 같은 수치를 공유해야 할 만큼 같은 물건이
+   * 아니다. 한쪽은 박스에서 2px 떨어져 그려지는 불투명한 선이고, 다른 쪽은 테두리에
+   * 딱 붙는 25% 투명 헤일로다 — 반투명한 쪽은 같은 무게로 읽히려면 더 넓게 퍼져야
+   * 한다. 억지로 한 값에 묶으면 링을 2px로 얇게 만들어(스펙 §2가 WCAG 2.4.11의
+   * 최소 영역 요건을 들어 고른 3px을 깎거나) 일곱 컴포넌트의 아웃라인을 3px로
+   * 두껍게 만드는 것 중 하나를 골라야 한다. 대신 이름을 나란히 둬서 "포커스 표시를
+   * 통째로 두껍게" 하려는 소비자가 두 토큰을 함께 찾도록 했다.
+   *
+   * 아웃라인의 `outline-offset: 2px`은 토큰화하지 않는다 — follow-ups.md가
+   * `text-decoration-thickness: 2px`을 두고 정한 것과 같은 범주의 1~2px 장식
+   * 상수다.
    */
-  --uikit-focus-ring-width: 3px;
-  --uikit-focus-ring-alpha: 25%;
+  --uikit-focus-ring-width: 2px;
+  --uikit-focus-ring-spread: 3px;
+  /*
+   * 링 색을 만들 때 color-mix에 넘기는 비율. 이름이 `-alpha`였다가 바뀌었다(최종
+   * 리뷰 I1) — alpha는 관례적으로 0~1을 뜻해서, 소비자가 `0.25`를 넣으면
+   * `color-mix(in srgb, <color> 0.25, transparent)`가 계산값 시점에 무효가 되고
+   * box-shadow 선언 전체가 조용히 버려져 링이 사라진다. 바로 위 `--uikit-solid-ring-mix`가
+   * 같은 역할(퍼센트를 color-mix에 넘김)에 이미 `-mix`를 쓰고 있어 이름도 그쪽에 맞췄다.
+   */
+  --uikit-focus-ring-mix: 25%;
 
   --uikit-z-base: 0;
   --uikit-z-dropdown: 1000;

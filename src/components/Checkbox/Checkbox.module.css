@@ -62,7 +62,7 @@
 /* 포커스는 숨긴 input이 받는다. :focus-visible은 가상 클래스라 data-*로 옮길 수
    없으므로 형제 선택자로 시각적 면(.face)에 직접 링을 그린다. */
 .input:where(:focus-visible) + .face {
-  outline: 2px solid var(--uikit-scheme-focus-ring);
+  outline: var(--uikit-focus-ring-width) solid var(--uikit-scheme-focus-ring);
   outline-offset: 2px;
 }
 

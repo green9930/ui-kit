@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Radio } from './Radio'
+import { findCssRule } from '../../../test-utils/findCssRule'
 import '../../styles/tokens.css'
 
 describe('Radio', () => {
@@ -179,5 +180,19 @@ describe('Radio', () => {
     expect(root.className).toMatch(/consumer-styled/)
     expect(root.style.marginBottom).toBe('12px')
     expect(input.style.marginBottom).toBe('')
+  })
+
+  /*
+   * 최종 리뷰 I1 회귀 테스트. --uikit-focus-ring-width는 원래 Input/Textarea의 링만
+   * 읽고 나머지 일곱 컴포넌트는 2px을 각자 박아뒀다 — 소비자가 토큰을 4px로 덮으면
+   * 두 컴포넌트만 두꺼워지고 일곱은 그대로라, 한 화면 안에서 포커스 표시가 갈렸다.
+   * jsdom에는 :focus-visible 히스토리가 없어 getComputedStyle로 읽을 수 없으므로
+   * 주입된 CSSOM 규칙에서 선언을 직접 확인한다(findCssRule의 근거). 이 규칙과
+   * 경합하는 다른 outline 선언이 없어 "선언 = 결과"다.
+   */
+  it('draws its focus outline from the shared --uikit-focus-ring-width token', () => {
+    render(<Radio name="plan" aria-label="베이직" />)
+    const rule = findCssRule(screen.getByRole('radio').className, ':focus-visible')
+    expect(rule?.style.outline).toContain('var(--uikit-focus-ring-width)')
   })
 })
