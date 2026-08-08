@@ -182,15 +182,15 @@ describe('Input', () => {
   // 증명하지 못한다(리뷰 라운드 1 C1/I1 — 아래 "actually wins the cascade" 테스트가
   // 그 몫을 담당한다). outline을 쓰던 이전 버전에서는 이 테스트가 outline은 비어
   // 있지 않고 border-*-color/box-shadow는 비어 있는 상태로 실패한다(직접 되돌려 확인).
-  it('declares border-*-color + box-shadow instead of outline on the focus rule, so the control height cannot shift', () => {
+  it('declares border-*-color + box-shadow, not a border-width change, on the focus rule so the control height cannot shift', () => {
     render(<Input />)
     const group = screen.getByRole('textbox').parentElement as HTMLElement
     const rule = findCssRule(group.className, [':focus-visible'])
 
     expect(rule).toBeDefined()
-    // outline은 완전히 비어 있어야 한다 — box-shadow는 레이아웃을 차지하지 않으므로
-    // 이 속성을 쓰는 한 높이(--uikit-control-height-*)가 흔들릴 수 없다.
-    expect(rule?.style.outline).toBe('')
+    // 테두리 "두께"는 절대 건드리지 않는다 — border-width를 바꾸면 그만큼 높이가
+    // 흔들린다. box-shadow도 outline(아래 forced-colors 테스트)도 레이아웃을
+    // 차지하지 않으므로 --uikit-control-height-*는 포커스와 무관하게 고정된다.
     expect(rule?.style.borderWidth).toBe('')
     expect(rule?.style.borderTopColor).toContain('var(--uikit-color-focus-ring)')
     expect(rule?.style.boxShadow).toContain('color-mix')
@@ -206,7 +206,10 @@ describe('Input', () => {
     const rule = findCssRule(group.className, ['data-invalid', ':focus-visible'])
 
     expect(rule).toBeDefined()
-    expect(rule?.style.outlineColor).toBe('')
+    // 이 규칙은 색만 danger로 갈아끼운다 — 투명 아웃라인은 위 focus 규칙에서
+    // 그대로 상속되므로 여기서 다시 선언하지 않는다(아래 forced-colors 테스트가
+    // invalid+focus 조합에서도 아웃라인이 살아 있는지 실제 엘리먼트로 확인한다).
+    expect(rule?.style.outlineStyle).toBe('')
     expect(rule?.style.borderTopColor).toContain('var(--uikit-color-danger-ring)')
     expect(rule?.style.boxShadow).toContain('var(--uikit-color-danger-ring)')
   })
@@ -250,6 +253,52 @@ describe('Input', () => {
     group.setAttribute('data-force-recompute', '')
 
     expect(getComputedStyle(group).borderTopColor).toBe('var(--uikit-color-danger-ring)')
+  })
+
+  /*
+   * 최종 리뷰 C1 회귀 테스트 — forced-colors(Windows 고대비) 모드에서도 포커스
+   * 표시가 남아야 한다. 그 모드는 box-shadow를 none으로 강제하고 border-color를
+   * 상태와 무관하게 시스템 색으로 덮으므로, 링과 테두리 색이 동시에 사라져
+   * 포커스가 걸린 컨트롤이 안 걸린 것과 똑같이 보였다(WCAG 2.4.7, Level A).
+   *
+   * jsdom은 forced-colors를 흉내내지 못하므로 "고대비 모드에서 보인다"를 직접
+   * 관찰할 수는 없다. 대신 그 모드에서 유일하게 살아남는 조합 — outline-color만
+   * 시스템 색으로 강제되고 outline-style/-width는 저자 값이 유지된다 — 이 실제
+   * 포커스된 엘리먼트에 캐스케이드 결과로 적용되는지를 확인한다. 아웃라인 선언을
+   * 지우면 outlineStyle이 ''가 되어 이 테스트가 실패한다(제거해 확인).
+   */
+  it('keeps a transparent outline while focused, so forced-colors mode still has a focus indicator', () => {
+    render(<Input />)
+    const input = screen.getByRole('textbox')
+    const group = input.parentElement as HTMLElement
+
+    input.focus()
+    group.setAttribute('data-force-recompute', '')
+    const computed = getComputedStyle(group)
+
+    expect(computed.outlineStyle).toBe('solid')
+    expect(computed.outlineWidth).toBe('var(--uikit-border-width-thick)')
+    // 평소(고대비 아님)에는 완전히 투명해서 보이지 않아야 한다 — 그래야 스펙 §2가
+    // 고른 "아웃라인이 붕 뜨지 않는 모양"이 그대로 유지된다.
+    expect(computed.outlineColor).toBe('rgba(0, 0, 0, 0)')
+    expect(computed.outlineOffset).toBe('var(--uikit-border-width-thin)')
+  })
+
+  it('does not draw that outline when the control is not focused', () => {
+    render(<Input />)
+    const group = screen.getByRole('textbox').parentElement as HTMLElement
+    expect(getComputedStyle(group).outlineStyle).not.toBe('solid')
+  })
+
+  it('still has the transparent outline when invalid and focused, inheriting it from the focus rule', () => {
+    render(<Input isInvalid />)
+    const input = screen.getByRole('textbox')
+    const group = input.parentElement as HTMLElement
+
+    input.focus()
+    group.setAttribute('data-force-recompute', '')
+
+    expect(getComputedStyle(group).outlineStyle).toBe('solid')
   })
 
   // 스펙 §1-2 회귀 테스트. Button과 동일한 사다리(md/lg가 --uikit-space-3로 같다).

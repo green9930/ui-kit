@@ -253,13 +253,14 @@ describe('Textarea', () => {
   // 테스트는 "규칙이 무엇을 선언하는가"만 증명한다 — 아래 "actually wins the
   // cascade" 테스트가 "이기는가"를 증명한다(리뷰 라운드 1 C1/I1, Input.test.tsx와
   // 동일한 근거).
-  it('declares border-*-color + box-shadow instead of outline on the focus rule, so the control height cannot shift', () => {
+  it('declares border-*-color + box-shadow, not a border-width change, on the focus rule so the control height cannot shift', () => {
     render(<Textarea />)
     const group = screen.getByRole('textbox').parentElement as HTMLElement
     const rule = findCssRule(group.className, [':focus-visible'])
 
     expect(rule).toBeDefined()
-    expect(rule?.style.outline).toBe('')
+    // Input.test.tsx와 동일 — 두께를 건드리지 않는다는 사실만이 min-height 안정성의
+    // 근거다. box-shadow도 outline도 레이아웃을 차지하지 않는다.
     expect(rule?.style.borderWidth).toBe('')
     expect(rule?.style.borderTopColor).toContain('var(--uikit-color-focus-ring)')
     expect(rule?.style.boxShadow).toContain('color-mix')
@@ -272,7 +273,8 @@ describe('Textarea', () => {
     const rule = findCssRule(group.className, ['data-invalid', ':focus-visible'])
 
     expect(rule).toBeDefined()
-    expect(rule?.style.outlineColor).toBe('')
+    // 색만 갈아끼우는 규칙이다 — 투명 아웃라인은 위 focus 규칙에서 상속된다.
+    expect(rule?.style.outlineStyle).toBe('')
     expect(rule?.style.borderTopColor).toContain('var(--uikit-color-danger-ring)')
     expect(rule?.style.boxShadow).toContain('var(--uikit-color-danger-ring)')
   })
@@ -300,6 +302,45 @@ describe('Textarea', () => {
     group.setAttribute('data-force-recompute', '')
 
     expect(getComputedStyle(group).borderTopColor).toBe('var(--uikit-color-danger-ring)')
+  })
+
+  /*
+   * 최종 리뷰 C1 회귀 테스트 — Input.test.tsx와 동일한 근거. forced-colors 모드는
+   * box-shadow를 none으로 강제하고 border-color를 시스템 색으로 덮으므로 두 겹이
+   * 동시에 사라졌다(WCAG 2.4.7, Level A). jsdom이 그 모드를 흉내내지 못하므로,
+   * 거기서 유일하게 살아남는 outline-style/-width가 실제 포커스된 엘리먼트에
+   * 적용되는지를 캐스케이드 결과로 확인한다.
+   */
+  it('keeps a transparent outline while focused, so forced-colors mode still has a focus indicator', () => {
+    render(<Textarea />)
+    const textarea = screen.getByRole('textbox')
+    const group = textarea.parentElement as HTMLElement
+
+    textarea.focus()
+    group.setAttribute('data-force-recompute', '')
+    const computed = getComputedStyle(group)
+
+    expect(computed.outlineStyle).toBe('solid')
+    expect(computed.outlineWidth).toBe('var(--uikit-border-width-thick)')
+    expect(computed.outlineColor).toBe('rgba(0, 0, 0, 0)')
+    expect(computed.outlineOffset).toBe('var(--uikit-border-width-thin)')
+  })
+
+  it('does not draw that outline when the control is not focused', () => {
+    render(<Textarea />)
+    const group = screen.getByRole('textbox').parentElement as HTMLElement
+    expect(getComputedStyle(group).outlineStyle).not.toBe('solid')
+  })
+
+  it('still has the transparent outline when invalid and focused, inheriting it from the focus rule', () => {
+    render(<Textarea isInvalid />)
+    const textarea = screen.getByRole('textbox')
+    const group = textarea.parentElement as HTMLElement
+
+    textarea.focus()
+    group.setAttribute('data-force-recompute', '')
+
+    expect(getComputedStyle(group).outlineStyle).toBe('solid')
   })
 
   // 스펙 §1-2 회귀 테스트. Input/Button과 동일한 사다리. 위아래 여백(padding-block)은

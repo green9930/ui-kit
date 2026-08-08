@@ -91,8 +91,22 @@
  * 차지하지 않으므로 포커스가 걸려도 --uikit-control-height-*가 흔들리지 않는다 —
  * 테두리 두께를 바꾸는 대신 이 방식을 택한 이유가 그것이다. outline만 지우고
  * 1px 테두리 색만 바꾸는 안은 택하지 않았다: WCAG 2.4.11(Focus Appearance)의
- * 최소 영역·대비 요건을 1px 색 변경만으로 만족시키기 어렵고, Windows 고대비
- * 모드는 저자가 지정한 테두리 색을 강제로 덮어써 그때 남는 대체 표시가 없다.
+ * 최소 영역·대비 요건을 1px 색 변경만으로 만족시키기 어렵기 때문이다.
+ *
+ * 여기에 **투명 아웃라인**을 한 겹 더 둔다(최종 리뷰 C1, 스펙 §2 정정). 이 주석은
+ * 원래 "Windows 고대비 모드가 테두리 색을 덮어쓰므로 링이 대체 표시가 된다"고
+ * 적고 있었는데 사실이 거꾸로였다 — forced-colors 모드는 box-shadow를 none으로
+ * 강제하고 border-color는 상태와 무관하게 시스템 색으로 덮으므로, 사라지는 쪽이
+ * 링이고 살아남는 쪽은 우리가 걷어낸 outline이다. 그 상태로는 고대비 모드에서
+ * 포커스 표시가 아예 없어진다(WCAG 2.4.7, Level A). forced-colors는 outline-color만
+ * 강제하고 outline-style/-width는 건드리지 않으므로, 평소에는 투명해서 안 보이고
+ * 고대비 모드에서만 실제 링으로 나타난다. outline은 레이아웃을 차지하지 않으므로
+ * 높이 안정성 논거도 그대로다.
+ *
+ * outline 숏핸드 대신 세 longhand로 쓴다 — 아래 border-*-color와 같은 이유로,
+ * var()가 든 숏핸드는 jsdom이 개별 값으로 못 펴 테스트가 캐스케이드 결과를
+ * 읽을 수 없다. 브라우저 결과는 숏핸드와 동일하다(outline-offset은 애초에
+ * outline 숏핸드에 포함되지 않는다).
  *
  * border-color 대신 네 변을 각각 longhand(border-top/right/bottom/left-color)로
  * 쓴다 — Button의 스피너 두께(--uikit-spinner-border)와 같은 이유다. var()가 든
@@ -101,6 +115,10 @@
  * 된다.
  */
 .group:where(:has(.input:focus-visible)) {
+  outline-width: var(--uikit-border-width-thick);
+  outline-style: solid;
+  outline-color: transparent;
+  outline-offset: var(--uikit-border-width-thin);
   border-top-color: var(--uikit-color-focus-ring);
   border-right-color: var(--uikit-color-focus-ring);
   border-bottom-color: var(--uikit-color-focus-ring);
@@ -112,7 +130,11 @@
 /* outline-color만 덮어쓰던 이전 방식은 outline이 없어지면서 대상을 잃었다. 위
    focus 규칙과 같은 속성들을 danger 색으로 다시 선언해, invalid하면서 focus인
    경우 danger 링만 보이게 한다. 소스 순서상 위 focus 규칙보다 뒤에 있어야
-   [data-invalid] 여부와 무관하게 이 규칙이 항상 이긴다. */
+   [data-invalid] 여부와 무관하게 이 규칙이 항상 이긴다.
+   투명 아웃라인은 여기서 다시 선언하지 않는다 — 이 규칙이 걸리는 상황이면 위
+   focus 규칙도 함께 매칭되므로(선택자가 조건만 더 붙은 형태다) 그대로 상속된다.
+   색까지 덮어쓸 이유도 없다: 고대비 모드에서 outline-color는 어차피 시스템 색으로
+   강제되어 저자 색이 무시된다. */
 .group:where([data-invalid]:has(.input:focus-visible)) {
   border-top-color: var(--uikit-color-danger-ring);
   border-right-color: var(--uikit-color-danger-ring);
