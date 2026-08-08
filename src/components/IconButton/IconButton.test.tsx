@@ -217,4 +217,20 @@ describe('IconButton', () => {
     const element = <IconButton>{<StarIcon />}</IconButton>
     expect(element).toBeDefined()
   })
+
+  // Button과 같은 이유 — 세 스피너(공개 Spinner, Button, IconButton)의 두께는
+  // --uikit-spinner-border 한 곳에서만 나온다(스펙 §4-4).
+  it('draws its private spinner from the shared --uikit-spinner-border token', () => {
+    render(
+      <IconButton aria-label="즐겨찾기" isLoading>
+        <StarIcon />
+      </IconButton>,
+    )
+    const spinner = screen.getByRole('button').querySelector('[aria-hidden="true"]') as HTMLElement
+    const computed = getComputedStyle(spinner)
+    expect(computed.borderTopWidth).toBe('var(--uikit-spinner-border)')
+    expect(computed.borderRightWidth).toBe('var(--uikit-spinner-border)')
+    expect(computed.borderBottomWidth).toBe('var(--uikit-spinner-border)')
+    expect(computed.borderLeftWidth).toBe('var(--uikit-spinner-border)')
+  })
 })

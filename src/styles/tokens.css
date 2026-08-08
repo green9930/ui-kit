@@ -139,8 +139,9 @@
   --uikit-spinner-size-sm: 14px;
   --uikit-spinner-size-md: 16px;
   --uikit-spinner-size-lg: 20px;
-  /* Button 내부 스피너와 동일한 2px — 공개 Spinner와 Button이 코드는 안 섞이지만
-     토큰을 공유해 시각적으로 일치시킨다 */
+  /* 공개 Spinner와 Button/IconButton의 사설 스피너가 **모두** 읽는다 — 셋은 코드를
+     섞지 않으므로(컴포넌트끼리 import 금지) 두께를 이 토큰 하나로만 맞춘다. 값을
+     3px로 덮으면 세 스피너가 함께 두꺼워진다. */
   --uikit-spinner-border: 2px;
 
   --uikit-progress-height-sm: 4px;

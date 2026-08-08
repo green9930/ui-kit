@@ -166,11 +166,16 @@
 .spinner {
   width: var(--uikit-icon-button-icon-size);
   height: var(--uikit-icon-button-icon-size);
-  /* Button.module.css의 .spinner와 동일하게 2px을 하드코딩한다(follow-ups.md
-     "처리하지 않기로 한 것" 참고) — 1~2px 장식 상수는 하드코딩 금지 예외 대상이고,
-     --uikit-spinner-border 토큰은 이 사설 스피너가 아니라 나중에 나올 공개 Spinner
-     컴포넌트를 위한 것이라 여기서 끌어오면 의미가 뒤섞인다. */
-  border: 2px solid currentColor;
+  /* Button.module.css의 .spinner와 동일하게 --uikit-spinner-border를 읽는다 —
+     이 토큰은 공개 Spinner 전용이 아니라 세 스피너의 두께를 한 곳에 모으는 물건이다
+     (스펙 §4-4, 2026-08-08 최종 리뷰에서 확정). shorthand 대신 longhand를 쓰는
+     이유는 Spinner.module.css의 주석 참고. */
+  border-style: solid;
+  border-top-width: var(--uikit-spinner-border);
+  border-right-width: var(--uikit-spinner-border);
+  border-bottom-width: var(--uikit-spinner-border);
+  border-left-width: var(--uikit-spinner-border);
+  border-color: currentColor;
   border-top-color: transparent;
   border-radius: var(--uikit-radius-full);
   flex-shrink: 0;

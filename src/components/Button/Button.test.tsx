@@ -224,4 +224,19 @@ describe('Button', () => {
     )
     expect(screen.getByRole('link')).toHaveAttribute('tabindex', '-1')
   })
+
+  // 스펙 §4-4는 Button의 사설 스피너와 공개 Spinner가 "테두리 2px을 공유"한다고
+  // 못박는데, 그 공유는 --uikit-spinner-border를 양쪽이 다 읽을 때에만 성립한다.
+  // 2px을 하드코딩해두면 소비자가 토큰을 3px로 덮었을 때 <Spinner />만 두꺼워지고
+  // 로딩 중인 <Button />은 그대로라 둘이 갈라진다. shorthand가 아닌 longhand로 읽는
+  // 이유는 Spinner.module.css 주석 참고(jsdom은 var()가 낀 shorthand를 못 펼친다).
+  it('draws its private spinner from the shared --uikit-spinner-border token', () => {
+    render(<Button isLoading>저장</Button>)
+    const spinner = screen.getByRole('button').querySelector('[aria-hidden="true"]') as HTMLElement
+    const computed = getComputedStyle(spinner)
+    expect(computed.borderTopWidth).toBe('var(--uikit-spinner-border)')
+    expect(computed.borderRightWidth).toBe('var(--uikit-spinner-border)')
+    expect(computed.borderBottomWidth).toBe('var(--uikit-spinner-border)')
+    expect(computed.borderLeftWidth).toBe('var(--uikit-spinner-border)')
+  })
 })
