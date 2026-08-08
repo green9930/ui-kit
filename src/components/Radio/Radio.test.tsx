@@ -153,4 +153,16 @@ describe('Radio', () => {
     expect(getComputedStyle(freeFace).backgroundColor).toBe('rgba(0, 0, 0, 0)')
     expect(getComputedStyle(proFace).backgroundColor).not.toBe('rgba(0, 0, 0, 0)')
   })
+
+  // Checkbox와 같은 회귀. style이 rest를 타고 숨겨진 native input으로 가면 아무 경고
+  // 없이 무시된다.
+  it('applies style to the same element as className', () => {
+    render(<Radio className="consumer-styled" style={{ marginBottom: '12px' }} />)
+    const input = screen.getByRole('radio')
+    const root = input.closest('label') as HTMLElement
+
+    expect(root.className).toMatch(/consumer-styled/)
+    expect(root.style.marginBottom).toBe('12px')
+    expect(input.style.marginBottom).toBe('')
+  })
 })

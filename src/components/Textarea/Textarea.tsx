@@ -72,6 +72,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
     resize = 'vertical',
     autoResize = false,
     className,
+    style,
     rows,
     onInput,
     value,
@@ -124,6 +125,10 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
   return (
     <span
       className={cx(styles.group, className)}
+      // Input과 같은 이유로 style을 className과 같은 wrapper에 붙인다. 특히 여기서는
+      // rest로 흘려보내면 autoResize가 인라인으로 쓰는 height와 소비자의 style이 같은
+      // 엘리먼트에서 충돌한다.
+      style={style}
       data-size={size}
       data-variant={variant}
       data-invalid={isInvalid || undefined}

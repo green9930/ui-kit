@@ -52,6 +52,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
     isInvalid = false,
     labelPlacement = 'end',
     className,
+    style,
     children,
     checked,
     defaultChecked,
@@ -106,6 +107,10 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
     // 남긴다.
     <label
       className={cx(styles.root, className)}
+      // style은 className과 반드시 같은 엘리먼트에 붙어야 한다. rest에 섞어 네이티브
+      // input으로 보내면 그 input이 clip된 1x1 오프스크린 요소라 <Checkbox
+      // style={{ marginBottom: 12 }} />가 아무 경고 없이 통째로 무시된다.
+      style={style}
       data-size={size}
       data-scheme={colorScheme}
       data-checked={isChecked || undefined}

@@ -26,6 +26,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
     colorScheme = 'primary',
     labelPlacement = 'end',
     className,
+    style,
     children,
     checked,
     defaultChecked,
@@ -47,6 +48,9 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
   return (
     <label
       className={cx(styles.root, className)}
+      // Checkbox/Radio와 같은 이유로 style을 className과 같은 엘리먼트에 붙인다 —
+      // rest로 흘려보내면 clip된 1x1 native input에 적용돼 소리 없이 무시된다.
+      style={style}
       data-size={size}
       data-scheme={colorScheme}
       data-checked={isChecked || undefined}

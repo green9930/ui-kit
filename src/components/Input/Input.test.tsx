@@ -109,4 +109,17 @@ describe('Input', () => {
     await user.type(screen.getByRole('textbox'), 'a')
     expect(onChange).toHaveBeenCalled()
   })
+
+  // className은 wrapper에, style은 rest를 타고 안쪽 input에 붙던 회귀. fullWidth가 켜진
+  // .group은 여전히 width:100%라 <Input fullWidth style={{ maxWidth: 400 }} />가 아무
+  // 효과도 내지 못했다.
+  it('applies style to the same element as className', () => {
+    render(<Input className="consumer-styled" style={{ maxWidth: '400px' }} fullWidth />)
+    const input = screen.getByRole('textbox')
+    const group = input.parentElement as HTMLElement
+
+    expect(group.className).toMatch(/consumer-styled/)
+    expect(group.style.maxWidth).toBe('400px')
+    expect(input.style.maxWidth).toBe('')
+  })
 })

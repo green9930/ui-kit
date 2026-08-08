@@ -26,6 +26,7 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
     colorScheme = 'primary',
     isInvalid = false,
     className,
+    style,
     children,
     checked,
     defaultChecked,
@@ -56,6 +57,9 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
     // label에 둔다 — Checkbox와 동일한 이유.
     <label
       className={cx(styles.root, className)}
+      // Checkbox와 같은 이유로 style을 className과 같은 엘리먼트에 붙인다 — rest로
+      // 흘려보내면 clip된 1x1 native input에 적용돼 소리 없이 무시된다.
+      style={style}
       data-size={size}
       data-scheme={colorScheme}
       data-checked={isChecked || undefined}

@@ -191,4 +191,16 @@ describe('Textarea', () => {
 
     expect(calls.length).toBe(1)
   })
+
+  // Input과 같은 회귀. 덤으로 여기서는 style이 안쪽 textarea로 가면 autoResize가 쓰는
+  // 인라인 height와 같은 엘리먼트에서 충돌하기까지 한다.
+  it('applies style to the same element as className', () => {
+    render(<Textarea className="consumer-styled" style={{ maxWidth: '400px' }} fullWidth />)
+    const textarea = screen.getByRole('textbox')
+    const group = textarea.parentElement as HTMLElement
+
+    expect(group.className).toMatch(/consumer-styled/)
+    expect(group.style.maxWidth).toBe('400px')
+    expect(textarea.style.maxWidth).toBe('')
+  })
 })

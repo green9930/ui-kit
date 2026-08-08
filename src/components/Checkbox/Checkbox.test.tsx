@@ -200,4 +200,17 @@ describe('Checkbox', () => {
 
     expect(calls.length).toBe(1)
   })
+
+  // style이 className과 다른 엘리먼트로 가면(rest를 타고 숨겨진 native input으로) 소비자
+  // 입장에서 아무 경고 없이 무시된다 — .input은 clip된 1x1 오프스크린 요소라 margin이
+  // 화면에 아무 영향도 주지 못한다. 두 prop이 같은 엘리먼트에 붙는 것을 고정한다.
+  it('applies style to the same element as className', () => {
+    render(<Checkbox className="consumer-styled" style={{ marginBottom: '12px' }} />)
+    const input = screen.getByRole('checkbox')
+    const root = input.closest('label') as HTMLElement
+
+    expect(root.className).toMatch(/consumer-styled/)
+    expect(root.style.marginBottom).toBe('12px')
+    expect(input.style.marginBottom).toBe('')
+  })
 })

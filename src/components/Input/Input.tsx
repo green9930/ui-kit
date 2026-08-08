@@ -45,6 +45,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
     endSlot,
     fullWidth = false,
     className,
+    style,
     ...rest
   },
   ref,
@@ -52,6 +53,10 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   return (
     <span
       className={cx(styles.group, className)}
+      // style은 className과 같은 엘리먼트(시각적 루트인 wrapper)에 붙어야 한다.
+      // rest로 흘려보내면 안쪽 input에 적용되는데, fullWidth가 켜진 .group은 여전히
+      // width:100%라 <Input fullWidth style={{ maxWidth: 400 }} />가 아무 효과도 없다.
+      style={style}
       data-size={size}
       data-variant={variant}
       data-invalid={isInvalid || undefined}
