@@ -145,7 +145,17 @@ export const FormField = forwardRef<HTMLDivElement, FormFieldProps>(function For
     // 빌드에서 제거되는 것과 같은 이유 — 게이팅하지 않으면 목록 안에서 잘못 쓰인
     // FormField 하나가 렌더마다(리스트 행마다, StrictMode에서는 두 배로, SSR
     // 서버 로그에도) 콘솔 줄을 계속 찍어 Sentry breadcrumb까지 오염시킨다.
-    if (process.env.NODE_ENV !== 'production') {
+    //
+    // `typeof process !== 'undefined'` 가드(리뷰 라운드 2 N1): Vite 라이브러리
+    // 모드는 `process.env.NODE_ENV`를 치환해주지 않는다 — 이 참조가 소비자의
+    // 번들에 그대로 실려 나가는데, `process` 전역이 없는 브라우저 타겟(예: 순수
+    // esbuild/Rollup 산출물)에서는 `ReferenceError: process is not defined`가
+    // 던져진다. 게이트가 오탐 경로(children 오용)에서만 평가되므로, 이 가드 없이는
+    // "경고만 하고 죽지 않는다"는 원래 결정과 반대로 그 경로에서 소비자 트리가
+    // 통째로 죽는다. `process.env.NODE_ENV`를 그대로 남겨두는 것 자체는 업계
+    // 관례이므로(대부분의 번들러가 define으로 치환해준다), `typeof` 가드만
+    // 추가하면 충분하다.
+    if (typeof process !== 'undefined' && process.env.NODE_ENV !== 'production') {
       console.error(
         '[FormField] children은 컨트롤 엘리먼트 하나여야 id/aria-describedby/' +
           'aria-invalid/required 배선이 연결된다. 지금 값은 배선 없이 그대로 렌더된다.',

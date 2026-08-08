@@ -342,26 +342,39 @@ describe('FormField', () => {
    * 펼치는) 그대로를 재현하는 합성 컨트롤이 필요하다 — 실제 컴포넌트를 다시
    * 취약하게 되돌릴 수는 없으니, 같은 모양의 최소 컴포넌트를 테스트 파일 안에 둔다.
    */
+  // isRequired는 required(네이티브 속성)와 이름을 다르게 둔다 — Input의
+  // isInvalid/aria-invalid 관계를 그대로 흉내내야 한다: 컨트롤 자신의 convenience
+  // prop(isRequired)이 native 속성(required)을 rest 앞에서 미리 계산해두고,
+  // FormField가 주입하는 raw `required` 키(rest를 통해 도착)가 그 뒤에서 경합한다.
   function LegacyStyleControl({
     isInvalid = false,
+    isRequired = false,
     ...rest
-  }: { isInvalid?: boolean } & InputHTMLAttributes<HTMLInputElement>) {
-    return <input aria-invalid={isInvalid || undefined} {...rest} />
+  }: { isInvalid?: boolean; isRequired?: boolean } & InputHTMLAttributes<HTMLInputElement>) {
+    return (
+      <input aria-invalid={isInvalid || undefined} required={isRequired} {...rest} />
+    )
   }
 
   // C1: computedInvalid가 false일 때 `injected['aria-invalid'] = undefined`로 키
   // 자체를 만들면, cloneElement가 그 undefined 키까지 그대로 옮기고(순회가
   // `for (propName in config)`라 값이 undefined인 키도 옮겨진다) 위 같은 순서로
   // 짜인 컨트롤은 그 undefined가 자신의 계산값(true)을 지운다. FormField는 label
-  // 배선만 쓰고 유효성 검증은 컨트롤이 스스로(isInvalid) 들고 있는, 실제로 보고된
-  // 시나리오.
-  it('does not strip a control-owned aria-invalid when FormField itself has nothing to say about validity (C1)', () => {
+  // 배선만 쓰고 유효성 검증·필수 여부는 컨트롤이 스스로(isInvalid/isRequired) 들고
+  // 있는, 실제로 보고된 시나리오. required 쪽도 같은 모양의 버그였다(리뷰 라운드
+  // 1에서는 :176이 고쳐졌지만 이 테스트가 없어 그 수정 자체가 잠기지 않았다 —
+  // 리뷰 라운드 2 N4): FormField 자신의 isRequired가 false일 때 옛 코드는
+  // `injected.required = false`를 무조건 만들어, 컨트롤이 스스로 이미 true로
+  // 계산해둔 required를 rest가 지나가며 false로 덮어썼다.
+  it('does not strip a control-owned aria-invalid or required when FormField itself has nothing to say about either (C1)', () => {
     render(
       <FormField label="이메일">
-        <LegacyStyleControl isInvalid />
+        <LegacyStyleControl isInvalid isRequired />
       </FormField>,
     )
-    expect(screen.getByRole('textbox')).toHaveAttribute('aria-invalid', 'true')
+    const control = screen.getByRole('textbox')
+    expect(control).toHaveAttribute('aria-invalid', 'true')
+    expect(control).toBeRequired()
   })
 
   // 위 고립 테스트와 별개로, 실제 Tier 1 컴포넌트로도 같은 시나리오가 깨지지
@@ -381,8 +394,13 @@ describe('FormField', () => {
     )
     expect(screen.getAllByRole('textbox')[1]).toHaveAttribute('aria-invalid', 'true')
 
+    // Checkbox를 여기 쓰는 건 FormField의 label 배선을 Checkbox에 권장하는 게
+    // 아니다 — children JSDoc(위 FormFieldProps.children 참고)이 명시적으로
+    // 경고하는 조합이다(Checkbox 자신의 children이 이미 라벨이라 FormField의
+    // label과 겹친다). 아래는 children 없는 Checkbox로 aria-invalid 속성 배선만
+    // 순수하게 확인하는 것이고, 실사용 패턴으로 읽으면 안 된다(리뷰 라운드 2 minor).
     render(
-      <FormField label="약관">
+      <FormField label="약관 동의">
         <Checkbox isInvalid />
       </FormField>,
     )

@@ -17,10 +17,15 @@ export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
    *
    * `aria-invalid`가 표준 DOM prop으로 별도로 넘어온 경우(FormField, react-hook-form
    * 같은 폼 라이브러리가 얹는다) 이 값과 함께 최종 invalid 판정에 쓰인다 — 이
-   * 컴포넌트가 그 값을 누가 얹었는지 몰라도 시각 상태(`data-invalid`)와 렌더되는
-   * `aria-invalid`가 항상 일치한다(리뷰 라운드 1 I2). `aria-invalid="grammar"`/
-   * `"spelling"`처럼 boolean이 아닌 값은 유효한 상태지만 실제 "잘못됨"은 아니므로
-   * danger 표시를 켜지 않는다 — Input.tsx의 `resolvedInvalid` 계산 참고.
+   * 컴포넌트가 그 값을 누가 얹었는지 몰라도 `data-invalid`가 `isInvalid`와
+   * `aria-invalid` 양쪽을 같이 본다(리뷰 라운드 1 I2). 다만 `isInvalid`와 소비자가
+   * 명시한 `aria-invalid`가 서로 모순되는 값(예: `isInvalid` + `aria-invalid="false"`)을
+   * 동시에 주면 `data-invalid`는 `isInvalid`를 따르고 렌더되는 `aria-invalid`는
+   * 소비자가 명시한 값을 그대로 보존하므로 — 이 조합에서만 — 시각 상태와 렌더된
+   * `aria-invalid`가 서로 다를 수 있다(자기모순적인 입력이라 회귀는 아니다).
+   * `aria-invalid="grammar"`/`"spelling"`처럼 boolean이 아닌 값은 유효한 상태지만
+   * 실제 "잘못됨"은 아니므로 danger 표시를 켜지 않는다 — Input.tsx의
+   * `resolvedInvalid` 계산 참고.
    */
   isInvalid?: boolean
   /**
