@@ -1,11 +1,3 @@
-/*
- * JSX가 한 줄도 없는데 확장자가 .tsx인 이유: 이 파일이 `.ts`면 vite-plugin-dts의
- * 타입 검사에서 `process`(개발 모드 게이트)가 "Cannot find name 'process'"로 잡힌다 —
- * 같은 표현식이 `.tsx` 파일에서는 통과한다(실측). 그 진단은 빌드를 실패시키지는
- * 않지만 조용히 남는 오류를 만들고, 대안인 `/// <reference types="node" />`는 브라우저
- * 라이브러리의 .d.ts에 Node 타입 의존을 새로 심어 소비자에게 새어나간다. 확장자
- * 하나로 끝나는 문제라 여기서는 그 쪽을 택했다 — .ts로 되돌리기 전에 이 주석을 읽을 것.
- */
 import {
   Children,
   Fragment,
@@ -17,6 +9,17 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react'
+
+/*
+ * `process`(개발 모드 게이트, 아래 isDevMode) 참조가 vite-plugin-dts의 타입 검사에서
+ * "TS2591: Cannot find name 'process'"로 잡힌다 — 원인은 확장자가 아니라
+ * vite-plugin-dts가 root tsconfig(`@types/node`를 보는)와 별개로 자기 TypeScript
+ * 프로그램을 구성해 `@types/node`를 해석하지 못하는 것이다(clean cache에서 .ts/.tsx
+ * 양쪽 다 동일하게 재현됨, 실측 확인). 그래서 확장자를 바꾸는 대신 아래에 모듈
+ * 스코프 선언을 둔다 — 이 파일 밖으로는 전혀 새지 않으므로 emit되는 .d.ts에
+ * Node 의존을 심지 않는다.
+ */
+declare const process: { env: { NODE_ENV?: string } }
 
 /**
  * FormField가 자식 컨트롤에 내려보내는 props의 계약. 지금까지는 이 자리에
