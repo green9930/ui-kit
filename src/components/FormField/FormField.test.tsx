@@ -1,4 +1,10 @@
-import { createRef, type InputHTMLAttributes, type ReactElement } from 'react'
+import {
+  createRef,
+  useEffect,
+  useState,
+  type InputHTMLAttributes,
+  type ReactElement,
+} from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { FormField } from './FormField'
@@ -473,6 +479,11 @@ describe('FormField', () => {
 
   // ---- 주입 계약의 런타임 검증(T2) ----
 
+  // 검사가 setTimeout(0)으로 한 틱 미뤄졌으므로(F2), render()가 동기로 끝난
+  // 시점에는 아직 타이머가 돌지 않았다. 아래 테스트들은 그 타이머가 실제로
+  // 실행될 때까지 한 매크로태스크를 기다린 뒤 단언한다.
+  const flushDeferredWiringCheck = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
+
   /*
    * cloneElement는 자식이 받은 props를 실제로 쓰는지까지 확인하지 못하고, 실패가
    * 완전히 조용하다 — id를 흘려버리는 컨트롤을 넣으면 <label for="...">가 아무것도
@@ -480,7 +491,7 @@ describe('FormField', () => {
    * 첫 단언이 그 상태를 그대로 재현하고(getByRole의 name 매칭이 실패한다), 두 번째가
    * 이제는 경고가 난다는 것을 고정한다.
    */
-  it('warns in dev when the child drops the injected id, leaving the label pointing at nothing', () => {
+  it('warns in dev when the child drops the injected id, leaving the label pointing at nothing', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
     // props를 루트까지 전달하지 않는 컨트롤. id만 삼키고 나머지는 넘긴다.
     function DropsId({ id: _id, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
@@ -494,11 +505,12 @@ describe('FormField', () => {
     )
 
     expect(screen.queryByRole('textbox', { name: '이메일' })).toBeNull()
+    await flushDeferredWiringCheck()
     expect(consoleError).toHaveBeenCalledWith(expect.stringContaining('[FormField]'))
     consoleError.mockRestore()
   })
 
-  it('does not warn when the child honors the injected id', () => {
+  it('does not warn when the child honors the injected id', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
     render(
       <FormField label="이메일">
@@ -506,13 +518,14 @@ describe('FormField', () => {
       </FormField>,
     )
     expect(screen.getByRole('textbox', { name: '이메일' })).toBeInTheDocument()
+    await flushDeferredWiringCheck()
     expect(consoleError).not.toHaveBeenCalled()
     consoleError.mockRestore()
   })
 
   // 소비자가 직접 id를 넘긴 경우에도 같은 계약이 적용된다 — 라벨이 그 id를 가리키므로
   // 컨트롤이 그것을 흘려버리면 결과는 똑같이 "이름 없는 컨트롤"이다.
-  it('warns when the child drops a consumer-supplied id too', () => {
+  it('warns when the child drops a consumer-supplied id too', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
     function DropsId({ id: _id, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
       return <input {...rest} />
@@ -524,7 +537,52 @@ describe('FormField', () => {
       </FormField>,
     )
 
+    await flushDeferredWiringCheck()
     expect(consoleError).toHaveBeenCalledWith(expect.stringContaining('custom-id'))
+    consoleError.mockRestore()
+  })
+
+  /*
+   * F2 회귀 테스트. 자식이 첫 커밋에는 null을 반환하고 자기 effect에서야 실제
+   * 입력을 렌더하는 패턴(지연 마운트) — 부모(FormField)의 검사 effect가 자식보다
+   * 늦게 걸리지만, 수정 전 코드는 그 안에서 곧바로 동기 검사를 돌려 자식의
+   * setState가 아직 반영되지 않은 DOM을 보고 오탐했다. 게다가 의존성이 controlId
+   * 하나뿐이라 그 오탐은 철회되지도 않았다.
+   *
+   * React는 같은 커밋의 passive effect를 자식→부모 순서로 몰아 실행하고, 그 안에서
+   * 나온 setState는 그 플러시가 다 끝난 뒤에야 별도 커밋으로 처리된다 — 그래서
+   * render()가 동기로 반환하는 시점에는 이미 두 번째 커밋(실제 입력이 그려진 커밋)
+   * 까지 끝나 있다. 수정 전 코드는 첫 번째 커밋의 effect 플러시 *안에서* 동기로
+   * 검사했으므로 그 시점엔 아직 입력이 없어 경고가 났고, 이 테스트의 render() 직후
+   * 단언은 그 상태를 그대로 재현한다 — 수정 전 코드에서는 이 시점에 이미 경고가
+   * 찍혀 있어 실패한다.
+   */
+  it('does not warn about a control that mounts only from its own effect, one tick later (F2)', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    function MountsFromOwnEffect(props: InputHTMLAttributes<HTMLInputElement>) {
+      const [ready, setReady] = useState(false)
+      useEffect(() => {
+        setReady(true)
+      }, [])
+      return ready ? <input {...props} /> : null
+    }
+
+    render(
+      <FormField label="이메일">
+        <MountsFromOwnEffect />
+      </FormField>,
+    )
+
+    // render()가 반환한 시점에 이미 자식의 지연 렌더까지 끝나 있다(위 주석 참고).
+    expect(screen.getByRole('textbox', { name: '이메일' })).toBeInTheDocument()
+    // 그런데도 검사 타이머는 아직 돌지 않았다 — 수정 전 코드라면 이 지점에서
+    // 이미 경고가 찍혀 있어 아래 단언이 실패한다.
+    expect(consoleError).not.toHaveBeenCalled()
+
+    await flushDeferredWiringCheck()
+    // 타이머가 돈 뒤에도 경고가 없어야 한다 — 그 시점에는 id가 이미 문서에 있다.
+    expect(consoleError).not.toHaveBeenCalled()
     consoleError.mockRestore()
   })
 

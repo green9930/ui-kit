@@ -203,15 +203,36 @@ export function useFieldWiring({
    * controlId 하나로 두는 이유: validChild는 렌더마다 새 객체라 넣으면 effect가
    * 매 렌더 돌고, 검증하려는 것("이 id가 DOM에 도달했는가")은 id가 바뀔 때만
    * 달라진다.
+   *
+   * 검사를 한 틱 미루는 이유(setTimeout(…, 0)): 자식이 첫 커밋에서 null을 반환하고
+   * 자기 effect에서 비로소 실제 입력을 렌더하는 패턴(예: lazy-mount, 지연 로딩)이
+   * 있다. React는 같은 커밋의 passive effect를 자식→부모 순서로 한 번에 몰아
+   * 실행하므로, 자식의 effect가 "이제 렌더한다"고 setState만 해둔 시점에 곧바로
+   * 이어서 이 부모 effect가 동기로 돌면, 자식의 그 렌더가 아직 반영되지 않은 DOM을
+   * 보고 오탐한다. 게다가 의존성이 controlId 하나뿐이라 그 id가 바뀌지 않는 한
+   * 다시 돌지 않아 오탐이 철회되지도 않는다 — 소비자 컴포넌트 잘못이 아닌데도
+   * 경고가 그 이름으로 나가 남는다. setTimeout(0)으로 매크로태스크 하나를 미루면
+   * 그 뒤따르는 커밋(자식이 실제로 입력을 그린 커밋)이 먼저 플러시되고, 그 다음에야
+   * 이 검사가 돈다. cleanup에서 타이머를 지우는 이유는 controlId가 바뀌거나
+   * 언마운트될 때 이미 지난 타이머가 나중에 엉뚱한 시점에 콘솔을 찍지 않게 하기
+   * 위해서다.
+   *
+   * 알려진 한계(의도적으로 다루지 않음): 네트워크 왕복 후에야 마운트되는 컨트롤은
+   * 한 틱보다 훨씬 오래 걸리므로 이 지연으로도 여전히 오탐한다. 그 케이스까지
+   * 잡으려면 폴링이나 MutationObserver 같은 무기한 대기가 필요한데, 그 비용은
+   * "라벨 배선이 깨졌는지 개발 모드에서 알려주는" 이 검사의 몫을 넘어선다.
    */
   useEffect(() => {
     if (!controlId || !isDevMode()) return
-    if (document.getElementById(controlId)) return
-    console.error(
-      `[FormField] 자식 컨트롤이 주입된 id("${controlId}")를 자기 DOM 노드에 적용하지 ` +
-        '않았다. 라벨의 htmlFor가 아무것도 가리키지 못해 컨트롤에 접근 가능한 이름이 ' +
-        '없다 — props를 루트 엘리먼트까지 전달하는 컨트롤을 children으로 넘겨야 한다.',
-    )
+    const timer = setTimeout(() => {
+      if (document.getElementById(controlId)) return
+      console.error(
+        `[FormField] 자식 컨트롤이 주입된 id("${controlId}")를 자기 DOM 노드에 적용하지 ` +
+          '않았다. 라벨의 htmlFor가 아무것도 가리키지 못해 컨트롤에 접근 가능한 이름이 ' +
+          '없다 — props를 루트 엘리먼트까지 전달하는 컨트롤을 children으로 넘겨야 한다.',
+      )
+    }, 0)
+    return () => clearTimeout(timer)
   }, [controlId])
 
   return { controlId, helperId, errorId, control }
