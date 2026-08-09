@@ -138,40 +138,55 @@ describe('Switch', () => {
   })
 
   /*
-   * 최종 리뷰 I5 회귀 테스트 — WCAG 2.5.8(Target Size, Minimum)의 24×24 바닥.
-   * 새 사다리에서 트랙이 14/16/18px이 되면서 세 크기 전부 바닥 아래로 내려갔는데,
-   * .root에 여백이 없고 native input은 1×1로 클립돼 있어 트랙이 곧 타겟이었다.
+   * F3 회귀 테스트 — WCAG 2.5.8(Target Size, Minimum)의 24×24 바닥을 "정확히" 맞춘다.
+   * 이전 구현(`padding-block: 5px` 균일 적용)은 sm(14px 트랙)만 정확히 24px이고
+   * md/lg(16/18px 트랙)는 26px/28px로 2~4px 초과했다 — 여백이 하나뿐인데 트랙
+   * 높이가 셋 다 달라서 생기는 어긋남이었다. `min-block-size`는 각 크기의 부족분만
+   * 정확히 채우므로 세 크기 모두 정확히 24px이 된다.
    *
-   * jsdom에는 레이아웃이 없어 getBoundingClientRect로 실제 픽셀을 잴 수 없다.
-   * 대신 (a) 여백 규칙이 실제 엘리먼트에서 캐스케이드 결과로 살아 있는지와
-   * (b) 토큰 값들의 산술이 24px을 만족하는지를 나눠 확인한다 — 커스텀 프로퍼티는
-   * :root 선언이 상속돼 내려오므로 실제 px 문자열로 읽을 수 있다. 트랙 높이를 더
-   * 낮추거나 여백 토큰을 줄이면 (b)가 실패한다.
+   * jsdom에는 레이아웃이 없어 getBoundingClientRect로 실제 픽셀을 잴 수 없고,
+   * getComputedStyle도 var()를 확장하지 않는다(스타일시트 규약 참고) — 그래서
+   * (a) min-block-size/min-inline-size 규칙이 실제 엘리먼트에 캐스케이드로 걸려
+   * 있는지를 var() 텍스트로 확인하고, (b) 그 바닥 토큰의 리터럴 값이 정확히
+   * 24인지(>= 24가 아니라 === 24), (c) 각 크기의 트랙 높이 토큰이 그 바닥보다
+   * 낮아 바닥이 실제로 결과를 결정한다는 것을 나눠 확인한다. 바닥 토큰을 24
+   * 밑으로 낮추면 (b)가 실패하고, 어느 크기의 트랙 높이가 바닥과 같거나 넘으면
+   * (c)가 실패해 "바닥이 하는 일이 없다"는 것을 잡아낸다.
    */
-  it('pads the root so the pointer target clears the 24px WCAG 2.5.8 floor at every size', () => {
+  it('gives the root an exact 24px minimum block-size at every size, not a size-summed padding', () => {
     render(<Switch aria-label="알림" />)
     const root = screen.getByRole('switch').closest('label') as HTMLElement
     const computed = getComputedStyle(root)
 
-    // (a) 여백이 실제로 이 엘리먼트에 적용된다.
-    expect(computed.paddingBlock).toBe('var(--uikit-switch-hit-pad)')
+    // (a) 새 규칙이 실제로 이 엘리먼트에 적용된다. 옛 padding-block은 이제 비어 있다.
+    expect(computed.minBlockSize).toBe('var(--uikit-target-size-min)')
+    expect(computed.minInlineSize).toBe('var(--uikit-target-size-min)')
+    expect(computed.paddingBlock).toBe('')
 
-    // (b) 트랙 높이 + 위아래 여백이 24px 이상이다.
     const px = (name: string) => Number.parseFloat(computed.getPropertyValue(name))
-    const pad = px('--uikit-switch-hit-pad')
-    expect(pad).toBeGreaterThan(0)
+
+    // (b) 바닥은 정확히 24다 — 크기별 산술로 나온 하한이 아니라 상수 자체를 고정한다.
+    expect(px('--uikit-target-size-min')).toBe(24)
+
     for (const size of ['sm', 'md', 'lg'] as const) {
-      expect(px(`--uikit-switch-height-${size}`) + 2 * pad).toBeGreaterThanOrEqual(24)
-      // 좌우로는 여백을 두지 않았다 — 트랙 폭이 이미 기준을 넘기 때문이다.
-      expect(px(`--uikit-switch-width-${size}`)).toBeGreaterThanOrEqual(24)
+      // (c) 트랙 자체는 여전히 바닥 아래다 — min-block-size가 실제로 일을 하고
+      // 있다는 뜻이고(그렇지 않으면 이 테스트가 무의미해진다), 트랙 세로 크기가
+      // 손대지 않은 채 그대로라는 것도 같이 확인한다.
+      expect(px(`--uikit-switch-height-${size}`)).toBeLessThan(24)
+      // 가로축(브리프가 명시한 "inline axis too" 확인): sm(26px)부터 이미 24를
+      // 넘으므로 min-inline-size는 지금은 아무 일도 하지 않는다 — 방어선일 뿐이다.
+      expect(px(`--uikit-switch-width-${size}`)).toBeGreaterThan(24)
     }
-    expect(computed.paddingInline).toBe('')
   })
 
-  // 여백은 라벨 배치와 무관하게 같아야 한다 — order로만 자리를 바꾸므로(:where 규칙
-  // 어디에도 방향별 여백이 없다) start/end 어느 쪽이든 타겟 높이가 같다.
+  /*
+   * 타겟 바닥은 라벨 배치나 라벨 유무와 무관하게 같아야 한다 — min-block-size/
+   * min-inline-size 규칙이 `.root`에 조건 없이 걸려 있고, data-label-placement로
+   * 갈리는 규칙은 order(시각적 자리)뿐이다(:where 규칙 어디에도 배치별 크기 예외가
+   * 없다). start/end 양쪽과 라벨이 아예 없는 경우(Switch 기본형) 셋 다 확인한다.
+   */
   it.each(['start', 'end'] as const)(
-    'keeps the same target padding with labelPlacement=%s',
+    'keeps the exact 24px floor with labelPlacement=%s',
     (placement) => {
       render(
         <Switch labelPlacement={placement} aria-label="알림">
@@ -179,7 +194,40 @@ describe('Switch', () => {
         </Switch>,
       )
       const root = screen.getByRole('switch').closest('label') as HTMLElement
-      expect(getComputedStyle(root).paddingBlock).toBe('var(--uikit-switch-hit-pad)')
+      const computed = getComputedStyle(root)
+      expect(computed.minBlockSize).toBe('var(--uikit-target-size-min)')
+      expect(computed.minInlineSize).toBe('var(--uikit-target-size-min)')
+    },
+  )
+
+  it('keeps the exact 24px floor with no label at all', () => {
+    render(<Switch aria-label="알림" />)
+    const root = screen.getByRole('switch').closest('label') as HTMLElement
+    const computed = getComputedStyle(root)
+    expect(computed.minBlockSize).toBe('var(--uikit-target-size-min)')
+    expect(computed.minInlineSize).toBe('var(--uikit-target-size-min)')
+  })
+
+  // 트랙 자체 치수는 손대지 않았다 — 렌더되는 모양(26×14 / 30×16 / 34×18)이 그대로다.
+  it.each(['sm', 'md', 'lg'] as const)(
+    'does not change the rendered track size at %s',
+    (size) => {
+      render(<Switch size={size} aria-label="알림" />)
+      const input = screen.getByRole('switch')
+      const track = input.nextElementSibling as HTMLElement
+      const computed = getComputedStyle(track)
+      // 트랙의 width/height는 로컬 커스텀 프로퍼티(--uikit-switch-w/-h)를 거쳐
+      // 온다 — 그 규칙 자체가 그대로인지 var() 텍스트로 확인한다.
+      expect(computed.width).toBe('var(--uikit-switch-w)')
+      expect(computed.height).toBe('var(--uikit-switch-h)')
+      // 그 로컬 프로퍼티가 참조하는 토큰 값 자체(리터럴)도 이전 사다리와 같다.
+      const rootStyle = getComputedStyle(track)
+      expect(rootStyle.getPropertyValue(`--uikit-switch-width-${size}`)).toBe(
+        { sm: '26px', md: '30px', lg: '34px' }[size],
+      )
+      expect(rootStyle.getPropertyValue(`--uikit-switch-height-${size}`)).toBe(
+        { sm: '14px', md: '16px', lg: '18px' }[size],
+      )
     },
   )
 
