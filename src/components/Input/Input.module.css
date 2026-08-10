@@ -83,8 +83,16 @@
 
 /* ---- state ---- */
 
+/* border-color를 네 변 longhand로 나눠 쓴다(리뷰 라운드 3 I2). var()가 든
+   shorthand는 jsdom이 개별 값으로 못 펴, 읽기 전용 + invalid + "포커스 없음"
+   상태의 border-top-color를 초기값(rgb(0, 0, 0))으로 뭉갠다 — 바로 그 상태가
+   지금 결함을 담고 있는 상태라(아래 C3 주석 참고) longhand 없이는 테스트로
+   확인할 방법이 없었다. */
 .group:where([data-invalid]) {
-  border-color: var(--uikit-color-danger-border);
+  border-top-color: var(--uikit-color-danger-border);
+  border-right-color: var(--uikit-color-danger-border);
+  border-bottom-color: var(--uikit-color-danger-border);
+  border-left-color: var(--uikit-color-danger-border);
 }
 
 /*
@@ -156,64 +164,62 @@
 }
 
 /*
- * 읽기 전용 + 포커스, 유효한 값(스펙 §2 "읽기 전용일 때의 포커스", 2026-08-10
- * 결정 + 리뷰 라운드 2 C1 정정). 링을 primary 색으로 두르면 편집할 수 없는
- * 필드에 "여기 입력하세요"로 읽힌다. 그렇다고 표시를 완전히 지우면 안 된다 —
- * readonly는 disabled와 달리 포커스를 받고 탭 순서에도 남으므로(값을 선택·복사할
- * 수 있어야 하니 그래야 한다), 표시가 없으면 키보드 사용자가 폼을 훑을 때 현재
- * 위치를 잃는다(WCAG 2.4.7, Level A).
+ * 읽기 전용 + 포커스(스펙 §2 "읽기 전용일 때의 포커스", 2026-08-10 결정, 리뷰
+ * 라운드 2 C1 정정, 리뷰 라운드 3 C3 정정 — 두 번 틀렸고 둘 다 실측으로 드러났다).
  *
- * **테두리 색으로 --uikit-color-border-strong을 쓰지 않는다.** 그 토큰은 바로
- * 위 outline variant의 "쉬는" 테두리 색과 정확히 같다 — outline이 기본
- * variant이므로, readonly 필드는 대부분 포커스 전후로 테두리 색이 한 byte도
- * 안 바뀐다(box-shadow는 애초에 없고, outline은 투명해 안 보이므로 시각적
- * 변화가 0이었다 — 리뷰 라운드 2 C1, Chrome에서 직접 측정해 발견). 대신 어떤
- * variant도 쉬는 상태에서 쓰지 않는 --uikit-color-fg-muted를 쓴다. readonly는
- * background를 항상 --uikit-color-surface-subtle로 덮어쓰므로(아래 상태 규칙),
- * 그 배경 위에서 fg-muted는 4.55:1, border-strong 위에서도 3.21:1로 WCAG
- * 1.4.11(비텍스트 대비, 3:1) 기준을 통과한다. filled variant(쉬는 테두리가
- * transparent)에서는 투명→가시 테두리로 바뀌어 변화가 더 뚜렷하다.
+ * **왜 링을 없애지 않고 색만 바꾸는가.** 처음엔 "링 없이 테두리만"이었다가(라운드
+ * 2), 링을 없앤 채로 갔더니 --uikit-color-danger-border와 --uikit-color-danger-ring
+ * 이 완전히 같은 값이라는 게 드러났다(semantic.css) — 즉 invalid한 필드에서 포커스로
+ * 달라지는 건 원래 링 하나뿐이었다. 그 링을 없애니 읽기 전용 + invalid + 포커스에
+ * 아무 시각적 변화도 남지 않았다(라운드 2 C2 수정이 재현한 WCAG 2.4.7 위반, 리뷰
+ * 라운드 3 C3). 그래서 이번엔 링을 지우지 않고 색만 회색(fg-muted)으로 바꾼다 —
+ * primary/danger 링은 "여기 입력하세요"/"지금 고치세요"라는 지시(directive)지만
+ * 회색 링은 "포커스는 여기 있다"만 말하는 서술(descriptive)에 가깝다.
  *
- * **:not([data-invalid])로 한정한다.** invalid한 값에는 이 규칙이 아니라 아래
- * "읽기 전용 + 포커스, invalid" 규칙이 적용된다(리뷰 라운드 2 C2) — 이 규칙은
- * border-color를 전혀 선언하지 않으므로 invalid 쪽 danger 테두리를 건드리지
- * 않는다.
+ * 3px 링을 유지하는 것이 덤으로 두 가지를 더 해결한다: (1) 위 주석이 스스로 적어둔
+ * "1px 테두리 색 변경만으로는 WCAG 2.4.11 최소 영역 요건을 만족시키기 어렵다"는
+ * 논거와 계속 맞고, (2) 다크 테마에서 fg-muted와 border-strong의 테두리색 변화만으로는
+ * 대비가 2.96:1까지 떨어져 3:1 미달이었는데, 링(box-shadow)이 별도 시각 신호를
+ * 더해 그 부족을 보완한다. --uikit-focus-ring-spread/-mix를 그대로 재사용해
+ * editable 필드의 링과 지오메트리(3px 확산, 25% 혼합)를 맞춘다.
  *
- * **소스 순서가 핵심이다.** 이 규칙은 위 두 focus 규칙(기본/invalid) 모두보다
- * 뒤에 와야 한다 — 셋 다 :where()로 감싸 specificity가 (0,1,0)으로 같으므로,
- * 동률에서는 소스 순서가 승패를 가른다. 앞에 두면 기본 focus 규칙이 항상 이겨서
- * 이 규칙이 죽은 코드가 된다 — 이 사이클에서 이미 한 번 겪은 회귀(위 invalid+
- * focus 규칙 주석 참고)와 똑같은 함정이다. invalid+focus 규칙과의 순서는 상관없다
- * — :not([data-invalid])라 두 규칙은 절대 동시에 매칭되지 않는다.
+ * **테두리 색으로 border-strong을 쓰지 않는 이유**는 여전히 유효하다(라운드 2
+ * C1) — outline variant의 쉬는 테두리와 같은 토큰이라 포커스 전후 변화가 없다.
+ * fg-muted는 어떤 variant의 쉬는 상태에서도 쓰이지 않고, readonly가 항상 덮는
+ * surface-subtle 배경 위에서 4.55:1, border-strong 위에서도 3.21:1로 WCAG
+ * 1.4.11을 통과한다.
  *
- * 투명 아웃라인(고대비 모드용)은 여기서 다시 선언하지 않는다 — 이 규칙이 걸리는
- * 상황이면 위 focus 규칙도 항상 함께 매칭되므로(선택자가 조건만 더 붙은 형태다)
- * 그대로 상속된다.
+ * **두 규칙으로 나눈다:**
+ * 1) 테두리 색(border-*-color) — invalid하지 않을 때만 fg-muted로 바꾼다.
+ *    invalid하면 이 규칙이 매칭되지 않아(:not([data-invalid])) 아래
+ *    invalid+focus 규칙이 이미 이겨둔 danger 테두리가 그대로 남는다 — "이 값은
+ *    검증에 실패했다"는 서술은 편집 가능 여부와 무관하게 계속 참이라 지울 이유가
+ *    없다(리뷰 라운드 2 C2의 논거는 여기서는 그대로 옳다. 틀렸던 건 "링도 함께
+ *    지운다"는 부분이었다).
+ * 2) 링(box-shadow) — invalid 여부와 무관하게 항상 fg-muted로 바꾼다. 그래서
+ *    선택자에 :not([data-invalid])를 넣지 않는다 — invalid든 아니든 회색 링은
+ *    항상 켜져야 한다.
+ *
+ * **소스 순서가 핵심이다.** 두 규칙 모두 위 두 focus 규칙(기본/invalid)보다
+ * 뒤에 와야 한다 — 넷 다 :where()로 감싸 specificity가 (0,1,0)으로 같으므로,
+ * 동률에서는 소스 순서가 승패를 가른다. 앞에 두면 기본/invalid focus 규칙이
+ * 항상 이겨서 이 규칙들이 죽은 코드가 된다 — 이 사이클에서 이미 여러 번 겪은
+ * 함정이다. 1)과 2) 사이의 순서는 서로 다른 속성만 선언하므로 무관하다.
+ *
+ * 투명 아웃라인(고대비 모드용)은 여기서 다시 선언하지 않는다 — 이 규칙들이
+ * 걸리는 상황이면 위 focus 규칙도 항상 함께 매칭되므로(선택자가 조건만 더 붙은
+ * 형태다) 그대로 상속된다.
  */
 .group:where([data-read-only]:not([data-invalid]):has(.input:focus-visible)) {
   border-top-color: var(--uikit-color-fg-muted);
   border-right-color: var(--uikit-color-fg-muted);
   border-bottom-color: var(--uikit-color-fg-muted);
   border-left-color: var(--uikit-color-fg-muted);
-  box-shadow: none;
 }
 
-/*
- * 읽기 전용 + 포커스, invalid한 값(리뷰 라운드 2 C2 — 원래 판은 readonly가
- * 전부 이겨서 invalid+focus 규칙의 danger 테두리까지 지웠는데, 리뷰가 그 근거를
- * 뒤집었다: primary 링은 "여기 입력하세요"라는 지시(directive)라 편집할 수 없는
- * 필드에는 거짓이라 지워야 맞지만, danger 테두리는 "이 값은 검증에 실패했다"는
- * 서술(descriptive)이라 편집 가능 여부와 무관하게 계속 참이다. 그래서 여기서는
- * border-color를 아예 선언하지 않는다 — 위 invalid+focus 규칙이 이미 이겨서
- * 놓아둔 danger 테두리를 그대로 둔 채, box-shadow만 없애 링을 지운다. 결과는
- * "danger 테두리는 그대로, 링(glow)만 없음".
- *
- * 소스 순서: 위 invalid+focus 규칙보다 뒤에 와야 box-shadow를 none으로 덮어쓴다.
- * border-color를 선언하지 않으므로 그 규칙의 danger 테두리 승리에는 영향이 없다
- * — 순서와 무관하게 항상 안전하다.
- */
-.group:where([data-read-only][data-invalid]:has(.input:focus-visible)) {
-  box-shadow: none;
+.group:where([data-read-only]:has(.input:focus-visible)) {
+  box-shadow: 0 0 0 var(--uikit-focus-ring-spread)
+    color-mix(in srgb, var(--uikit-color-fg-muted) var(--uikit-focus-ring-mix), transparent);
 }
 
 .group:where([data-disabled]) {
