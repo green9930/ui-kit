@@ -214,6 +214,20 @@ describe('Input', () => {
     expect(rule?.style.boxShadow).toContain('var(--uikit-color-danger-ring)')
   })
 
+  // 읽기 전용 + 포커스 조합 회귀 테스트(2026-08-10 결정, 스펙 §2 "읽기 전용일 때의
+  // 포커스"). 링을 primary 색으로 두르면 편집할 수 없는 필드에 "여기 입력하세요"로
+  // 읽힌다 — 그래서 링을 지우고 테두리만 중성색(border-strong)으로 바꾼다. 여기서는
+  // 그 선언만 확인한다("이긴다"는 아래 cascade 테스트가 확인한다).
+  it('declares a neutral border and no ring on the focus rule when read-only', () => {
+    render(<Input isReadOnly defaultValue="고정값" />)
+    const group = screen.getByRole('textbox').parentElement as HTMLElement
+    const rule = findCssRule(group.className, ['data-read-only', ':focus-visible'])
+
+    expect(rule).toBeDefined()
+    expect(rule?.style.borderTopColor).toContain('var(--uikit-color-border-strong)')
+    expect(rule?.style.boxShadow).toBe('none')
+  })
+
   // 리뷰 라운드 1 C1/I1 회귀 테스트. 위 두 테스트는 규칙이 "선언"하는 내용만
   // 확인해 캐스케이드에서 실제로 이기는지는 증명하지 못했다 — 그 틈으로 실제
   // 버그가 통과했다: focus 규칙이 variant 규칙보다 소스 순서상 앞에 있어서
@@ -255,6 +269,43 @@ describe('Input', () => {
     expect(getComputedStyle(group).borderTopColor).toBe('var(--uikit-color-danger-ring)')
   })
 
+  // 같은 기법으로 read-only+focus 조합이 기본 focus 링을 실제로 이기는지 확인한다.
+  // 이 규칙을 focus 규칙보다 앞에 두면(소스 순서 역전) 동률 specificity에서 나중
+  // 규칙이 이기므로 borderTopColor가 다시 focus-ring이 되어 이 테스트가 실패한다
+  // (직접 순서를 바꿔 확인했다 — 리포트 참고).
+  it('actually wins the cascade over the default focus ring when read-only and focused (not just declares it)', () => {
+    render(<Input isReadOnly defaultValue="고정값" />)
+    const input = screen.getByRole('textbox')
+    const group = input.parentElement as HTMLElement
+
+    input.focus()
+    group.setAttribute('data-force-recompute', '')
+
+    const computed = getComputedStyle(group)
+    expect(computed.borderTopColor).toBe('var(--uikit-color-border-strong)')
+    expect(computed.boxShadow).toBe('none')
+  })
+
+  // 읽기 전용 + invalid + 포커스 3중 조합에서 어느 규칙이 이겨야 하는가를 정한
+  // 결정(2026-08-10). readonly는 값을 편집할 수도, invalid를 지금 고칠 수도 없는
+  // 상태다 — danger 링("지금 고치세요")도 기본 포커스 링("여기 입력하세요")과
+  // 똑같이 이 필드에는 거짓 신호라서, readonly의 중성 표시가 invalid+focus 규칙까지
+  // 이겨야 한다. 그래서 read-only+focus 규칙을 소스 순서상 invalid+focus 규칙보다도
+  // 뒤에 둔다. 비포커스 상태의 danger 테두리는 위 `[data-invalid]` 규칙이 계속
+  // 담당하므로 유효성 정보 자체가 사라지지는 않는다 — 포커스 중에만 조용해진다.
+  it('lets the read-only treatment win over the danger ring when read-only, invalid, and focused all at once', () => {
+    render(<Input isReadOnly isInvalid defaultValue="고정값" />)
+    const input = screen.getByRole('textbox')
+    const group = input.parentElement as HTMLElement
+
+    input.focus()
+    group.setAttribute('data-force-recompute', '')
+
+    const computed = getComputedStyle(group)
+    expect(computed.borderTopColor).toBe('var(--uikit-color-border-strong)')
+    expect(computed.boxShadow).toBe('none')
+  })
+
   /*
    * 최종 리뷰 C1 회귀 테스트 — forced-colors(Windows 고대비) 모드에서도 포커스
    * 표시가 남아야 한다. 그 모드는 box-shadow를 none으로 강제하고 border-color를
@@ -292,6 +343,22 @@ describe('Input', () => {
 
   it('still has the transparent outline when invalid and focused, inheriting it from the focus rule', () => {
     render(<Input isInvalid />)
+    const input = screen.getByRole('textbox')
+    const group = input.parentElement as HTMLElement
+
+    input.focus()
+    group.setAttribute('data-force-recompute', '')
+
+    expect(getComputedStyle(group).outlineStyle).toBe('solid')
+  })
+
+  // 읽기 전용일 때도 고대비 모드용 투명 아웃라인은 지우지 않는다 — 그 모드에서는
+  // 저자가 지정한 테두리 색이 시스템 색으로 덮이므로 아웃라인이 유일하게 남는
+  // 상태 신호다(스펙 §2 "읽기 전용일 때의 포커스"). read-only+focus 규칙은 색과
+  // box-shadow만 덮어쓰고 outline은 다시 선언하지 않으므로 위 focus 규칙에서
+  // 그대로 상속된다.
+  it('still has the transparent outline when read-only and focused, inheriting it from the focus rule', () => {
+    render(<Input isReadOnly defaultValue="고정값" />)
     const input = screen.getByRole('textbox')
     const group = input.parentElement as HTMLElement
 
