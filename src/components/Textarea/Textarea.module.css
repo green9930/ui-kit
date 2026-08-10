@@ -59,9 +59,15 @@
 
 /* ---- variant ---- */
 
+/* border-color를 네 변 longhand로 나눠 쓴다 — Input.module.css와 동일한 근거
+   (리뷰 라운드 2 C1/I1). var()가 든 shorthand는 jsdom이 개별 값으로 못 펴 포커스
+   안/밖 상태를 모두 초기값(rgb(0, 0, 0))으로 뭉갠다. */
 .group:where([data-variant='outline']) {
   background-color: var(--uikit-color-input-bg);
-  border-color: var(--uikit-color-border-strong);
+  border-top-color: var(--uikit-color-border-strong);
+  border-right-color: var(--uikit-color-border-strong);
+  border-bottom-color: var(--uikit-color-border-strong);
+  border-left-color: var(--uikit-color-border-strong);
 }
 
 .group:where([data-variant='filled']) {
@@ -124,22 +130,46 @@
 }
 
 /*
- * 읽기 전용 + 포커스. Input.module.css와 동일한 근거·순서 규칙(스펙 §2 "읽기
- * 전용일 때의 포커스", 2026-08-10 결정) — 자세한 이유는 그쪽 주석 참고. 요약:
- * 링만 없애고 테두리는 중성색(border-strong)으로 바꾼다. 위 두 focus 규칙(기본/
- * invalid) 모두보다 소스 순서상 뒤에 둬야 한다 — 동률 specificity((0,1,0))에서
- * 소스 순서가 승패를 가르기 때문이다. invalid+read-only+focus 3중 조합에서는
- * readonly가 이긴다: 편집도 invalid를 지금 고치는 것도 할 수 없는 상태이므로
- * danger 링도 기본 링과 마찬가지로 거짓 신호다. 비포커스 상태의 danger 테두리는
- * 위 `[data-invalid]` 규칙이 계속 담당한다.
+ * 읽기 전용 + 포커스, 유효한 값. Input.module.css와 동일한 근거·순서 규칙
+ * (스펙 §2 "읽기 전용일 때의 포커스", 2026-08-10 결정 + 리뷰 라운드 2 C1 정정) —
+ * 자세한 이유는 그쪽 주석 참고. 요약:
+ *
+ * --uikit-color-border-strong은 쓰지 않는다 — outline variant(기본값)의 쉬는
+ * 테두리와 같은 토큰이라, 대부분의 readonly 필드가 포커스 전후로 아무 시각적
+ * 변화도 없었다(box-shadow는 없고 outline은 투명해서 안 보인다 — 리뷰 라운드 2
+ * C1, Chrome에서 byte 단위로 측정해 확인). 대신 어떤 variant도 쉬는 상태에서
+ * 쓰지 않는 --uikit-color-fg-muted를 쓴다. readonly는 배경을 항상
+ * --uikit-color-surface-subtle로 덮으므로(아래 상태 규칙) 그 위에서 4.55:1,
+ * border-strong 위에서도 3.21:1로 WCAG 1.4.11(비텍스트 대비 3:1) 기준을 통과한다.
+ *
+ * :not([data-invalid])로 한정해 invalid한 값은 건너뛴다 — 그 경우는 바로 아래
+ * "읽기 전용 + 포커스, invalid" 규칙이 맡는다(리뷰 라운드 2 C2). 이 규칙은
+ * border-color를 선언하므로 danger 테두리와 절대 함께 매칭되면 안 된다.
+ *
+ * 위 두 focus 규칙(기본/invalid) 모두보다 소스 순서상 뒤에 둬야 한다 — 동률
+ * specificity((0,1,0))에서 소스 순서가 승패를 가르기 때문이다. invalid+focus
+ * 규칙과의 순서는 무관하다 — :not([data-invalid])라 두 규칙이 동시에 매칭될 일이
+ * 없다.
  *
  * 투명 아웃라인은 여기서 다시 선언하지 않는다 — 위 focus 규칙에서 상속된다.
  */
-.group:where([data-read-only]:has(.textarea:focus-visible)) {
-  border-top-color: var(--uikit-color-border-strong);
-  border-right-color: var(--uikit-color-border-strong);
-  border-bottom-color: var(--uikit-color-border-strong);
-  border-left-color: var(--uikit-color-border-strong);
+.group:where([data-read-only]:not([data-invalid]):has(.textarea:focus-visible)) {
+  border-top-color: var(--uikit-color-fg-muted);
+  border-right-color: var(--uikit-color-fg-muted);
+  border-bottom-color: var(--uikit-color-fg-muted);
+  border-left-color: var(--uikit-color-fg-muted);
+  box-shadow: none;
+}
+
+/*
+ * 읽기 전용 + 포커스, invalid한 값(리뷰 라운드 2 C2, Input.module.css와 동일한
+ * 근거). primary 링은 "여기 입력하세요"라는 지시라 편집할 수 없는 필드에는
+ * 거짓이지만, danger 테두리는 "이 값은 검증에 실패했다"는 서술이라 편집 가능
+ * 여부와 무관하게 계속 참이다. 그래서 border-color는 선언하지 않고 box-shadow만
+ * 없애 링을 지운다 — 위 invalid+focus 규칙이 이미 이겨서 놓아둔 danger 테두리는
+ * 그대로 남는다. 소스 순서는 그 규칙보다 뒤에 있어야 box-shadow를 덮어쓴다.
+ */
+.group:where([data-read-only][data-invalid]:has(.textarea:focus-visible)) {
   box-shadow: none;
 }
 

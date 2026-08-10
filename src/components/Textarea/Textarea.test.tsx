@@ -279,15 +279,30 @@ describe('Textarea', () => {
     expect(rule?.style.boxShadow).toContain('var(--uikit-color-danger-ring)')
   })
 
-  // 읽기 전용 + 포커스 조합 회귀 테스트. Input.test.tsx와 동일한 근거(스펙 §2
-  // "읽기 전용일 때의 포커스", 2026-08-10 결정). 여기서는 선언만 확인한다.
-  it('declares a neutral border and no ring on the focus rule when read-only', () => {
+  // 읽기 전용 + 포커스, 유효한 값 회귀 테스트. Input.test.tsx와 동일한 근거(스펙
+  // §2 "읽기 전용일 때의 포커스", 2026-08-10 결정 + 리뷰 라운드 2 C1 정정) — 색은
+  // fg-muted다(border-strong은 outline variant의 쉬는 테두리와 같은 토큰이라 죽은
+  // 값이었다). fragments의 ':not('은 바로 아래 invalid 쪽 규칙과 구분하는 고유
+  // 부분 문자열이다.
+  it('declares a neutral (non-variant) border and no ring on the focus rule when read-only and valid', () => {
     render(<Textarea isReadOnly defaultValue="고정값" />)
     const group = screen.getByRole('textbox').parentElement as HTMLElement
-    const rule = findCssRule(group.className, ['data-read-only', ':focus-visible'])
+    const rule = findCssRule(group.className, ['[data-read-only]:not(', ':focus-visible'])
 
     expect(rule).toBeDefined()
-    expect(rule?.style.borderTopColor).toContain('var(--uikit-color-border-strong)')
+    expect(rule?.style.borderTopColor).toContain('var(--uikit-color-fg-muted)')
+    expect(rule?.style.boxShadow).toBe('none')
+  })
+
+  // 리뷰 라운드 2 C2 회귀 테스트. read-only+invalid+focus 규칙은 danger 테두리를
+  // 건드리면 안 되므로 border-top-color를 전혀 선언하지 않아야 한다.
+  it('declares only box-shadow: none — no border-color — on the focus rule when read-only and invalid', () => {
+    render(<Textarea isReadOnly isInvalid defaultValue="고정값" />)
+    const group = screen.getByRole('textbox').parentElement as HTMLElement
+    const rule = findCssRule(group.className, ['[data-read-only][data-invalid]', ':focus-visible'])
+
+    expect(rule).toBeDefined()
+    expect(rule?.style.borderTopColor).toBe('')
     expect(rule?.style.boxShadow).toBe('none')
   })
 
@@ -316,9 +331,10 @@ describe('Textarea', () => {
     expect(getComputedStyle(group).borderTopColor).toBe('var(--uikit-color-danger-ring)')
   })
 
-  // read-only+focus가 기본 focus 링을 실제로 이기는지 확인한다. Input.test.tsx와
-  // 동일한 근거 — 규칙을 focus 규칙보다 앞에 두면 소스 순서가 뒤집혀 이 테스트가
-  // 실패한다(직접 순서를 바꿔 확인했다 — 리포트 참고).
+  // read-only+focus(valid)가 기본 focus 링을 실제로 이기는지 확인한다. 색은
+  // fg-muted다(리뷰 라운드 2 C1). Input.test.tsx와 동일한 근거 — 규칙을 focus
+  // 규칙보다 앞에 두면 소스 순서가 뒤집혀 이 테스트가 실패한다(직접 순서를 바꿔
+  // 확인했다 — 리포트 참고).
   it('actually wins the cascade over the default focus ring when read-only and focused (not just declares it)', () => {
     render(<Textarea isReadOnly defaultValue="고정값" />)
     const textarea = screen.getByRole('textbox')
@@ -328,15 +344,36 @@ describe('Textarea', () => {
     group.setAttribute('data-force-recompute', '')
 
     const computed = getComputedStyle(group)
-    expect(computed.borderTopColor).toBe('var(--uikit-color-border-strong)')
+    expect(computed.borderTopColor).toBe('var(--uikit-color-fg-muted)')
     expect(computed.boxShadow).toBe('none')
   })
 
-  // 읽기 전용 + invalid + 포커스 3중 조합 결정(2026-08-10). Input.test.tsx와 동일한
-  // 근거 — readonly는 편집도 invalid를 지금 고치는 것도 할 수 없으므로 danger 링도
-  // 기본 포커스 링과 마찬가지로 거짓 신호다. read-only+focus 규칙을 소스 순서상
-  // invalid+focus 규칙보다 뒤에 둬서 항상 이기게 한다.
-  it('lets the read-only treatment win over the danger ring when read-only, invalid, and focused all at once', () => {
+  // 리뷰 라운드 2 I1 회귀 테스트. Input.test.tsx와 동일한 근거 — 위 "declares"
+  // 테스트는 값이 실제로 달라지는지는 증명하지 못한다. 포커스 이전 값도 실제
+  // 토큰 문자열로 읽히려면 outline variant의 border-color가 longhand여야 한다
+  // (위 변경 참고) — 그래야 "fg-muted ≠ border-strong"이라는 진짜 비교가 된다.
+  it('actually differs in border color between unfocused and focused when read-only and valid', () => {
+    render(<Textarea isReadOnly defaultValue="고정값" />)
+    const textarea = screen.getByRole('textbox')
+    const group = textarea.parentElement as HTMLElement
+
+    group.setAttribute('data-force-recompute', '')
+    const unfocused = getComputedStyle(group).borderTopColor
+    expect(unfocused).toBe('var(--uikit-color-border-strong)')
+
+    textarea.focus()
+    group.setAttribute('data-force-recompute', 'again')
+    const focused = getComputedStyle(group).borderTopColor
+    expect(focused).toBe('var(--uikit-color-fg-muted)')
+
+    expect(focused).not.toBe(unfocused)
+  })
+
+  // 리뷰 라운드 2 C2 회귀 테스트. primary 링은 "여기 입력하세요"라는 지시라
+  // 편집 불가능한 필드에는 거짓이지만, danger 테두리는 "이 값은 검증에 실패했다"는
+  // 서술이라 편집 가능 여부와 무관하게 계속 참이다 — danger 테두리는 남고 글로우만
+  // 없어져야 한다.
+  it('keeps the danger border but removes the glow when read-only, invalid, and focused all at once', () => {
     render(<Textarea isReadOnly isInvalid defaultValue="고정값" />)
     const textarea = screen.getByRole('textbox')
     const group = textarea.parentElement as HTMLElement
@@ -345,7 +382,7 @@ describe('Textarea', () => {
     group.setAttribute('data-force-recompute', '')
 
     const computed = getComputedStyle(group)
-    expect(computed.borderTopColor).toBe('var(--uikit-color-border-strong)')
+    expect(computed.borderTopColor).toBe('var(--uikit-color-danger-ring)')
     expect(computed.boxShadow).toBe('none')
   })
 

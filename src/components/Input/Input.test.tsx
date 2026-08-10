@@ -214,17 +214,36 @@ describe('Input', () => {
     expect(rule?.style.boxShadow).toContain('var(--uikit-color-danger-ring)')
   })
 
-  // 읽기 전용 + 포커스 조합 회귀 테스트(2026-08-10 결정, 스펙 §2 "읽기 전용일 때의
-  // 포커스"). 링을 primary 색으로 두르면 편집할 수 없는 필드에 "여기 입력하세요"로
-  // 읽힌다 — 그래서 링을 지우고 테두리만 중성색(border-strong)으로 바꾼다. 여기서는
-  // 그 선언만 확인한다("이긴다"는 아래 cascade 테스트가 확인한다).
-  it('declares a neutral border and no ring on the focus rule when read-only', () => {
+  // 읽기 전용 + 포커스, 유효한 값 회귀 테스트(2026-08-10 결정 + 리뷰 라운드 2 C1
+  // 정정, 스펙 §2 "읽기 전용일 때의 포커스"). 링을 primary 색으로 두르면 편집할
+  // 수 없는 필드에 "여기 입력하세요"로 읽힌다 — 그래서 링을 지운다. 테두리 색은
+  // border-strong이 아니라 fg-muted다 — border-strong은 outline variant(기본값)의
+  // 쉬는 테두리와 같은 토큰이라, 그걸 쓰면 포커스 전후로 아무 시각적 변화가 없다
+  // (리뷰 라운드 2 C1 — Chrome에서 byte 단위로 측정해 발견된 회귀). fragments에
+  // ':not('을 넣어 바로 아래 invalid 쪽 규칙과 구분한다 — 둘 다 'data-read-only'와
+  // ':focus-visible'을 selectorText에 포함해 그것만으로는 findCssRule이 모호하게
+  // 첫 번째 매칭(이 규칙)을 돌려준다.
+  it('declares a neutral (non-variant) border and no ring on the focus rule when read-only and valid', () => {
     render(<Input isReadOnly defaultValue="고정값" />)
     const group = screen.getByRole('textbox').parentElement as HTMLElement
-    const rule = findCssRule(group.className, ['data-read-only', ':focus-visible'])
+    const rule = findCssRule(group.className, ['[data-read-only]:not(', ':focus-visible'])
 
     expect(rule).toBeDefined()
-    expect(rule?.style.borderTopColor).toContain('var(--uikit-color-border-strong)')
+    expect(rule?.style.borderTopColor).toContain('var(--uikit-color-fg-muted)')
+    expect(rule?.style.boxShadow).toBe('none')
+  })
+
+  // 리뷰 라운드 2 C2 회귀 테스트. read-only+invalid+focus 규칙은 danger 테두리를
+  // 건드리면 안 되므로 border-top-color를 전혀 선언하지 않아야 한다 — box-shadow만
+  // none으로 없앤다. fragments의 '[data-read-only][data-invalid]'는 위 규칙(사이에
+  // ':not('이 끼어 있다)과 겹치지 않는 고유 부분 문자열이다.
+  it('declares only box-shadow: none — no border-color — on the focus rule when read-only and invalid', () => {
+    render(<Input isReadOnly isInvalid defaultValue="고정값" />)
+    const group = screen.getByRole('textbox').parentElement as HTMLElement
+    const rule = findCssRule(group.className, ['[data-read-only][data-invalid]', ':focus-visible'])
+
+    expect(rule).toBeDefined()
+    expect(rule?.style.borderTopColor).toBe('')
     expect(rule?.style.boxShadow).toBe('none')
   })
 
@@ -269,10 +288,12 @@ describe('Input', () => {
     expect(getComputedStyle(group).borderTopColor).toBe('var(--uikit-color-danger-ring)')
   })
 
-  // 같은 기법으로 read-only+focus 조합이 기본 focus 링을 실제로 이기는지 확인한다.
-  // 이 규칙을 focus 규칙보다 앞에 두면(소스 순서 역전) 동률 specificity에서 나중
-  // 규칙이 이기므로 borderTopColor가 다시 focus-ring이 되어 이 테스트가 실패한다
-  // (직접 순서를 바꿔 확인했다 — 리포트 참고).
+  // 같은 기법으로 read-only+focus(valid) 조합이 기본 focus 링을 실제로 이기는지
+  // 확인한다. 색은 fg-muted다(리뷰 라운드 2 C1 — border-strong은 outline variant의
+  // 쉬는 테두리와 같아 실질적으로 죽은 값이었다). 이 규칙을 focus 규칙보다 앞에
+  // 두면(소스 순서 역전) 동률 specificity에서 나중 규칙이 이기므로 borderTopColor가
+  // 다시 focus-ring이 되어 이 테스트가 실패한다(직접 순서를 바꿔 확인했다 — 리포트
+  // 참고).
   it('actually wins the cascade over the default focus ring when read-only and focused (not just declares it)', () => {
     render(<Input isReadOnly defaultValue="고정값" />)
     const input = screen.getByRole('textbox')
@@ -282,18 +303,47 @@ describe('Input', () => {
     group.setAttribute('data-force-recompute', '')
 
     const computed = getComputedStyle(group)
-    expect(computed.borderTopColor).toBe('var(--uikit-color-border-strong)')
+    expect(computed.borderTopColor).toBe('var(--uikit-color-fg-muted)')
     expect(computed.boxShadow).toBe('none')
   })
 
-  // 읽기 전용 + invalid + 포커스 3중 조합에서 어느 규칙이 이겨야 하는가를 정한
-  // 결정(2026-08-10). readonly는 값을 편집할 수도, invalid를 지금 고칠 수도 없는
-  // 상태다 — danger 링("지금 고치세요")도 기본 포커스 링("여기 입력하세요")과
-  // 똑같이 이 필드에는 거짓 신호라서, readonly의 중성 표시가 invalid+focus 규칙까지
-  // 이겨야 한다. 그래서 read-only+focus 규칙을 소스 순서상 invalid+focus 규칙보다도
-  // 뒤에 둔다. 비포커스 상태의 danger 테두리는 위 `[data-invalid]` 규칙이 계속
-  // 담당하므로 유효성 정보 자체가 사라지지는 않는다 — 포커스 중에만 조용해진다.
-  it('lets the read-only treatment win over the danger ring when read-only, invalid, and focused all at once', () => {
+  // 리뷰 라운드 2 I1 회귀 테스트. 위 두 "declares" 테스트는 규칙이 선언하는 내용만
+  // 증명하고, 실제로 값이 달라지는지는 증명하지 못한다 — 정확히 그 틈으로 C1 버그가
+  // 통과했다(포커스 전후로 borderTopColor가 byte 단위로 동일했는데도 "선언은 있다"는
+  // 이유로 테스트가 초록불이었다). 여기서는 같은 엘리먼트에서 포커스 전/후 값을 직접
+  // 비교한다.
+  //
+  // 이 비교가 의미 있으려면 포커스 이전 값도 실제 토큰 문자열이어야 한다 — variant
+  // 규칙의 border-color가 여전히 shorthand였다면 jsdom이 그 값을 못 펴 초기값
+  // (rgb(0, 0, 0))을 돌려주고, 그 인위적인 값과 비교해도 "달라 보이지만 실제로는
+  // 아무것도 증명하지 못하는" 거짓 양성 테스트가 된다(리뷰가 지적한 지점). 그래서
+  // outline variant의 border-color를 longhand로 바꿔, 포커스 이전 값도 실제
+  // border-strong 토큰으로 읽히게 만들었다(위 변경 참고) — 그 결과 이 비교는 진짜
+  // "fg-muted ≠ border-strong"을 확인한다.
+  it('actually differs in border color between unfocused and focused when read-only and valid', () => {
+    render(<Input isReadOnly defaultValue="고정값" />)
+    const input = screen.getByRole('textbox')
+    const group = input.parentElement as HTMLElement
+
+    group.setAttribute('data-force-recompute', '')
+    const unfocused = getComputedStyle(group).borderTopColor
+    expect(unfocused).toBe('var(--uikit-color-border-strong)')
+
+    input.focus()
+    group.setAttribute('data-force-recompute', 'again')
+    const focused = getComputedStyle(group).borderTopColor
+    expect(focused).toBe('var(--uikit-color-fg-muted)')
+
+    expect(focused).not.toBe(unfocused)
+  })
+
+  // 리뷰 라운드 2 C2 회귀 테스트. 이전 판은 read-only가 invalid+focus까지 이겨서
+  // danger 테두리를 지웠는데(원래 규칙이 border-*-color를 border-strong으로 다시
+  // 선언했다), 리뷰가 그 판단을 뒤집었다: primary 링은 "여기 입력하세요"라는
+  // 지시라 편집 불가능한 필드에는 거짓이지만, danger 테두리는 "이 값은 검증에
+  // 실패했다"는 서술이라 편집 가능 여부와 무관하게 계속 참이다. 그래서 danger
+  // 테두리는 남고 글로우(box-shadow)만 없어져야 한다.
+  it('keeps the danger border but removes the glow when read-only, invalid, and focused all at once', () => {
     render(<Input isReadOnly isInvalid defaultValue="고정값" />)
     const input = screen.getByRole('textbox')
     const group = input.parentElement as HTMLElement
@@ -302,7 +352,7 @@ describe('Input', () => {
     group.setAttribute('data-force-recompute', '')
 
     const computed = getComputedStyle(group)
-    expect(computed.borderTopColor).toBe('var(--uikit-color-border-strong)')
+    expect(computed.borderTopColor).toBe('var(--uikit-color-danger-ring)')
     expect(computed.boxShadow).toBe('none')
   })
 
