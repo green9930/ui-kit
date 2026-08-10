@@ -389,8 +389,15 @@ describe('Textarea', () => {
   // 테두리는 그대로 두고 링을 fg-muted로 켠다 — border-color 문자열은
   // danger-border → danger-ring으로 바뀌지만 두 토큰이 같은 값이라(I2로 이제
   // unfocused 쪽도 longhand로 읽을 수 있어 이 사실을 여기서 확인할 수 있다)
-  // 실제로는 아무 것도 안 바뀐다. 진짜 시각적 변화는 box-shadow가 none → 링으로
-  // 바뀌는 것이다.
+  // 실제로는 아무 것도 안 바뀐다.
+  //
+  // **리뷰 라운드 4 캐비어트(I4).** Input.test.tsx의 형제 테스트와 동일한 경고 —
+  // 아래 마지막 줄의 `not.toBe(unfocusedShadow)`가 이 비교의 핵심이 아니다. C3
+  // 결함을 다시 넣고 구체값 단언만 지워보면 이 부등식은 여전히 통과한다
+  // (unfocusedShadow는 `''`, focusedShadow는 `'none'`이라 문자열로는 그냥
+  // 다르기 때문이다 — 리뷰가 직접 재현해 확인). C3를 실제로 잡는 것은 그 앞의
+  // 구체값 단언들이고, 부등식은 그 결과를 요약해 보여주는 문서일 뿐이다. 지우지
+  // 말 것.
   it('actually differs between unfocused and focused when read-only and invalid (regression for C3)', () => {
     render(<Textarea isReadOnly isInvalid defaultValue="고정값" />)
     const textarea = screen.getByRole('textbox')
