@@ -208,7 +208,18 @@ describe('Switch', () => {
     expect(computed.minInlineSize).toBe('var(--uikit-target-size-min)')
   })
 
-  // 트랙 자체 치수는 손대지 않았다 — 렌더되는 모양(26×14 / 30×16 / 34×18)이 그대로다.
+  /*
+   * 트랙 자체 치수는 손대지 않았다 — 렌더되는 모양(26×14 / 30×16 / 34×18)이 그대로다.
+   *
+   * 리뷰 N1: `computed.width === 'var(--uikit-switch-w)'` + 리터럴 토큰 값만
+   * 확인하는 것으로는 **size가 자기 사다리에 매칭되는지**를 놓친다 —
+   * `[data-size='sm'] .track { --uikit-switch-w: var(--uikit-switch-width-lg) }`처럼
+   * sm이 lg 토큰을 참조하게 뮤테이션해도, "규칙이 걸려 있다"와 "토큰 값이 26px다"는
+   * 둘 다 그대로 참이라 잡히지 않는다(실측: 21개 테스트 전부 통과, sm이 34×18로
+   * 렌더됨). 로컬 프로퍼티 `--uikit-switch-w`가 **어느 사이즈의** 토큰을 참조하는지
+   * 그 참조 텍스트(`var(--uikit-switch-width-{size})`)까지 읽어야 size↔사다리
+   * 매칭 자체가 검증된다.
+   */
   it.each(['sm', 'md', 'lg'] as const)(
     'does not change the rendered track size at %s',
     (size) => {
@@ -220,12 +231,18 @@ describe('Switch', () => {
       // 온다 — 그 규칙 자체가 그대로인지 var() 텍스트로 확인한다.
       expect(computed.width).toBe('var(--uikit-switch-w)')
       expect(computed.height).toBe('var(--uikit-switch-h)')
-      // 그 로컬 프로퍼티가 참조하는 토큰 값 자체(리터럴)도 이전 사다리와 같다.
-      const rootStyle = getComputedStyle(track)
-      expect(rootStyle.getPropertyValue(`--uikit-switch-width-${size}`)).toBe(
+      // 그 로컬 프로퍼티가 이 size에 맞는 사다리를 참조하는지(N1) — 매칭 자체의 증거.
+      expect(computed.getPropertyValue('--uikit-switch-w')).toBe(
+        `var(--uikit-switch-width-${size})`,
+      )
+      expect(computed.getPropertyValue('--uikit-switch-h')).toBe(
+        `var(--uikit-switch-height-${size})`,
+      )
+      // 그 사다리가 참조하는 토큰 값 자체(리터럴)도 이전과 같다.
+      expect(computed.getPropertyValue(`--uikit-switch-width-${size}`)).toBe(
         { sm: '26px', md: '30px', lg: '34px' }[size],
       )
-      expect(rootStyle.getPropertyValue(`--uikit-switch-height-${size}`)).toBe(
+      expect(computed.getPropertyValue(`--uikit-switch-height-${size}`)).toBe(
         { sm: '14px', md: '16px', lg: '18px' }[size],
       )
     },
