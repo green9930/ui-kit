@@ -7,6 +7,9 @@
 - ESM 전용. **번들러를 쓰는 앱에서는** CSS import 없이 바로 쓸 수 있다 — 각 컴포넌트가
   자기 CSS와 디자인 토큰 스타일시트를 스스로 가져온다. 반대로 번들러를 거치지 않는
   환경에서는 이 자동 import가 그대로 문제가 된다 — [테스트 환경 설정](#테스트-환경-설정) 참고.
+- 배포되는 모든 CSS(토큰 + 컴포넌트 27개)는 `@layer uikit`에 담겨 있다. Tailwind v4를
+  쓴다면 이것 때문에 **레이어 순서를 반드시 선언해야 한다** —
+  [Cascade Layer 설정](#cascade-layer-설정-필수) 참고.
 - 사용하지 않는 컴포넌트의 JS는 항상 트리셰이킹된다. **CSS가 같이 빠지는지는 번들러마다
   다르고, 실측으로 확인된 건 rolldown 하나뿐이다** — Vite 8이 기본 번들러로 쓰는
   rolldown에서는 안 쓰는 컴포넌트의 CSS도 함께 빠진다(이 저장소의 Vite 8 + rolldown
@@ -37,6 +40,54 @@ function App() {
 }
 ```
 
+## Cascade Layer 설정 (필수)
+
+**Tailwind v4를 쓰는 프로젝트는 전역 CSS 어딘가(보통 진입점 CSS 최상단)에 레이어 순서를
+반드시 선언해야 한다.**
+
+```css
+@layer theme, base, uikit, utilities;
+```
+
+**왜 필요한가.** ui-kit이 배포하는 모든 CSS(토큰 + 컴포넌트 27개)는 `@layer uikit`
+안에 있다. CSS 명세상 이름 순서를 선언하지 않은 레이어는 **문서에 처음 등장한 순서**로
+우선순위가 정해지는데, ui-kit CSS는 컴포넌트를 import할 때 JS가 자동으로 주입하므로
+그 등장 순서가 번들러/앱 구조에 따라 달라진다 — 선언 없이는 예측할 수 없다. 위 순서를
+못박아야 아래 둘이 항상 성립한다(헤드리스 Chrome으로 실측):
+
+| 비교 | 결과 |
+| --- | --- |
+| ui-kit vs Tailwind preflight(`@layer base`) | **ui-kit 승** — 버튼이 리셋에 뭉개지지 않는다 |
+| ui-kit vs Tailwind 유틸리티(`@layer utilities`, 예: `className="bg-red-500"`) | **Tailwind 승** — [레이어 2](#레이어-2--classname-개별-조정) 오버라이드가 실제로 동작한다 |
+
+이 선언이 없으면(또는 순서가 다르면) 두 번째 줄이 깨진다 — Tailwind v4 유틸리티로
+컴포넌트를 덮어쓰려는 `className`이 조용히 무시된다. 원인은 specificity가 아니라
+레이어다: 레이어드 스타일 사이에서는 레이어 우선순위가 specificity보다 먼저 이기므로,
+`:where()`로 특이도를 낮춰둔 레이어 2의 전제 자체가 레이어 순서에 의존한다.
+
+Tailwind v4를 쓰지 않는다면(플레인 CSS, CSS Modules, styled-components 등) 이 선언은
+필요 없다 — 다만 아래 대가는 Tailwind 여부와 무관하게 여전히 적용된다.
+
+### 감수하는 대가: 레이어 없는 전역 리셋이 ui-kit을 이긴다
+
+CSS 명세상 **레이어가 없는 스타일은 항상 레이어가 있는 스타일을 이긴다** — specificity나
+로드 순서와 무관하다. 그래서 레이어를 쓰지 않고 전역 엘리먼트 리셋을 직접 선언하는
+소비자의 CSS는 이제 ui-kit을 이긴다.
+
+```css
+/* 레이어 없음, specificity (0,0,1) — 그런데도 @layer uikit 안의 모든 규칙을 이긴다 */
+button {
+  background: transparent;
+  border-radius: 0;
+}
+```
+
+Tailwind v4의 preflight는 `@layer base`에 들어가므로 이 문제가 발생하지 않는다. 문제가
+되는 건 레이어를 쓰지 않고 `button {}`/`input {}` 같은 전역 엘리먼트 선택자를 직접 쓰는
+소비자뿐이다. 그 소비자는 그 타입 선택자를 명시적으로 겨냥한 것이므로 이기는 쪽이 의도에
+더 가깝다고 보고 이 대가를 감수한다 — 반대쪽(레이어를 전혀 쓰지 않는 것)은 Tailwind v4를
+쓰는 소비자 전체의 `className` 오버라이드를 무력화하므로 손해가 훨씬 크다.
+
 ## 커스터마이징 3레이어
 
 컴포넌트 스타일을 바꾸는 방법은 세 층으로 나뉘고, 아래로 갈수록 좁고 구체적인 조정이다.
@@ -64,6 +115,8 @@ function App() {
 ```
 
 내부 스타일 규칙은 전부 클래스 1개 수준의 specificity(`(0,1,0)`)로 맞춰져 있다. CSS Modules 해시 클래스든 attribute selector(`[data-variant='solid']` 등)든 마찬가지다. 소비자의 클래스도 같은 specificity 1개짜리라 **동점**이 되고, CSS는 동점일 때 문서에 나중에 실린 스타일시트를 채택한다. 라이브러리를 먼저 import하고 자기 CSS(전역 스타일, Tailwind 산출물 등)를 그 뒤에 로드하는 일반적인 앱 구조에서는 소비자 스타일시트가 항상 나중이라 실질적으로 항상 이긴다.
+
+이 동점 논리는 **같은 레이어 안에서만** 성립한다. ui-kit CSS는 `@layer uikit`에 있고 Tailwind v4 유틸리티는 `@layer utilities`에 있는데, 레이어가 다르면 specificity·로드 순서보다 레이어 순서가 먼저 이긴다 — 그래서 Tailwind v4를 쓴다면 [Cascade Layer 설정](#cascade-layer-설정-필수)의 `@layer` 선언이 이 레이어 자체가 성립하기 위한 전제 조건이다. 선언하지 않으면 위 문단의 "실질적으로 항상 이긴다"가 성립하지 않는다.
 
 ### 레이어 3 — 네이티브 props 통과 + asChild
 
