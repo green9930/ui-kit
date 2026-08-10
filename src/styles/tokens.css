@@ -156,6 +156,23 @@
   --uikit-button-icon-size-md: 14px;
   --uikit-button-icon-size-lg: 16px;
 
+  /*
+   * Label 전용 크기 축(2026-08-10 결정) — sm 10px/md 12px/lg 14px. 10px 단계가
+   * 필요한데 공유 타입 스케일(--uikit-font-size-*)은 xs(12px)에서 끝난다. 전역
+   * 스케일에 10px 단계를 새로 넣으면 본문 텍스트로도 쓰일 수 있는 자리가 생겨버려,
+   * 대신 Label 컴포넌트 전용 토큰으로 뺐다 — badge-height, avatar-size와 같은
+   * 패턴(둘 다 컴포넌트별 고유 사다리를 tokens.css 루트에 둔다). rem을 쓴다 —
+   * control-height와 같은 이유로, 소비자가 루트 폰트 크기를 키우면 라벨도 같이
+   * 커져야 한다.
+   *
+   * md(12px)는 이제 HelperText의 --uikit-font-size-xs(12px)와 숫자가 같아진다.
+   * 의도된 우연이다 — 둘은 font-weight(medium vs normal)와 color(fg vs fg-muted)로
+   * 계속 구분되므로 크기가 같아졌다고 "고칠" 문제가 아니다.
+   */
+  --uikit-label-font-size-sm: 0.625rem;
+  --uikit-label-font-size-md: 0.75rem;
+  --uikit-label-font-size-lg: 0.875rem;
+
   /* md와 lg가 16px로 같아진다(2026-08-08 스펙 §1-3) — 의도적이다. 체크 글리프는
      커져도 읽기 쉬워지지 않으므로, 이 축은 md~lg 사이에서 더 할 일이 없다. */
   --uikit-checkbox-size-sm: 14px;

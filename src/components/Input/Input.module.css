@@ -60,9 +60,20 @@
 
 /* ---- variant ---- */
 
+/*
+ * border-color를 네 변 longhand로 나눠 쓴다(리뷰 라운드 2 C1/I1). 원래는 하나의
+ * shorthand였는데, var()가 든 shorthand는 jsdom이 개별 값으로 못 펴 포커스 안/밖
+ * 상태를 모두 초기값(rgb(0, 0, 0))으로 뭉개버린다 — 그러면 "포커스 시 실제로
+ * 달라지는가"를 테스트로 확인할 방법이 없다(포커스 규칙이 이미 longhand를 쓰는
+ * 것과 같은 이유). longhand로 쓰면 브라우저 결과는 shorthand와 동일하면서, 두
+ * 상태 모두 실제 토큰 문자열을 그대로 관찰할 수 있다.
+ */
 .group:where([data-variant='outline']) {
   background-color: var(--uikit-color-input-bg);
-  border-color: var(--uikit-color-border-strong);
+  border-top-color: var(--uikit-color-border-strong);
+  border-right-color: var(--uikit-color-border-strong);
+  border-bottom-color: var(--uikit-color-border-strong);
+  border-left-color: var(--uikit-color-border-strong);
 }
 
 .group:where([data-variant='filled']) {
@@ -72,8 +83,16 @@
 
 /* ---- state ---- */
 
+/* border-color를 네 변 longhand로 나눠 쓴다(리뷰 라운드 3 I2). var()가 든
+   shorthand는 jsdom이 개별 값으로 못 펴, 읽기 전용 + invalid + "포커스 없음"
+   상태의 border-top-color를 초기값(rgb(0, 0, 0))으로 뭉갠다 — 바로 그 상태가
+   지금 결함을 담고 있는 상태라(아래 C3 주석 참고) longhand 없이는 테스트로
+   확인할 방법이 없었다. */
 .group:where([data-invalid]) {
-  border-color: var(--uikit-color-danger-border);
+  border-top-color: var(--uikit-color-danger-border);
+  border-right-color: var(--uikit-color-danger-border);
+  border-bottom-color: var(--uikit-color-danger-border);
+  border-left-color: var(--uikit-color-danger-border);
 }
 
 /*
@@ -142,6 +161,71 @@
   border-left-color: var(--uikit-color-danger-ring);
   box-shadow: 0 0 0 var(--uikit-focus-ring-spread)
     color-mix(in srgb, var(--uikit-color-danger-ring) var(--uikit-focus-ring-mix), transparent);
+}
+
+/*
+ * 읽기 전용 + 포커스(스펙 §2 "읽기 전용일 때의 포커스", 2026-08-10 결정, 리뷰
+ * 라운드 2 C1 정정, 리뷰 라운드 3 C3 정정 — 두 번 틀렸고 둘 다 실측으로 드러났다).
+ *
+ * **왜 링을 없애지 않고 색만 바꾸는가.** 처음엔 "링 없이 테두리만"이었다가(라운드
+ * 2), 링을 없앤 채로 갔더니 --uikit-color-danger-border와 --uikit-color-danger-ring
+ * 이 완전히 같은 값이라는 게 드러났다(semantic.css) — 즉 invalid한 필드에서 포커스로
+ * 달라지는 건 원래 링 하나뿐이었다. 그 링을 없애니 읽기 전용 + invalid + 포커스에
+ * 아무 시각적 변화도 남지 않았다(라운드 2 C2 수정이 재현한 WCAG 2.4.7 위반, 리뷰
+ * 라운드 3 C3). 그래서 이번엔 링을 지우지 않고 색만 회색(fg-muted)으로 바꾼다 —
+ * primary/danger 링은 "여기 입력하세요"/"지금 고치세요"라는 지시(directive)지만
+ * 회색 링은 "포커스는 여기 있다"만 말하는 서술(descriptive)에 가깝다.
+ *
+ * **링이 실제로 해결하는 것은 면적이고, 대비가 아니다** (2026-08-10 실측 정정,
+ * 스펙 §2 정정 커밋 ceb5893). 3px 링은 위 주석이 스스로 적어둔 "1px 테두리 색
+ * 변경만으로는 WCAG 2.4.11 최소 영역 요건을 만족시키기 어렵다"는 논거를 그대로
+ * 만족시키고, danger 테두리처럼 색이 안 바뀌는 상태에서도 링의 등장 자체가
+ * 시각적 변화를 만든다. **대비는 해결하지 못한다** — 다크 테마에서 테두리 상태
+ * 변화는 여전히 2.96:1이고, 링 자신의 상태 변화 대비는
+ * color-mix(… 25%, transparent) 때문에 오히려 더 낮다(라이트 1.37:1 / 다크
+ * 1.56:1). 즉 읽기 전용 + invalid + 포커스는 1.56:1짜리 신호 하나만 갖는다 —
+ * 손대지 않은 기존 editable + invalid + 포커스(1.47:1)와 같은 수준이라 이번
+ * 변경의 퇴행은 아니지만, 알려진 한계다(docs/superpowers/follow-ups.md 참고).
+ * --uikit-focus-ring-spread/-mix를 그대로 재사용해 editable 필드의 링과
+ * 지오메트리(3px 확산, 25% 혼합)를 맞춘다.
+ *
+ * **테두리 색으로 border-strong을 쓰지 않는 이유**는 여전히 유효하다(라운드 2
+ * C1) — outline variant의 쉬는 테두리와 같은 토큰이라 포커스 전후 변화가 없다.
+ * fg-muted는 어떤 variant의 쉬는 상태에서도 쓰이지 않고, readonly가 항상 덮는
+ * surface-subtle 배경 위에서 4.55:1, border-strong 위에서도 3.21:1로 WCAG
+ * 1.4.11을 통과한다.
+ *
+ * **두 규칙으로 나눈다:**
+ * 1) 테두리 색(border-*-color) — invalid하지 않을 때만 fg-muted로 바꾼다.
+ *    invalid하면 이 규칙이 매칭되지 않아(:not([data-invalid])) 아래
+ *    invalid+focus 규칙이 이미 이겨둔 danger 테두리가 그대로 남는다 — "이 값은
+ *    검증에 실패했다"는 서술은 편집 가능 여부와 무관하게 계속 참이라 지울 이유가
+ *    없다(리뷰 라운드 2 C2의 논거는 여기서는 그대로 옳다. 틀렸던 건 "링도 함께
+ *    지운다"는 부분이었다).
+ * 2) 링(box-shadow) — invalid 여부와 무관하게 항상 fg-muted로 바꾼다. 그래서
+ *    선택자에 :not([data-invalid])를 넣지 않는다 — invalid든 아니든 회색 링은
+ *    항상 켜져야 한다.
+ *
+ * **소스 순서가 핵심이다.** 두 규칙 모두 위 두 focus 규칙(기본/invalid)보다
+ * 뒤에 와야 한다 — 넷 다 :where()로 감싸 specificity가 (0,1,0)으로 같으므로,
+ * 동률에서는 소스 순서가 승패를 가른다. 앞에 두면 기본/invalid focus 규칙이
+ * 항상 이겨서 이 규칙들이 죽은 코드가 된다 — 이 사이클에서 이미 여러 번 겪은
+ * 함정이다. 1)과 2) 사이의 순서는 서로 다른 속성만 선언하므로 무관하다.
+ *
+ * 투명 아웃라인(고대비 모드용)은 여기서 다시 선언하지 않는다 — 이 규칙들이
+ * 걸리는 상황이면 위 focus 규칙도 항상 함께 매칭되므로(선택자가 조건만 더 붙은
+ * 형태다) 그대로 상속된다.
+ */
+.group:where([data-read-only]:not([data-invalid]):has(.input:focus-visible)) {
+  border-top-color: var(--uikit-color-fg-muted);
+  border-right-color: var(--uikit-color-fg-muted);
+  border-bottom-color: var(--uikit-color-fg-muted);
+  border-left-color: var(--uikit-color-fg-muted);
+}
+
+.group:where([data-read-only]:has(.input:focus-visible)) {
+  box-shadow: 0 0 0 var(--uikit-focus-ring-spread)
+    color-mix(in srgb, var(--uikit-color-fg-muted) var(--uikit-focus-ring-mix), transparent);
 }
 
 .group:where([data-disabled]) {

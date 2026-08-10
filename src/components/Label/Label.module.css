@@ -27,16 +27,22 @@
 
 /* ---- size ---- */
 
+/*
+ * 2026-08-10 결정으로 공유 타입 스케일(--uikit-font-size-*) 대신 Label 전용
+ * 컴포넌트 토큰을 읽는다(10/12/14px) — 이유는 tokens.css의 --uikit-label-font-size-*
+ * 주석 참고. md(12px)가 HelperText(font-size-xs, 12px)와 숫자로 같아지는 것은
+ * 의도된 우연이다 — font-weight/color로 계속 구분된다.
+ */
 .label:where([data-size='sm']) {
-  font-size: var(--uikit-font-size-xs);
+  font-size: var(--uikit-label-font-size-sm);
 }
 
 .label:where([data-size='md']) {
-  font-size: var(--uikit-font-size-sm);
+  font-size: var(--uikit-label-font-size-md);
 }
 
 .label:where([data-size='lg']) {
-  font-size: var(--uikit-font-size-md);
+  font-size: var(--uikit-label-font-size-lg);
 }
 
 /* ---- required marker ---- */

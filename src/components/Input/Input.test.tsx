@@ -214,6 +214,43 @@ describe('Input', () => {
     expect(rule?.style.boxShadow).toContain('var(--uikit-color-danger-ring)')
   })
 
+  // 읽기 전용 + 포커스, 테두리 색 규칙(2026-08-10 결정 + 리뷰 라운드 2 C1 정정 +
+  // 리뷰 라운드 3 C3 정정, 스펙 §2 "읽기 전용일 때의 포커스"). 이 규칙은
+  // invalid하지 않을 때만 매칭되고(:not([data-invalid])) border-*-color만
+  // fg-muted로 선언한다 — box-shadow(링)는 더 이상 여기서 선언하지 않는다.
+  // 링은 invalid 여부와 무관하게 항상 켜져야 해서(아래 별도 규칙) 이 규칙에서는
+  // box-shadow를 건드리지 않는 것이 맞다. fragments에 ':not('을 넣어 바로 아래
+  // "invalid 여부와 무관한 링" 규칙과 구분한다 — 그 규칙의 selectorText에는
+  // '[data-read-only]:has(' 부분 문자열이 그대로 나타나는데, 이 규칙에는 사이에
+  // ':not([data-invalid])'가 끼어 있어 나타나지 않는다.
+  it('declares only the border color (fg-muted), not the ring, on the read-only+valid focus rule', () => {
+    render(<Input isReadOnly defaultValue="고정값" />)
+    const group = screen.getByRole('textbox').parentElement as HTMLElement
+    const rule = findCssRule(group.className, ['[data-read-only]:not(', ':focus-visible'])
+
+    expect(rule).toBeDefined()
+    expect(rule?.style.borderTopColor).toContain('var(--uikit-color-fg-muted)')
+    expect(rule?.style.boxShadow).toBe('')
+  })
+
+  // 리뷰 라운드 3 C3 회귀 테스트. 라운드 2는 이 규칙을 invalid로 한정해 box-shadow:
+  // none을 선언했는데, danger-border와 danger-ring이 같은 값이라(semantic.css)
+  // 그 결과 읽기 전용 + invalid + 포커스에 시각적 변화가 전혀 남지 않았다(spec
+  // 정정 커밋 b19134b). 지금은 invalid 여부와 무관하게 항상 매칭되는 별도 규칙이
+  // 링을 fg-muted로 바꾼다 — border-color는 선언하지 않아 danger 테두리를
+  // 건드리지 않는다. fragments의 '[data-read-only]:has('는 위 :not( 규칙과
+  // 겹치지 않는 고유 부분 문자열이다(위 테스트 주석 참고).
+  it('declares an fg-muted ring (not none) on the read-only focus rule regardless of invalid', () => {
+    render(<Input isReadOnly defaultValue="고정값" />)
+    const group = screen.getByRole('textbox').parentElement as HTMLElement
+    const rule = findCssRule(group.className, ['[data-read-only]:has(', ':focus-visible'])
+
+    expect(rule).toBeDefined()
+    expect(rule?.style.borderTopColor).toBe('')
+    expect(rule?.style.boxShadow).toContain('color-mix')
+    expect(rule?.style.boxShadow).toContain('var(--uikit-color-fg-muted)')
+  })
+
   // 리뷰 라운드 1 C1/I1 회귀 테스트. 위 두 테스트는 규칙이 "선언"하는 내용만
   // 확인해 캐스케이드에서 실제로 이기는지는 증명하지 못했다 — 그 틈으로 실제
   // 버그가 통과했다: focus 규칙이 variant 규칙보다 소스 순서상 앞에 있어서
@@ -255,6 +292,107 @@ describe('Input', () => {
     expect(getComputedStyle(group).borderTopColor).toBe('var(--uikit-color-danger-ring)')
   })
 
+  // 같은 기법으로 read-only+focus(valid) 조합이 기본 focus 링을 실제로 이기는지
+  // 확인한다. 테두리 색은 fg-muted, 링(box-shadow)도 fg-muted다(리뷰 라운드 3
+  // C3 — 링을 없애는 대신 회색으로 바꾼다). 이 규칙들을 focus 규칙보다 앞에
+  // 두면(소스 순서 역전) 동률 specificity에서 나중 규칙이 이기므로 두 값 모두
+  // 원래 focus-ring 색으로 되돌아가 이 테스트가 실패한다(직접 순서를 바꿔
+  // 확인했다 — 리포트 참고).
+  it('actually wins the cascade over the default focus ring when read-only and focused (not just declares it)', () => {
+    render(<Input isReadOnly defaultValue="고정값" />)
+    const input = screen.getByRole('textbox')
+    const group = input.parentElement as HTMLElement
+
+    input.focus()
+    group.setAttribute('data-force-recompute', '')
+
+    const computed = getComputedStyle(group)
+    expect(computed.borderTopColor).toBe('var(--uikit-color-fg-muted)')
+    expect(computed.boxShadow).toContain('var(--uikit-color-fg-muted)')
+  })
+
+  // 리뷰 라운드 2 I1 회귀 테스트. 위 "declares" 테스트는 규칙이 선언하는 내용만
+  // 증명하고, 실제로 값이 달라지는지는 증명하지 못한다 — 정확히 그 틈으로 C1 버그가
+  // 통과했다(포커스 전후로 borderTopColor가 byte 단위로 동일했는데도 "선언은 있다"는
+  // 이유로 테스트가 초록불이었다). 여기서는 같은 엘리먼트에서 포커스 전/후 값을 직접
+  // 비교한다.
+  //
+  // 이 비교가 의미 있으려면 포커스 이전 값도 실제 토큰 문자열이어야 한다 — variant
+  // 규칙의 border-color가 여전히 shorthand였다면 jsdom이 그 값을 못 펴 초기값
+  // (rgb(0, 0, 0))을 돌려주고, 그 인위적인 값과 비교해도 "달라 보이지만 실제로는
+  // 아무것도 증명하지 못하는" 거짓 양성 테스트가 된다(리뷰가 지적한 지점). 그래서
+  // outline variant의 border-color를 longhand로 바꿔, 포커스 이전 값도 실제
+  // border-strong 토큰으로 읽히게 만들었다(위 변경 참고) — 그 결과 이 비교는 진짜
+  // "fg-muted ≠ border-strong"을 확인한다.
+  //
+  // **리뷰 라운드 3 캐비어트.** 이 테스트의 `not.toBe(unfocused)` 한 줄만으로는
+  // C1을 못 잡는다 — 그 버그가 있던 상태(변환 전 shorthand)에서도 unfocused 쪽이
+  // jsdom 초기값 'rgb(0, 0, 0)'으로 읽혀 focused 쪽('var(--uikit-color-focus-ring)'
+  // 등 실제 토큰)과는 어차피 문자열이 달라 이 부등식 자체는 통과했을 것이다.
+  // C1을 실제로 잡는 것은 이 부등식을 감싸는 위아래의 구체값 단언
+  // (`toBe('var(--uikit-color-border-strong)')`/`toBe('var(--uikit-color-fg-muted)')`)
+  // 이다 — 나중에 "부등식이 있으니 구체값 단언은 중복"이라고 판단해 지우면 이
+  // 테스트가 다시 무력해진다. 지우지 말 것.
+  it('actually differs in border color between unfocused and focused when read-only and valid', () => {
+    render(<Input isReadOnly defaultValue="고정값" />)
+    const input = screen.getByRole('textbox')
+    const group = input.parentElement as HTMLElement
+
+    group.setAttribute('data-force-recompute', '')
+    const unfocused = getComputedStyle(group).borderTopColor
+    expect(unfocused).toBe('var(--uikit-color-border-strong)')
+
+    input.focus()
+    group.setAttribute('data-force-recompute', 'again')
+    const focused = getComputedStyle(group).borderTopColor
+    expect(focused).toBe('var(--uikit-color-fg-muted)')
+
+    expect(focused).not.toBe(unfocused)
+  })
+
+  // 리뷰 라운드 3 C3 회귀 테스트. 라운드 2는 read-only가 invalid+focus까지 이겨서
+  // danger 테두리를 지우는 대신 box-shadow만 없앴는데, danger-border와
+  // danger-ring이 같은 값이라(semantic.css) 그 상태에서 읽기 전용 + invalid +
+  // 포커스는 포커스 전후로 아무것도 안 바뀌었다(spec 정정 커밋 b19134b). 지금은
+  // danger 테두리는 그대로 두고 링을 fg-muted로 켠다 — border-color는 문자열이
+  // danger-border → danger-ring으로 바뀌지만 두 토큰이 같은 값이라 실제로는
+  // 아무 것도 안 바뀐다(I2로 unfocused 쪽 danger-border를 longhand로 읽을 수
+  // 있게 됐기 때문에 이 사실 자체를 여기서 관찰할 수 있다).
+  //
+  // **리뷰 라운드 4 캐비어트(I4).** 아래 마지막 줄의 `not.toBe(unfocusedShadow)`가
+  // 이 비교의 핵심이 아니다 — C3 결함을 다시 넣고 구체값 단언(`toBe`/`toContain`)만
+  // 지워보면 이 부등식은 여전히 통과한다: 결함이 있는 상태에서도 unfocusedShadow는
+  // `''`, focusedShadow는 `'none'`이라 문자열로는 그냥 다르기 때문이다(리뷰가 직접
+  // 재현해 확인). C3를 실제로 잡는 것은 그 앞의 구체값 단언들
+  // (`toBe('var(--uikit-color-danger-border)')`, `toBe('')`,
+  // `toBe('var(--uikit-color-danger-ring)')`, `toContain('var(--uikit-color-fg-muted)')`)
+  // 이다 — 부등식은 그 결과를 요약해 보여주는 문서일 뿐이다. "부등식이 있으니
+  // 구체값 단언은 중복"이라고 판단해 지우면 이 테스트가 무력해진다. 지우지 말 것
+  // (Textarea.test.tsx의 형제 테스트, 그리고 위 valid 쪽 테스트와 동일한 경고).
+  it('actually differs between unfocused and focused when read-only and invalid (regression for C3)', () => {
+    render(<Input isReadOnly isInvalid defaultValue="고정값" />)
+    const input = screen.getByRole('textbox')
+    const group = input.parentElement as HTMLElement
+
+    group.setAttribute('data-force-recompute', '')
+    const unfocusedBorder = getComputedStyle(group).borderTopColor
+    const unfocusedShadow = getComputedStyle(group).boxShadow
+    expect(unfocusedBorder).toBe('var(--uikit-color-danger-border)')
+    // 아무 규칙도 box-shadow를 선언하지 않는 쉬는 상태에서 jsdom의 getComputedStyle은
+    // 초기값을 문자열 'none'이 아니라 빈 문자열로 돌려준다 — 'none'을 기대하면
+    // 이 assertion 자체가 항상 실패한다(직접 실행해 확인).
+    expect(unfocusedShadow).toBe('')
+
+    input.focus()
+    group.setAttribute('data-force-recompute', 'again')
+    const focusedBorder = getComputedStyle(group).borderTopColor
+    const focusedShadow = getComputedStyle(group).boxShadow
+    expect(focusedBorder).toBe('var(--uikit-color-danger-ring)')
+    expect(focusedShadow).toContain('var(--uikit-color-fg-muted)')
+
+    expect(focusedShadow).not.toBe(unfocusedShadow)
+  })
+
   /*
    * 최종 리뷰 C1 회귀 테스트 — forced-colors(Windows 고대비) 모드에서도 포커스
    * 표시가 남아야 한다. 그 모드는 box-shadow를 none으로 강제하고 border-color를
@@ -292,6 +430,22 @@ describe('Input', () => {
 
   it('still has the transparent outline when invalid and focused, inheriting it from the focus rule', () => {
     render(<Input isInvalid />)
+    const input = screen.getByRole('textbox')
+    const group = input.parentElement as HTMLElement
+
+    input.focus()
+    group.setAttribute('data-force-recompute', '')
+
+    expect(getComputedStyle(group).outlineStyle).toBe('solid')
+  })
+
+  // 읽기 전용일 때도 고대비 모드용 투명 아웃라인은 지우지 않는다 — 그 모드에서는
+  // 저자가 지정한 테두리 색이 시스템 색으로 덮이므로 아웃라인이 유일하게 남는
+  // 상태 신호다(스펙 §2 "읽기 전용일 때의 포커스"). read-only+focus 규칙은 색과
+  // box-shadow만 덮어쓰고 outline은 다시 선언하지 않으므로 위 focus 규칙에서
+  // 그대로 상속된다.
+  it('still has the transparent outline when read-only and focused, inheriting it from the focus rule', () => {
+    render(<Input isReadOnly defaultValue="고정값" />)
     const input = screen.getByRole('textbox')
     const group = input.parentElement as HTMLElement
 
