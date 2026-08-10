@@ -2,6 +2,7 @@ import {
   cloneElement,
   forwardRef,
   isValidElement,
+  useCallback,
   version,
   type AllHTMLAttributes,
   type CSSProperties,
@@ -109,12 +110,20 @@ export const Slot = forwardRef<HTMLElement, SlotProps>(function Slot(
   { children, ...slotProps },
   forwardedRef,
 ) {
-  if (!isValidElement(children)) return null
+  // children이 유효한 엘리먼트가 아닐 수 있어 조기 반환하고 싶지만, 훅 호출 순서는
+  // 렌더마다 같아야 하므로 값 계산과 훅을 먼저 두고 반환은 그 아래로 내린다.
+  const child = isValidElement(children) ? (children as ReactElement<AnyProps>) : null
+  const childRef = child ? (getElementRef(child) as Ref<HTMLElement>) : undefined
 
-  const child = children as ReactElement<AnyProps>
+  // forwardedRef와 childRef가 그대로면 같은 콜백을 재사용한다. composeRefs가 렌더마다
+  // 새 클로저를 반환하면 React가 이전 ref를 detach하고 새 ref로 reattach하는데, React 19에서
+  // cleanup을 반환하는 소비자 ref라면 부모가 리렌더될 때마다 cleanup과 setup이 불필요하게 재실행된다.
+  const ref = useCallback(composeRefs(forwardedRef, childRef), [forwardedRef, childRef])
+
+  if (!child) return null
 
   return cloneElement(child, {
     ...mergeProps(slotProps as AnyProps, child.props),
-    ref: composeRefs(forwardedRef, getElementRef(child) as Ref<HTMLElement>),
+    ref,
   } as AnyProps)
 })

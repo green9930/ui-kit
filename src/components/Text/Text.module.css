@@ -1,0 +1,106 @@
+/* font-family만 specificity 0으로 낮춰 소비자의 `p { font-family: ... }`에 양보한다 */
+:where(.text) {
+  font-family: var(--uikit-font-family, inherit);
+}
+
+.text {
+  margin: 0;
+  color: var(--uikit-color-fg);
+  line-height: var(--uikit-line-height-normal);
+}
+
+/*
+ * 아래부터 `.text` 뒤에 오는 조건은 전부 `:where()`로 감싸 specificity를 (0,1,0)에
+ * 고정한다. Text는 상태가 없어 :hover/:active/:not()은 등장하지 않지만, 규약은
+ * data-* 어트리뷰트 셀렉터에도 동일하게 적용된다.
+ */
+
+/* ---- size ---- */
+
+.text:where([data-size='xs']) {
+  font-size: var(--uikit-font-size-xs);
+}
+
+.text:where([data-size='sm']) {
+  font-size: var(--uikit-font-size-sm);
+}
+
+.text:where([data-size='md']) {
+  font-size: var(--uikit-font-size-md);
+}
+
+.text:where([data-size='lg']) {
+  font-size: var(--uikit-font-size-lg);
+}
+
+.text:where([data-size='xl']) {
+  font-size: var(--uikit-font-size-xl);
+}
+
+/* ---- weight ---- */
+
+.text:where([data-weight='normal']) {
+  font-weight: var(--uikit-font-weight-normal);
+}
+
+.text:where([data-weight='medium']) {
+  font-weight: var(--uikit-font-weight-medium);
+}
+
+.text:where([data-weight='semibold']) {
+  font-weight: var(--uikit-font-weight-semibold);
+}
+
+.text:where([data-weight='bold']) {
+  font-weight: var(--uikit-font-weight-bold);
+}
+
+/* ---- tone ----
+ * subtle 단계는 없다(types.ts 주석 참고) — fg-muted가 이미 AA 바닥이라 그보다 옅은
+ * 세 번째 텍스트 색이 그레이 램프에 존재하지 않는다.
+ */
+
+.text:where([data-tone='muted']) {
+  color: var(--uikit-color-fg-muted);
+}
+
+/* ---- align ---- */
+
+.text:where([data-align='left']) {
+  text-align: left;
+}
+
+.text:where([data-align='center']) {
+  text-align: center;
+}
+
+.text:where([data-align='right']) {
+  text-align: right;
+}
+
+/* ---- mono ---- */
+
+.text:where([data-mono]) {
+  font-family: var(--uikit-font-family-mono, monospace);
+}
+
+/* ---- truncate ----
+ * -webkit-line-clamp는 display: -webkit-box와 짝을 이뤄야만 동작한다(표준 트랙의
+ * line-clamp가 아직 폭넓게 지원되지 않아 -webkit- 접두사 조합이 실질 표준이다).
+ * 줄 수는 인스턴스별로 달라 클래스가 아니라 인라인 스타일의 CSS 변수로 흘려보낸다
+ * (Text.tsx). truncate={1}도 이 경로를 그대로 탄다 — 별도의 text-overflow:ellipsis
+ * 단일 줄 경로를 두지 않는다는 게 §6-4 결정이다.
+ *
+ * 변수 이름은 --uikit-text-line-clamp가 아니라 --uikit-line-clamp다(Fix 1 M4) —
+ * Heading이 Text를 import할 수 없어(Tier 1 규약) 같은 메커니즘을 독립적으로
+ * 재선언하는데, 이름에 "text"가 박혀 있으면 Heading이 자기 것이 아닌 남의 이름을
+ * 빌려 쓰는 모양이 된다. 두 컴포넌트가 대등하게 공유하는 이름으로 바꿨다.
+ */
+.text:where([data-truncate]) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--uikit-line-clamp);
+  overflow: hidden;
+  /* 줄 바꿈 없는 긴 단어(URL 등)가 클램프 계산을 무너뜨리지 않도록 강제로 끊는다 */
+  overflow-wrap: anywhere;
+}

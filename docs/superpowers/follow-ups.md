@@ -1,23 +1,7 @@
 # 이월 항목
 
-Foundation + Button 사이클(2026-08-05)의 리뷰에서 나왔지만 그 사이클에서 고치지
-않기로 한 것들. 각 항목에 왜 미뤘는지와 언제 처리해야 하는지를 적는다.
-
-## Tier 1 두 번째 컴포넌트 전에 처리
-
-### `composeRefs`가 매 렌더 재생성된다
-
-`src/utils/Slot.tsx`. `composeRefs(...)`가 렌더마다 새 클로저를 만들어 React가 ref를
-detach/reattach한다. React 19에서는 소비자가 cleanup을 반환하는 ref 콜백을 썼을 때
-부모가 리렌더될 때마다 cleanup이 실행되고 setup이 다시 돈다.
-
-구체적 실패: 폼 안에서 `<Button asChild><a ref={node => { if (!node) return;
-const o = new IntersectionObserver(cb); o.observe(node); return () => o.disconnect() }}>`
-를 쓰면 키 입력마다 옵저버가 끊기고 다시 만들어진다.
-
-`useCallback`으로 메모이즈하면 되지만 현재 `isValidElement` 조기 반환이 훅보다
-앞에 있어 구조를 바꿔야 한다. `Slot`은 모든 `asChild`가 통과하는 지점이라 두 번째
-`asChild` 컴포넌트가 나오기 전에 고친다.
+Foundation + Button 사이클(2026-08-05)과 Tier 1 사이클(2026-08-07)의 리뷰에서 나왔지만
+그 사이클에서 고치지 않기로 한 것들. 각 항목에 왜 미뤘는지와 언제 처리해야 하는지를 적는다.
 
 ## 편할 때 처리
 
@@ -35,24 +19,24 @@ const o = new IntersectionObserver(cb); o.observe(node); return () => o.disconne
   "둘 다 cleanup 반환" 조합은 코드 추적으로만 확인됐다. 동작은 정상이고 커버리지
   문제다.
 
+### `useFieldWiring`의 `clearTimeout` cleanup이 테스트로 잠기지 않았다 (N3, 2026-08-10)
+
+`src/components/FormField/useFieldWiring.ts`. F2에서 마운트 후 id 검사를
+`setTimeout(…, 0)`으로 미루면서 effect cleanup에 `clearTimeout(timer)`를 추가했다.
+그 한 줄을 지워도 `FormField.test.tsx`의 39개 테스트가 전부 그대로 통과한다 —
+지금 테스트들은 "타이머가 결국 도는가"만 보고 "언마운트/재실행 전에 지워지는가"는
+보지 않기 때문이다. cleanup 자체는 맞다(controlId가 바뀌거나 컴포넌트가
+언마운트될 때 이미 지난 타이머가 새 렌더 이후 시점에 엉뚱하게 콘솔을 찍는 것을
+막는다) — 다만 그걸 지키는 가드가 없다. 필요한 테스트는 "검사 대상이 마운트된 채로
+빠르게 재렌더/언마운트를 반복해도 타이머가 누적되어 뒤늦게 여러 번 찍히지 않는다"
+같은 형태일 것이다.
+
 ### `readOverrides`의 shape 검증
 
 `.storybook/tokenControl.ts`. 최종 픽스에서 가드를 넣었으므로 해결됐지만, 같은
 패턴을 다른 개발 도구 코드에 복사할 때 주의한다.
 
 ## 결정이 필요한 것
-
-### `Slot`과 `cx`를 공개 API로 export할지
-
-`dist/utils/Slot.js`와 `dist/utils/cx.js`가 빌드되어 배포되지만 `exports` 맵으로
-도달할 수 없다. 자기만의 `asChild` 래퍼를 만들려는 소비자는 `Slot`을 원할 수 있다.
-공개하면 영구적인 API 표면이 되므로 의도적으로 결정한다.
-
-### `font-family`의 `:where()` 선언 반복
-
-컴포넌트 스타일시트마다 `:where(.x) { font-family: var(--uikit-font-family, inherit) }`
-를 손으로 반복해야 하고 강제하는 장치가 없다. 컴포넌트가 스무 개로 늘기 전에 공유
-partial을 `@import`하거나 린트 규칙을 두는 편이 낫다.
 
 ### `ElementType` 캐스트가 타입 체크를 끈다
 
@@ -78,3 +62,180 @@ Node 하한은 `vitest`/`jsdom` 같은 devDependency에서 온다. `engines`는 
 ### Button의 non-`asChild` 분기가 항상 Fragment로 감싼다
 
 스피너가 `null`일 때도 감싸지만 React가 알아서 처리한다. 기능상 no-op이라 손대지 않는다.
+
+### 스피너 테두리 두께 `2px`
+
+아이콘 크기를 12/14/16px로 줄인 뒤(`fa146b2`) 상대적으로 두꺼워 보일 수 있어
+1.5px 후보를 열어뒀지만, 실물 확인 후 **2px 유지로 확정**했다(2026-08-07). 다시
+꺼내지 않는다.
+
+값은 그대로지만 **어디서 오는지는 2026-08-08 최종 리뷰에서 바뀌었다** — 아래
+"스피너 테두리는 토큰에서 온다" 항목 참고. 이 항목이 예전에 "토큰화도 하지 않는다"고
+적어둔 문장은 삭제했다.
+
+---
+
+# 최종 리뷰(2026-08-08)에서 결정한 것
+
+npm 공개 배포 직전 전체 브랜치 리뷰. 위에서 열려 있던 결정을 여기서 닫는다.
+
+## 스피너 테두리는 토큰에서 온다
+
+저장소 안에 서로 모순되는 답이 둘 있었다 — `tokens.css`와 스펙 §4-4는 "Button 내부
+스피너와 토큰을 공유한다"고 하고, `IconButton.module.css`의 주석과 이 문서는 "토큰은
+공개 Spinner 전용이고 사설 스피너는 2px 하드코딩"이라고 했다.
+
+**토큰 공유 쪽을 채택한다.** 근거는 토큰의 존재 이유 자체다. 세 스피너(공개 Spinner,
+Button, IconButton)는 "컴포넌트끼리 import하지 않는다"는 규약 때문에 코드를 공유할 수
+없고, 그래서 시각적 일치를 토큰 하나에 맡기기로 한 것이다. 사설 쪽이 2px을 박아두면
+소비자가 `--uikit-spinner-border: 3px`으로 덮었을 때 `<Spinner />`만 두꺼워지고 로딩
+중인 `<Button />`은 그대로라, 토큰이 막으려던 바로 그 갈라짐이 그대로 발생한다.
+"1~2px 장식 상수는 토큰으로 만들지 않는다"는 예외는 *토큰을 새로 만들지 말라*는
+뜻이지 *이미 있는 토큰을 무시하라*는 뜻이 아니다. Task 5 리뷰도 같은 결론을 내고
+"Button은 이 diff 밖이라 Task 7에서 처리"로 미뤄뒀었다(progress.md).
+
+`Button.module.css`와 `IconButton.module.css`가 이제 `--uikit-spinner-border`를 읽고,
+양쪽에 회귀 테스트가 붙었다. 반대 주장을 담고 있던 IconButton 주석은 삭제했다.
+
+## `font-family` 반복은 그대로 둔다 (명시적 보류)
+
+"컴포넌트가 스무 개로 늘기 전에 공유 partial이나 린트 규칙"이라고 적어뒀던 항목.
+26개가 됐고 임계치는 이미 지났으므로, 기록 없이 더 미루지 않고 여기서 판단한다.
+
+**보류한다.** 지금 실제로 발생한 비용이 0이다 — 26개 스타일시트 전부에 선언이 들어
+있고(최종 리뷰에서 확인), 빠뜨린 파일은 없다. 반면 해법 쪽 비용은 작지 않다:
+CSS Modules에서 `@import`한 partial은 각 모듈에 내용이 복제되거나 클래스 이름 해싱과
+얽히고, 린트 규칙은 stylelint를 새 devDependency로 들이는 일이다. 실제 회귀가 한 번
+나면(선언을 빠뜨린 컴포넌트가 리뷰를 통과하면) 그때 stylelint 규칙 하나를 추가한다 —
+그 회귀는 테스트로도 잡히므로 조기 도입할 유인이 약하다. 임계치를 "개수"에서
+"실제 누락 1회"로 바꾼 것이 이 결정의 내용이다.
+
+## `Slot`과 `cx`는 공개하지 않는다
+
+`dist/utils/Slot.js`와 `dist/utils/cx.js`는 빌드되지만 `exports` 맵으로 도달할 수 없다.
+최종 게이트이므로 열어둔 채 배포하지 않고 닫는다.
+
+**공개하지 않는다(현행 유지).** npm 공개 배포라 한번 내보낸 API는 영원히 지원해야
+하고, 빼는 것은 파괴적 변경이지만 나중에 더하는 것은 비파괴적이다 — 스펙 §4-2가
+`asChild` 범위를 정할 때 쓴 것과 같은 논리다. `Slot`은 아직 자체 ref 합성·React 19
+cleanup 규약이 내부 사정에 묶여 있어(Task 0에서 구조를 한 번 바꿨다) 공개 계약으로
+얼리기에 이르다. `cx`는 clsx 3줄짜리 재구현이라 소비자가 아쉬우면 clsx를 쓰면 된다.
+실제 요청이 오면 그때 `exports` 맵에 서브패스를 연다.
+
+## VisuallyHidden 클립 블록의 세 번째 복제가 나오면 뽑는다
+
+같은 8줄(`position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden;
+clip: rect(0 0 0 0); white-space: nowrap; border: 0`)이 지금 **두 곳**에 있다 —
+`VisuallyHidden.module.css`와 `FormField.module.css`의 `.hiddenLabel`(그리고
+Checkbox/Radio/Switch의 네이티브 input 클립은 같은 기법이지만 목적이 달라 별도로 센다).
+
+지금은 뽑지 않는다. 두 번째 복제는 "복제가 문제인지" 아직 모르는 상태이고,
+CSS Modules에서 공유 블록을 만드는 방법이 전부 비용이 있다 — `@import`한 partial은
+각 모듈에 내용이 복제되거나 클래스 이름 해싱과 얽히고, `composes:`는 CSS Modules
+전용 문법이라 소비자가 이 CSS를 다른 도구로 다시 처리할 때 깨진다. **세 번째 복제가
+생기는 순간** 그때 뽑는다(그때는 "우연히 같은 CSS"가 아니라 "공유해야 하는 규칙"이
+확정된 것이다). `font-family` 반복에 대해 내린 판단과 같은 형태의 임계치다.
+
+## 스타일시트 안의 소스 순서 규약: size → variant → state → disabled → 예외
+
+이 사이클에서 실제 회귀를 낳은 규약이라 계획서(사이클과 함께 사라진다)가 아니라
+여기에 적어 남긴다. 이 저장소의 조건부 규칙은 `.x` 뒤 조건을 전부 `:where()`로
+감싸 specificity를 (0,1,0)에 고정하므로 **경쟁하는 규칙들이 항상 동률**이고, 승패는
+소스 순서 하나로 갈린다.
+
+`aa706d9`에서 Input/Textarea의 포커스 규칙이 variant 규칙보다 위에 있어 `border-color`가
+항상 졌다 — 포커스가 걸려도 테두리 색이 절대 바뀌지 않는, 죽은 규칙이 배포 직전까지
+살아 있었다. 규칙이 무엇을 선언하는지만 확인하는 테스트는 이것을 잡지 못한다(그
+테스트들은 초록불이었다). 새 규칙을 추가할 때는 (1) 위 순서 안의 제자리에 넣고,
+(2) 같은 속성을 선언하는 다른 규칙이 있으면 실제 엘리먼트에서 `getComputedStyle`로
+"이겼는지"까지 확인한다.
+
+## outline-offset 2px은 토큰화하지 않았다
+
+`--uikit-focus-ring-width`를 도입하면서(최종 리뷰 I1) 일곱 컴포넌트의 `outline: 2px`은
+토큰이 됐지만 `outline-offset: 2px`은 리터럴로 남겼다 — 위 `text-decoration-thickness: 2px`
+항목과 같은 범주의 1~2px 장식 상수로 본다. 포커스 표시 전체를 키우려는 소비자가
+오프셋만 못 바꿔 아쉬워하는 사례가 나오면 그때 `--uikit-focus-ring-offset`을 연다.
+
+## Checkbox/Radio도 24px 타겟 바닥 아래다
+
+Switch는 최종 리뷰 I5에서 처음 `--uikit-switch-hit-pad`(균일 padding)로 올렸지만, 같은
+검토를 Checkbox(14/16/16px)와 Radio(14/16/16px)에도 해야 한다. 둘 다 라벨(children)이
+클릭 영역의 일부라 라벨이 있으면 타겟이 충분히 커지는 경우가 많지만,
+`<Checkbox aria-label="동의" />`처럼 라벨 없이 쓰면 Switch와 똑같이 WCAG
+2.5.8(Target Size, Minimum)의 24×24 바닥 아래다.
+
+**갱신(2026-08-10 잔여 수정 사이클):** Switch 쪽의 방식이 바뀌었다 — 균일 padding은
+트랙마다 높이가 달라 sm만 정확히 24px이고 md/lg는 26px/28px로 초과했던 것을,
+`min-block-size`/`min-inline-size`로 바꿔 세 크기 모두 정확히 24px로 고쳤다(follow-ups.md
+가 아니라 `src/styles/tokens.css`의 `--uikit-target-size-min`이 새 진실의 소재다).
+이 토큰은 Switch 전용이 아니라 **공유** 토큰으로 이름 붙였으므로, 다음에 Checkbox/Radio를
+손볼 때는 새로 만들지 말고 이 토큰을 그대로 물려받는다. 같은 부작용(발자국이 커짐,
+Switch 항목의 근거 참고)이 있어 한 번 더 실물로 보고 정하는 편이 낫다고 판단해 미뤘다.
+**다음 사이클에서 닫는다.**
+
+# 알려진 한계
+
+고칠 대상이 아니라, 이 설계를 쓰는 사람이 알고 있어야 하는 성질.
+
+## `useFieldWiring`의 한 틱 지연이 새로 만든 오탐 (N2, 2026-08-10)
+
+F2에서 마운트 후 id 검사를 `setTimeout(…, 0)`으로 미뤄 "자식이 자기 effect에서야
+렌더하는" 지연 마운트의 오탐을 없앴는데, 그 지연 자체가 다른 오탐 하나를 새로
+만든다: 자기 mount effect에서 **스스로 마운트하고 스스로 언마운트**하는 컨트롤
+(`FormField`는 계속 마운트된 채로 남아 있는데, 그 자식만 한 틱 사이에 나타났다
+사라지는 경우) — 타이머가 도는 시점엔 이미 그 자식이 사라져 있어 여전히
+오탐한다. 수정 전(동기) 버전에는 없던 케이스다.
+
+개발 모드에만 걸리고(`isDevMode()` 게이트) 프로덕션 빌드에는 이 코드 자체가
+없으며, 실제로 컨트롤이 마운트 직후 스스로 사라지는 패턴은 드물다고 보고
+다루지 않는다 — 코드 주석(`useFieldWiring.ts`)에도 같은 내용을 남겼다.
+
+## Switch는 차지하는 자리가 트랙보다 크다
+
+`min-block-size`/`min-inline-size`로 `--uikit-target-size-min`(24px)을 걸어 두어, 세로
+발자국이 트랙 높이가 아니라 세 크기 모두 정확히 24px이다(최종 리뷰 I5, 2026-08-10
+잔여 수정 사이클에서 균일 padding 방식을 이 방식으로 바꿔 md/lg의 26px/28px 초과를
+없앴다). 음수 margin으로 상쇄하지 않은 것은 의도다 — 상쇄하면 세로로 쌓인 스위치들의
+타겟이 서로 겹쳐 WCAG 2.5.8을 다시 깨고, 소비자가 `style`에 margin 한 줄만 넣어도
+상쇄가 통째로 날아간다. "차지하는 자리 = 누를 수 있는 자리"를 택한 결과이고, 텍스트
+사이에 인라인으로 놓으면 그 줄의 높이가 24px로 오른다(라벨 폰트가 그보다 크면 라벨
+쪽이 이긴다 — min이라 바닥일 뿐 상한이 아니다).
+
+## `children`이 컨트롤인지는 타입으로 막을 수 없다
+
+`FormFieldProps.children`은 `ReactElement<FieldControlProps>`지만 이것이 자식을
+걸러주지는 않는다 — JSX 표현식의 타입은 React 타입 정의상 `ReactElement<any, any>`라
+`<FormField><Divider /></FormField>`도 그대로 컴파일된다. 타입이 실제로 지켜주는 것은
+**주입하는 객체 쪽**(키 오타, 값 타입)이고, 계약 위반은 `useFieldWiring`의 개발 모드
+검사가 런타임에 잡는다(마운트 후 주입한 id가 문서에 있는지 확인). 이 한계는 React의
+JSX 타이핑에서 오는 것이라 이 저장소에서 닫을 수 없다.
+
+## 비어 있는 `role="status"`는 마운트 시 읽히지 않을 수 있다
+
+`src/components/Spinner/Spinner.tsx`. 자손 콘텐츠가 없는 `role="status"`가 이미 busy인
+상태로 DOM에 추가되면, 대부분의 라이브 리전 구현이 그 순간을 *변화*로 보지 않아 읽어주지
+않는다. 접근 가능한 *이름* 계산은 정확하다(`getByRole('status', { name: 'Loading' })`이
+해석된다) — 그것과 "스피너가 나타나는 순간 스크린리더가 읽어준다"는 서로 다른 보장이다.
+
+이월 항목이 아니라 한계로 분류한다. `role="status"` 패턴 자체의 구조적 성질이고,
+제대로 고치려면 **이미 마운트된 빈 라이브 리전을 나중 렌더가 채우는** 형태여야 하는데
+그건 조합 시점의 관심사라 자기 완결적인 Spinner 하나가 스스로 마련해줄 수 없다.
+Tier 3에서 이 패턴을 제공하는 컴포넌트(예: `LiveRegion`)를 만든다면 그때 다시 본다.
+진단과 근거는 `Spinner.tsx`의 주석에 그대로 남아 있다.
+
+## 토큰 스타일시트의 로드 순서는 관례로만 보장된다
+
+26개 컴포넌트 소스가 전부 `import '../../styles/tokens.css'`를 자기 CSS Modules import
+**위에** 두고 있고, 이 순서를 강제하는 장치는 없다. 순서가 뒤집혀도 지금은 무해하다 —
+`tokens.css`가 담고 있는 것은 특이도 0인 커스텀 프로퍼티 선언과 `color-scheme`뿐이라
+컴포넌트 규칙과 겹칠 지점이 없고, 커스텀 프로퍼티는 선언 위치가 아니라 참조 시점에
+해석되기 때문이다.
+
+(이것은 파일 *사이의* 로드 순서 이야기다. 한 스타일시트 *안의* 규칙 순서는 규약이
+아니라 정합성 요건이고, 위 "스타일시트 안의 소스 순서 규약" 항목에 따로 적었다.)
+
+기록해두는 이유는 이게 **앞으로의 편집을 제약하기 때문**이다. `tokens.css`에 특이도가
+0이 아닌 실제 스타일 규칙(예: `.something { ... }`이나 리셋 성격의 선언)을 넣는 순간
+이 관례가 정합성 요건으로 승격되고, 그때는 순서를 강제할 장치가 필요해진다. 그러지
+않으려면 `tokens.css`는 계속 "선언만 있는 파일"로 유지한다.

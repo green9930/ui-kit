@@ -45,9 +45,16 @@
   --uikit-space-12: 3rem;
   --uikit-space-16: 4rem;
 
-  --uikit-control-height-sm: 2rem;
-  --uikit-control-height-md: 2.5rem;
-  --uikit-control-height-lg: 3rem;
+  /*
+   * Tier 1 전체를 실물로 본 뒤 30/36/42px로 낮췄다(2026-08-08 스펙 §1-1). Button,
+   * IconButton, Input, Textarea가 이 사다리를 공유한다 — Foundation 스펙이 "3가지
+   * 크기를 height로 구분한다"를 컨트롤 전체 규칙으로 정했기 때문에, 하나만 바꾸면
+   * 나란히 놓았을 때 줄이 어긋난다. rem을 유지하는 이유: 소비자가 루트 폰트 크기를
+   * 키우면 컨트롤도 같이 커져야 하는데, px로 박으면 그 성질이 사라진다.
+   */
+  --uikit-control-height-sm: 1.875rem;
+  --uikit-control-height-md: 2.25rem;
+  --uikit-control-height-lg: 2.625rem;
 
   --uikit-radius-none: 0;
   --uikit-radius-sm: 4px;
@@ -63,6 +70,38 @@
    */
   --uikit-solid-ring-mix: 22%;
   --uikit-border-width-thick: 2px;
+
+  /*
+   * 포커스 표시는 이 저장소에 두 종류가 있고, 토큰도 그래서 두 개다(최종 리뷰 I1).
+   *
+   * - `--uikit-focus-ring-width`: 불투명한 선의 두께. Button/IconButton/Link/
+   *   Checkbox/Radio/Switch/Tag 일곱 개가 `outline-width`로 읽는다. 예전에는 각
+   *   파일이 2px을 박아둬서, 소비자가 이 토큰을 3px로 바꾸면 Input/Textarea만
+   *   두꺼워지고 나머지 일곱은 그대로였다.
+   * - `--uikit-focus-ring-spread`: Input/Textarea 링(box-shadow)의 확산 거리.
+   *
+   * 하나로 합치지 않은 이유: 두 표시는 같은 수치를 공유해야 할 만큼 같은 물건이
+   * 아니다. 한쪽은 박스에서 2px 떨어져 그려지는 불투명한 선이고, 다른 쪽은 테두리에
+   * 딱 붙는 25% 투명 헤일로다 — 반투명한 쪽은 같은 무게로 읽히려면 더 넓게 퍼져야
+   * 한다. 억지로 한 값에 묶으면 링을 2px로 얇게 만들어(스펙 §2가 WCAG 2.4.11의
+   * 최소 영역 요건을 들어 고른 3px을 깎거나) 일곱 컴포넌트의 아웃라인을 3px로
+   * 두껍게 만드는 것 중 하나를 골라야 한다. 대신 이름을 나란히 둬서 "포커스 표시를
+   * 통째로 두껍게" 하려는 소비자가 두 토큰을 함께 찾도록 했다.
+   *
+   * 아웃라인의 `outline-offset: 2px`은 토큰화하지 않는다 — follow-ups.md가
+   * `text-decoration-thickness: 2px`을 두고 정한 것과 같은 범주의 1~2px 장식
+   * 상수다.
+   */
+  --uikit-focus-ring-width: 2px;
+  --uikit-focus-ring-spread: 3px;
+  /*
+   * 링 색을 만들 때 color-mix에 넘기는 비율. 이름이 `-alpha`였다가 바뀌었다(최종
+   * 리뷰 I1) — alpha는 관례적으로 0~1을 뜻해서, 소비자가 `0.25`를 넣으면
+   * `color-mix(in srgb, <color> 0.25, transparent)`가 계산값 시점에 무효가 되고
+   * box-shadow 선언 전체가 조용히 버려져 링이 사라진다. 바로 위 `--uikit-solid-ring-mix`가
+   * 같은 역할(퍼센트를 color-mix에 넘김)에 이미 `-mix`를 쓰고 있어 이름도 그쪽에 맞췄다.
+   */
+  --uikit-focus-ring-mix: 25%;
 
   --uikit-z-base: 0;
   --uikit-z-dropdown: 1000;
@@ -85,6 +124,28 @@
   --uikit-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
   /*
+   * 공유 아이콘 스케일. Button은 여기 흡수되지 않는다(§6-1 결정) — 값이 겹쳐도
+   * "Button 아이콘"과 "일반 아이콘"은 의미가 다른 축이라, 이 스케일을 조정해도
+   * --uikit-button-icon-size-*는 그대로 남아야 한다.
+   */
+  --uikit-icon-size-xs: 12px;
+  --uikit-icon-size-sm: 14px;
+  --uikit-icon-size-md: 16px;
+  --uikit-icon-size-lg: 20px;
+  /* Badge/Tag/Kbd처럼 텍스트가 아니라 컴포넌트 자체가 높이를 잡는 경우의 줄 높이 */
+  --uikit-line-height-none: 1;
+
+  /*
+   * WCAG 2.5.8(Target Size, Minimum)의 24×24 CSS px 바닥. 트랙/글리프 자체는
+   * 이 밑이어도 되지만(sm 트랙은 14px) 포인터가 실제로 누르는 영역은 이 밑으로
+   * 내려가면 안 된다. 컴포넌트마다 다시 24px을 박아 넣지 않고 여기 하나로 묶어야
+   * 같은 기준을 쓰는 다음 컴포넌트(Checkbox/Radio, follow-ups.md 이월 항목)가
+   * 이 토큰을 그대로 물려받는다 — Switch가 첫 소비자다(min-block-size/
+   * min-inline-size로 쓴다, Switch.module.css 참고).
+   */
+  --uikit-target-size-min: 24px;
+
+  /*
    * 컴포넌트 토큰 — 특정 컴포넌트에만 쓰이는 고유 치수.
    * 컴포넌트 CSS 안에 리터럴로 두면 소비자가 덮어쓸 수 없으므로 루트에 올린다.
    */
@@ -94,6 +155,71 @@
   --uikit-button-icon-size-sm: 12px;
   --uikit-button-icon-size-md: 14px;
   --uikit-button-icon-size-lg: 16px;
+
+  /* md와 lg가 16px로 같아진다(2026-08-08 스펙 §1-3) — 의도적이다. 체크 글리프는
+     커져도 읽기 쉬워지지 않으므로, 이 축은 md~lg 사이에서 더 할 일이 없다. */
+  --uikit-checkbox-size-sm: 14px;
+  --uikit-checkbox-size-md: 16px;
+  --uikit-checkbox-size-lg: 16px;
+
+  --uikit-radio-size-sm: 14px;
+  --uikit-radio-size-md: 16px;
+  --uikit-radio-size-lg: 16px;
+
+  /*
+   * lg만 낮추면 md(20px)보다 작아져 크기 순서가 뒤집힌다. 그래서 lg를 18px로 낮춘
+   * 뒤 그 기준으로 사다리 전체를 다시 잡았다. 폭도 같이 줄여 가로세로 비율
+   * (1.86 / 1.88 / 1.89)을 유지한다. thumb-inset은 그대로 2px이므로 thumb은
+   * 10/12/14px, 이동 거리(width - height)는 12/14/16px가 된다 — 계산으로 나오는
+   * 값이라 여기 별도 토큰을 두지 않는다.
+   */
+  --uikit-switch-width-sm: 26px;
+  --uikit-switch-width-md: 30px;
+  --uikit-switch-width-lg: 34px;
+  --uikit-switch-height-sm: 14px;
+  --uikit-switch-height-md: 16px;
+  --uikit-switch-height-lg: 18px;
+  /* thumb과 트랙 안쪽 사이 여백 — 트랙 높이에서 이만큼씩 양쪽으로 뺀 게 thumb 크기다 */
+  --uikit-switch-thumb-inset: 2px;
+
+  /* Badge와 Tag가 같은 사다리를 공유한다 — 같은 축(읽기전용 표식 vs 제거가능 표식)이라
+     크기가 갈리면 나란히 놓았을 때 어긋난다 */
+  --uikit-badge-height-sm: 18px;
+  --uikit-badge-height-md: 22px;
+  --uikit-badge-height-lg: 26px;
+
+  --uikit-avatar-size-xs: 24px;
+  --uikit-avatar-size-sm: 32px;
+  --uikit-avatar-size-md: 40px;
+  --uikit-avatar-size-lg: 48px;
+  --uikit-avatar-size-xl: 64px;
+
+  --uikit-spinner-size-sm: 14px;
+  --uikit-spinner-size-md: 16px;
+  --uikit-spinner-size-lg: 18px;
+  /* 공개 Spinner와 Button/IconButton의 사설 스피너가 **모두** 읽는다 — 셋은 코드를
+     섞지 않으므로(컴포넌트끼리 import 금지) 두께를 이 토큰 하나로만 맞춘다. 값을
+     3px로 덮으면 세 스피너가 함께 두꺼워진다. */
+  --uikit-spinner-border: 2px;
+
+  --uikit-progress-height-sm: 4px;
+  --uikit-progress-height-md: 6px;
+  --uikit-progress-height-lg: 8px;
+
+  /* 시머가 한 사이클 도는 시간. reduced-motion에서는 Skeleton이 애니메이션 자체를
+     끄므로(정지한 단색 면) 이 토큰은 별도 media query 예외가 필요 없다 */
+  --uikit-skeleton-duration: 1200ms;
+  /*
+   * circle/rect 기본 치수와 text 한 줄의 높이(리뷰 라운드 1 M5). Skeleton.module.css가
+   * 처음에는 --uikit-avatar-size-md를 그대로 빌려 썼는데, 그러면 나중에 Avatar 크기
+   * 사다리를 재조정할 때 Skeleton까지 조용히 같이 움직인다 — 두 컴포넌트는 우연히
+   * 값이 같을 뿐 의미가 다른 축이라(§6-1의 아이콘 스케일과 같은 논리) 독립된 토큰을
+   * 둔다. text 줄 높이는 1em(글꼴 크기에 상대적)이라 px/rem 토큰과 다른 성격이지만,
+   * 소비자가 오버라이드할 수 있어야 한다는 점은 같아 이름 있는 토큰으로 올린다.
+   */
+  --uikit-skeleton-size-circle: 40px;
+  --uikit-skeleton-size-rect: 40px;
+  --uikit-skeleton-size-text: 1em;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -35,7 +35,7 @@
  */
 
 .button:where(:focus-visible) {
-  outline: 2px solid var(--uikit-scheme-focus-ring);
+  outline: var(--uikit-focus-ring-width) solid var(--uikit-scheme-focus-ring);
   outline-offset: 2px;
 }
 
@@ -51,7 +51,7 @@
   --uikit-button-icon-size: var(--uikit-button-icon-size-sm);
   height: var(--uikit-control-height-sm);
   min-width: var(--uikit-button-min-width-sm);
-  padding-inline: var(--uikit-space-3);
+  padding-inline: var(--uikit-space-2);
   gap: var(--uikit-space-1);
   font-size: var(--uikit-font-size-sm);
   --uikit-button-radius: var(--uikit-radius-sm);
@@ -62,7 +62,7 @@
   --uikit-button-icon-size: var(--uikit-button-icon-size-md);
   height: var(--uikit-control-height-md);
   min-width: var(--uikit-button-min-width-md);
-  padding-inline: var(--uikit-space-4);
+  padding-inline: var(--uikit-space-3);
   gap: var(--uikit-space-1-5);
   font-size: var(--uikit-font-size-sm);
   --uikit-button-radius: var(--uikit-radius-md);
@@ -73,7 +73,7 @@
   --uikit-button-icon-size: var(--uikit-button-icon-size-lg);
   height: var(--uikit-control-height-lg);
   min-width: var(--uikit-button-min-width-lg);
-  padding-inline: var(--uikit-space-5);
+  padding-inline: var(--uikit-space-3);
   gap: var(--uikit-space-2);
   font-size: var(--uikit-font-size-md);
   --uikit-button-radius: var(--uikit-radius-lg);
@@ -202,7 +202,22 @@
 .spinner {
   width: var(--uikit-button-icon-size);
   height: var(--uikit-button-icon-size);
-  border: 2px solid currentColor;
+  /*
+   * 공개 Spinner 컴포넌트와 --uikit-spinner-border를 공유한다(스펙 §4-4). 코드는
+   * 섞지 않지만 두께만은 한 곳에서 나와야, 소비자가 이 토큰을 3px로 덮었을 때
+   * <Spinner />와 로딩 중인 <Button />이 갈라지지 않는다 — 토큰을 만든 이유가
+   * 정확히 그것이다.
+   *
+   * shorthand(`border`)로 쓰면 jsdom이 var()가 낀 shorthand를 개별 속성으로 펼치지
+   * 못해 테스트에서 값을 읽을 수 없다. Spinner.module.css와 같은 이유로 네 변을
+   * longhand로 쓴다.
+   */
+  border-style: solid;
+  border-top-width: var(--uikit-spinner-border);
+  border-right-width: var(--uikit-spinner-border);
+  border-bottom-width: var(--uikit-spinner-border);
+  border-left-width: var(--uikit-spinner-border);
+  border-color: currentColor;
   border-top-color: transparent;
   border-radius: var(--uikit-radius-full);
   flex-shrink: 0;

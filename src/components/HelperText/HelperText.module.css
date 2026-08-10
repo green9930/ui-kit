@@ -1,0 +1,16 @@
+/* font-family만 specificity 0으로 낮춰 소비자의 `p { font-family: ... }`에 양보한다 */
+:where(.helperText) {
+  font-family: var(--uikit-font-family, inherit);
+}
+
+/*
+ * variant/size/상태 축이 없어 `:where()`로 감쌀 조건부 규칙 자체가 없다 — 이 파일에서
+ * 유일하게 소비자와 겹칠 수 있는 선택자는 `.helperText` 자신이고, 그 specificity는
+ * 이미 (0,1,0)이라 className 오버라이드 규약을 위반하지 않는다.
+ */
+.helperText {
+  margin: 0;
+  color: var(--uikit-color-fg-muted);
+  font-size: var(--uikit-font-size-xs);
+  line-height: var(--uikit-line-height-normal);
+}

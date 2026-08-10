@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Button } from './Button'
+import { findCssRule } from '../../../test-utils/findCssRule'
 // 토큰/스킴 CSS를 로드해 solid variant의 background-color가 실제 색상값으로 계산되게 한다.
 // 없어도 specificity 검증 자체는 성립하지만(미해석 var()는 그냥 다른 값으로 떨어질 뿐),
 // 있으면 "내부 규칙이 이겼다면 어떤 값이 나왔을지"가 실제 파란색이 되어 실패 시 더 읽기 쉽다.
@@ -223,5 +224,46 @@ describe('Button', () => {
       </Button>,
     )
     expect(screen.getByRole('link')).toHaveAttribute('tabindex', '-1')
+  })
+
+  // 스펙 §4-4는 Button의 사설 스피너와 공개 Spinner가 "테두리 2px을 공유"한다고
+  // 못박는데, 그 공유는 --uikit-spinner-border를 양쪽이 다 읽을 때에만 성립한다.
+  // 2px을 하드코딩해두면 소비자가 토큰을 3px로 덮었을 때 <Spinner />만 두꺼워지고
+  // 로딩 중인 <Button />은 그대로라 둘이 갈라진다. shorthand가 아닌 longhand로 읽는
+  // 이유는 Spinner.module.css 주석 참고(jsdom은 var()가 낀 shorthand를 못 펼친다).
+  it('draws its private spinner from the shared --uikit-spinner-border token', () => {
+    render(<Button isLoading>저장</Button>)
+    const spinner = screen.getByRole('button').querySelector('[aria-hidden="true"]') as HTMLElement
+    const computed = getComputedStyle(spinner)
+    expect(computed.borderTopWidth).toBe('var(--uikit-spinner-border)')
+    expect(computed.borderRightWidth).toBe('var(--uikit-spinner-border)')
+    expect(computed.borderBottomWidth).toBe('var(--uikit-spinner-border)')
+    expect(computed.borderLeftWidth).toBe('var(--uikit-spinner-border)')
+  })
+
+  // 스펙 §1-2 회귀 테스트. md/lg가 같은 여백(--uikit-space-3)을 갖는 것은 의도다 —
+  // 크기 구분은 height가 맡는다. link variant의 --uikit-space-1은 이 사다리의
+  // 예외라 여기서 다루지 않는다.
+  it.each([
+    ['sm', 'var(--uikit-space-2)'],
+    ['md', 'var(--uikit-space-3)'],
+    ['lg', 'var(--uikit-space-3)'],
+  ] as const)('uses %s inline padding from the shared ladder', (size, expected) => {
+    render(<Button size={size}>저장</Button>)
+    expect(getComputedStyle(screen.getByRole('button')).paddingInline).toBe(expected)
+  })
+
+  /*
+   * 최종 리뷰 I1 회귀 테스트. --uikit-focus-ring-width는 원래 Input/Textarea의 링만
+   * 읽고 나머지 일곱 컴포넌트는 2px을 각자 박아뒀다 — 소비자가 토큰을 4px로 덮으면
+   * 두 컴포넌트만 두꺼워지고 일곱은 그대로라, 한 화면 안에서 포커스 표시가 갈렸다.
+   * jsdom에는 :focus-visible 히스토리가 없어 getComputedStyle로 읽을 수 없으므로
+   * 주입된 CSSOM 규칙에서 선언을 직접 확인한다(findCssRule의 근거). 이 규칙과
+   * 경합하는 다른 outline 선언이 없어 "선언 = 결과"다.
+   */
+  it('draws its focus outline from the shared --uikit-focus-ring-width token', () => {
+    render(<Button>저장</Button>)
+    const rule = findCssRule(screen.getByRole('button').className, ':focus-visible')
+    expect(rule?.style.outline).toContain('var(--uikit-focus-ring-width)')
   })
 })

@@ -1,0 +1,27 @@
+/* font-family만 specificity 0으로 낮춰 소비자의 `span { font-family: ... }`에 양보한다 */
+:where(.visuallyHidden) {
+  font-family: var(--uikit-font-family, inherit);
+}
+
+/*
+ * variant/size/상태 축이 없어 감쌀 조건부 규칙 자체가 없다 — 이 파일에서 소비자와
+ * 겹칠 수 있는 선택자는 `.visuallyHidden` 자신뿐이고, specificity는 이미 (0,1,0)이라
+ * className 오버라이드 규약을 위반하지 않는다.
+ *
+ * display:none/visibility:hidden을 쓰지 않는다 — 둘 다 접근성 트리에서 완전히
+ * 제거하거나 무의미하게 만든다. 대신 1×1px로 줄이고 clip으로 잘라 "화면에는
+ * 없지만 접근성 트리에는 있고, 포커서블한 내용이면 포커스도 받는" 상태를 만든다
+ * (Switch/Checkbox의 네이티브 input 클립과 동일한 기법). 1px/-1px는 치수가 아니라
+ * "시각적으로 존재하지 않는다"를 표현하는 장식적 상수라 토큰화 예외에 해당한다.
+ */
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

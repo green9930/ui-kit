@@ -1,0 +1,189 @@
+/* font-family만 specificity 0으로 낮춰 소비자의 `button { font-family: ... }`에 양보한다 */
+:where(.iconButton) {
+  font-family: var(--uikit-font-family, inherit);
+}
+
+/*
+ * Button.module.css를 import하지 않는다(Global Constraints) — 같은 스킴 슬롯
+ * (--uikit-scheme-*)과 --uikit-control-height-*를 각자 읽어 같은 모양을 낼 뿐,
+ * 코드는 완전히 별개다. 아래부터 `.iconButton` 뒤에 오는 조건은 Button과 동일한
+ * 규약으로 전부 `:where()`에 감싸 specificity를 (0,1,0)에 고정한다.
+ */
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  border: var(--uikit-border-width-thin) solid transparent;
+  cursor: pointer;
+  /* 텍스트 버튼과 달리 아이콘 하나만 담으므로 인라인 여백이 필요 없다 —
+     정사각형은 width/height로만 잡는다. */
+  padding-inline: 0;
+  transition:
+    background-color var(--uikit-duration-fast) var(--uikit-ease-out),
+    border-color var(--uikit-duration-fast) var(--uikit-ease-out),
+    color var(--uikit-duration-fast) var(--uikit-ease-out);
+}
+
+.iconButton:where(:focus-visible) {
+  outline: var(--uikit-focus-ring-width) solid var(--uikit-scheme-focus-ring);
+  outline-offset: 2px;
+}
+
+:where(.iconButton) > svg {
+  width: var(--uikit-icon-button-icon-size);
+  height: var(--uikit-icon-button-icon-size);
+  flex-shrink: 0;
+}
+
+/* ---- size ----
+ * width = height = control-height. min-width도 같은 값으로 명시해야 한다 —
+ * 부모가 flex 컨테이너면 flex item의 기본 min-width는 auto(콘텐츠 크기)라,
+ * 좁은 공간에서 줄어들 때 아이콘의 intrinsic 크기 쪽으로 다시 벌어지며 정사각이
+ * 깨질 수 있다. width와 같은 값으로 못박아 그 여지를 없앤다. Button과 달리 여기
+ * min-width는 "최소 너비 보장"이 아니라 "정사각 고정"이 목적이라 의미가 다르다.
+ */
+
+.iconButton:where([data-size='sm']) {
+  --uikit-icon-button-icon-size: var(--uikit-icon-size-sm);
+  width: var(--uikit-control-height-sm);
+  height: var(--uikit-control-height-sm);
+  min-width: var(--uikit-control-height-sm);
+  --uikit-icon-button-radius: var(--uikit-radius-sm);
+  border-radius: var(--uikit-icon-button-radius);
+}
+
+.iconButton:where([data-size='md']) {
+  --uikit-icon-button-icon-size: var(--uikit-icon-size-md);
+  width: var(--uikit-control-height-md);
+  height: var(--uikit-control-height-md);
+  min-width: var(--uikit-control-height-md);
+  --uikit-icon-button-radius: var(--uikit-radius-md);
+  border-radius: var(--uikit-icon-button-radius);
+}
+
+.iconButton:where([data-size='lg']) {
+  --uikit-icon-button-icon-size: var(--uikit-icon-size-lg);
+  width: var(--uikit-control-height-lg);
+  height: var(--uikit-control-height-lg);
+  min-width: var(--uikit-control-height-lg);
+  --uikit-icon-button-radius: var(--uikit-radius-lg);
+  border-radius: var(--uikit-icon-button-radius);
+}
+
+/* ---- variant ---- */
+
+.iconButton:where([data-variant='solid']) {
+  position: relative;
+  background-color: var(--uikit-scheme-solid-bg);
+  color: var(--uikit-scheme-solid-fg);
+  /* --uikit-scheme-glow는 다크 스킴 블록에만 정의된다. 라이트는 폴백(0 0 #0000)으로
+     떨어져 그림자가 자동으로 꺼지므로 테마 분기가 필요 없다 — Button과 동일. */
+  box-shadow: var(--uikit-scheme-glow, 0 0 #0000);
+}
+
+/* Button의 안쪽 링과 동일한 목적·수식. 계산 근거는 Button.module.css 주석 참고. */
+.iconButton:where([data-variant='solid'])::before {
+  content: '';
+  position: absolute;
+  inset: calc(2px - var(--uikit-border-width-thin));
+  border: var(--uikit-border-width-thin) solid
+    color-mix(in srgb, var(--uikit-scheme-solid-fg) var(--uikit-solid-ring-mix), var(--uikit-scheme-solid-bg));
+  border-radius: calc(var(--uikit-icon-button-radius) - 2px);
+  pointer-events: none;
+}
+
+.iconButton:where([data-variant='solid']:hover:not([data-disabled])) {
+  background-color: var(--uikit-scheme-solid-bg-hover);
+}
+
+.iconButton:where([data-variant='solid']:active:not([data-disabled])) {
+  background-color: var(--uikit-scheme-solid-bg-active);
+}
+
+.iconButton:where([data-variant='outline']) {
+  background-color: transparent;
+  color: var(--uikit-scheme-outline-fg);
+  border-color: var(--uikit-scheme-outline-border);
+}
+
+.iconButton:where([data-variant='outline']:hover:not([data-disabled])) {
+  background-color: var(--uikit-scheme-outline-bg-hover);
+}
+
+.iconButton:where([data-variant='ghost']) {
+  background-color: transparent;
+  color: var(--uikit-scheme-ghost-fg);
+}
+
+.iconButton:where([data-variant='ghost']:hover:not([data-disabled])) {
+  background-color: var(--uikit-scheme-ghost-bg-hover);
+}
+
+/* ---- state ---- */
+
+.iconButton:where([data-disabled]) {
+  cursor: not-allowed;
+  color: var(--uikit-color-disabled-fg);
+}
+
+.iconButton:where([data-variant='solid'][data-disabled]) {
+  background-color: var(--uikit-color-disabled-bg);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.iconButton:where([data-variant='solid'][data-disabled])::before {
+  border-color: transparent;
+}
+
+.iconButton:where([data-variant='outline'][data-disabled]) {
+  background-color: transparent;
+  border-color: var(--uikit-color-disabled-border);
+}
+
+.iconButton:where([data-variant='ghost'][data-disabled]) {
+  background-color: transparent;
+}
+
+/* ---- round (예외) ----
+ * Button의 소스 순서 규약(size → variant → disabled → 예외 → fullWidth)을 그대로
+ * 따른다 — round는 disabled 이후에 와야, 나중에 두 상태가 겹치는 규칙이 추가돼도
+ * "예외가 상태를 이긴다"는 순서가 깨지지 않는다.
+ */
+
+.iconButton:where([data-round]) {
+  border-radius: var(--uikit-radius-full);
+}
+
+.iconButton:where([data-variant='solid'][data-round])::before {
+  border-radius: var(--uikit-radius-full);
+}
+
+/* ---- loading ---- */
+
+.spinner {
+  width: var(--uikit-icon-button-icon-size);
+  height: var(--uikit-icon-button-icon-size);
+  /* Button.module.css의 .spinner와 동일하게 --uikit-spinner-border를 읽는다 —
+     이 토큰은 공개 Spinner 전용이 아니라 세 스피너의 두께를 한 곳에 모으는 물건이다
+     (스펙 §4-4, 2026-08-08 최종 리뷰에서 확정). shorthand 대신 longhand를 쓰는
+     이유는 Spinner.module.css의 주석 참고. */
+  border-style: solid;
+  border-top-width: var(--uikit-spinner-border);
+  border-right-width: var(--uikit-spinner-border);
+  border-bottom-width: var(--uikit-spinner-border);
+  border-left-width: var(--uikit-spinner-border);
+  border-color: currentColor;
+  border-top-color: transparent;
+  border-radius: var(--uikit-radius-full);
+  flex-shrink: 0;
+  animation: uikit-icon-button-spin var(--uikit-duration-spin) linear infinite;
+}
+
+@keyframes uikit-icon-button-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

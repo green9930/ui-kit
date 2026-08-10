@@ -100,4 +100,31 @@ describe('Slot', () => {
     const { container } = render(<Slot>그냥 문자열</Slot>)
     expect(container).toBeEmptyDOMElement()
   })
+
+  it('does not detach and reattach a ref-cleanup callback on rerender', () => {
+    const setup = vi.fn()
+    const cleanup = vi.fn()
+    const childRef = (node: HTMLButtonElement | null) => {
+      if (!node) return
+      setup()
+      return cleanup
+    }
+    const slotRef = createRef<HTMLButtonElement>()
+    const { rerender } = render(
+      <Slot ref={slotRef} data-count={1}>
+        <button ref={childRef}>확인</button>
+      </Slot>,
+    )
+    expect(setup).toHaveBeenCalledTimes(1)
+    expect(cleanup).not.toHaveBeenCalled()
+
+    rerender(
+      <Slot ref={slotRef} data-count={2}>
+        <button ref={childRef}>확인</button>
+      </Slot>,
+    )
+
+    expect(cleanup).not.toHaveBeenCalled()
+    expect(setup).toHaveBeenCalledTimes(1)
+  })
 })

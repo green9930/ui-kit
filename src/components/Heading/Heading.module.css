@@ -1,0 +1,83 @@
+/* font-family만 specificity 0으로 낮춰 소비자의 `h1,h2... { font-family: ... }`에 양보한다 */
+:where(.heading) {
+  font-family: var(--uikit-font-family, inherit);
+}
+
+.heading {
+  margin: 0;
+  color: var(--uikit-color-fg);
+  line-height: var(--uikit-line-height-tight);
+  /* 제목은 별도로 weight를 지정하지 않아도 본문과 구분돼야 한다 — 기본값을 여기
+     깔아두고, 아래 data-weight 규칙이 같은 specificity라도 소스 순서상 나중에 와서
+     덮어쓴다(재선언이 아니라 override). */
+  font-weight: var(--uikit-font-weight-bold);
+}
+
+/* ---- size ----
+ * level(시맨틱)과 별개로 시각 크기만 바꾸는 축. h1~h6 태그가 브라우저 기본
+ * font-size를 갖고 있어도 여기서 전부 명시적으로 지정해 덮어쓴다.
+ */
+
+.heading:where([data-size='xs']) {
+  font-size: var(--uikit-font-size-xs);
+}
+
+.heading:where([data-size='sm']) {
+  font-size: var(--uikit-font-size-sm);
+}
+
+.heading:where([data-size='md']) {
+  font-size: var(--uikit-font-size-md);
+}
+
+.heading:where([data-size='lg']) {
+  font-size: var(--uikit-font-size-lg);
+}
+
+.heading:where([data-size='xl']) {
+  font-size: var(--uikit-font-size-xl);
+}
+
+.heading:where([data-size='2xl']) {
+  font-size: var(--uikit-font-size-2xl);
+}
+
+.heading:where([data-size='3xl']) {
+  font-size: var(--uikit-font-size-3xl);
+}
+
+.heading:where([data-size='4xl']) {
+  font-size: var(--uikit-font-size-4xl);
+}
+
+/* ---- weight ---- */
+
+.heading:where([data-weight='normal']) {
+  font-weight: var(--uikit-font-weight-normal);
+}
+
+.heading:where([data-weight='medium']) {
+  font-weight: var(--uikit-font-weight-medium);
+}
+
+.heading:where([data-weight='semibold']) {
+  font-weight: var(--uikit-font-weight-semibold);
+}
+
+.heading:where([data-weight='bold']) {
+  font-weight: var(--uikit-font-weight-bold);
+}
+
+/* ---- truncate ----
+ * Text.module.css와 동일한 메커니즘. Heading이 Text의 CSS를 import할 수 없으므로
+ * (Tier 1 컴포넌트 간 import 금지) 그대로 다시 선언한다. 변수 이름은
+ * --uikit-line-clamp로 Text와 공유한다(Fix 1 M4) — 원래 --uikit-text-line-clamp였는데
+ * Heading이 "text"라는 남의 이름을 빌려 쓰는 모양이라 대등한 이름으로 바꿨다.
+ */
+.heading:where([data-truncate]) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--uikit-line-clamp);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}

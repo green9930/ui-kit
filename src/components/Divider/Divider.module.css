@@ -1,0 +1,105 @@
+/* font-family만 specificity 0으로 낮춰 소비자의 `div { font-family: ... }`에 양보한다.
+   label 텍스트를 그리는 .withLabel 경로에서만 실제로 상속받아 쓰인다. */
+:where(.divider),
+:where(.withLabel) {
+  font-family: var(--uikit-font-family, inherit);
+}
+
+/* ---- label 없음: 순수 구분선 ---- */
+
+.divider {
+  box-sizing: border-box;
+  border: none;
+  background-color: var(--uikit-color-border);
+}
+
+/*
+ * `.divider`/`.withLabel` 뒤에 오는 조건은 전부 `:where()`로 감싸 specificity를
+ * (0,1,0)에 고정한다. colorScheme이 없어(§2) orientation/variant만 분기한다.
+ */
+
+.divider:where([data-orientation='horizontal']) {
+  width: 100%;
+  height: var(--uikit-border-width-thin);
+}
+
+.divider:where([data-orientation='vertical']) {
+  width: var(--uikit-border-width-thin);
+  height: 100%;
+  align-self: stretch;
+}
+
+/*
+ * dashed는 background-color로 그린 실선을 점선으로 바꿀 방법이 없어(background는
+ * 점선을 표현하지 못한다) border로 전환해 그린다. border-width는 두 orientation이
+ * 공유하는 두께(thin) 하나뿐이라 방향별로 border-top/border-left만 갈아 낀다.
+ */
+.divider:where([data-variant='dashed']) {
+  background-color: transparent;
+}
+
+.divider:where([data-variant='dashed'][data-orientation='horizontal']) {
+  border-top: var(--uikit-border-width-thin) dashed var(--uikit-color-border);
+}
+
+.divider:where([data-variant='dashed'][data-orientation='vertical']) {
+  border-left: var(--uikit-border-width-thin) dashed var(--uikit-color-border);
+}
+
+/* ---- label 있음: 양옆에 선을 두른 텍스트 ----
+ * role=separator를 그대로 유지한다(Divider.tsx 주석 참고) — 이름은 aria-label/
+ * aria-labelledby가 싣는다. 리뷰 라운드 1 Important 3 이후로 두 orientation
+ * 모두 지원한다 — vertical에서는 flex-direction만 세로로 바꾸고 텍스트는 돌리지
+ * 않는다(꾸미지 않은 렌더링도 허용된다는 지침을 따름).
+ */
+
+.withLabel {
+  display: flex;
+  align-items: center;
+  gap: var(--uikit-space-3);
+}
+
+.withLabel:where([data-orientation='horizontal']) {
+  flex-direction: row;
+  width: 100%;
+}
+
+.withLabel:where([data-orientation='vertical']) {
+  flex-direction: column;
+  height: 100%;
+  align-self: stretch;
+}
+
+.line {
+  flex: 1;
+  background-color: var(--uikit-color-border);
+}
+
+.withLabel:where([data-orientation='horizontal']) .line {
+  height: var(--uikit-border-width-thin);
+}
+
+.withLabel:where([data-orientation='vertical']) .line {
+  width: var(--uikit-border-width-thin);
+}
+
+.withLabel:where([data-variant='dashed']) .line {
+  background-color: transparent;
+}
+
+.withLabel:where([data-variant='dashed'][data-orientation='horizontal']) .line {
+  height: 0;
+  border-top: var(--uikit-border-width-thin) dashed var(--uikit-color-border);
+}
+
+.withLabel:where([data-variant='dashed'][data-orientation='vertical']) .line {
+  width: 0;
+  border-left: var(--uikit-border-width-thin) dashed var(--uikit-color-border);
+}
+
+.label {
+  flex-shrink: 0;
+  color: var(--uikit-color-fg-muted);
+  font-size: var(--uikit-font-size-sm);
+  white-space: nowrap;
+}

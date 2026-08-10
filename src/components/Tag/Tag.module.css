@@ -1,0 +1,173 @@
+/* font-family만 specificity 0으로 낮춰 소비자의 `span { font-family: ... }`에 양보한다 */
+:where(.tag) {
+  font-family: var(--uikit-font-family, inherit);
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  border: var(--uikit-border-width-thin) solid transparent;
+  line-height: var(--uikit-line-height-none);
+  font-weight: var(--uikit-font-weight-medium);
+  white-space: nowrap;
+}
+
+.label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/*
+ * 아래부터 `.tag` 뒤에 오는 조건은 전부 `:where()`로 감싸 specificity를 (0,1,0)에
+ * 고정한다. 소스 순서는 Button과 동일하게 size → variant → disabled → round(예외)
+ * 를 지킨다.
+ */
+
+/* ---- size ----
+ * Badge와 같은 --uikit-badge-height-* 사다리이자 같은 대칭 padding-inline이다
+ * (Fix 1 I1) — onRemove가 없는 Tag는 Badge와 시각적으로 동일해야 한다. 트레일링
+ * 쪽만 줄이는 건 제거 버튼이 실제로 그 자리를 차지할 때만 의미가 있으므로 아래
+ * [data-removable] 규칙으로 분리했다.
+ */
+
+.tag:where([data-size='sm']) {
+  height: var(--uikit-badge-height-sm);
+  padding-inline: var(--uikit-space-1-5);
+  gap: var(--uikit-space-1);
+  font-size: var(--uikit-font-size-xs);
+  border-radius: var(--uikit-radius-sm);
+}
+
+.tag:where([data-size='md']) {
+  height: var(--uikit-badge-height-md);
+  padding-inline: var(--uikit-space-2);
+  gap: var(--uikit-space-1);
+  font-size: var(--uikit-font-size-xs);
+  border-radius: var(--uikit-radius-md);
+}
+
+.tag:where([data-size='lg']) {
+  height: var(--uikit-badge-height-lg);
+  padding-inline: var(--uikit-space-2);
+  gap: var(--uikit-space-1-5);
+  font-size: var(--uikit-font-size-sm);
+  border-radius: var(--uikit-radius-lg);
+}
+
+/* ---- removable (트레일링 패딩 게이트) ----
+ * onRemove가 있을 때만 트레일링 패딩을 줄인다 — 제거 버튼 자신이 이미
+ * padding-inline: space-1을 갖고 있어(.removeButton), 위 size 규칙의 대칭
+ * padding-inline과 합치면 트레일링 여백이 과해진다. size 규칙 뒤에 와야
+ * 이긴다(소스 순서).
+ */
+
+.tag:where([data-removable][data-size='sm']) {
+  padding-inline-end: var(--uikit-space-1);
+}
+
+.tag:where([data-removable][data-size='md']) {
+  padding-inline-end: var(--uikit-space-1);
+}
+
+.tag:where([data-removable][data-size='lg']) {
+  padding-inline-end: var(--uikit-space-1-5);
+}
+
+/* ---- variant ---- (Badge와 동일한 매핑: solid는 solid 슬롯, subtle은 subtle 슬롯, outline은 outline 슬롯) */
+
+.tag:where([data-variant='solid']) {
+  background-color: var(--uikit-scheme-solid-bg);
+  color: var(--uikit-scheme-solid-fg);
+}
+
+.tag:where([data-variant='subtle']) {
+  background-color: var(--uikit-scheme-subtle-bg);
+  color: var(--uikit-scheme-subtle-fg);
+}
+
+.tag:where([data-variant='outline']) {
+  background-color: transparent;
+  border-color: var(--uikit-scheme-outline-border);
+  color: var(--uikit-scheme-outline-fg);
+}
+
+/* ---- disabled ---- (Button의 variant별 disabled 되돌림과 동일한 구조) */
+
+.tag:where([data-disabled]) {
+  cursor: not-allowed;
+  color: var(--uikit-color-disabled-fg);
+}
+
+.tag:where([data-variant='solid'][data-disabled]) {
+  background-color: var(--uikit-color-disabled-bg);
+  border-color: transparent;
+}
+
+.tag:where([data-variant='subtle'][data-disabled]) {
+  background-color: var(--uikit-color-disabled-bg);
+}
+
+.tag:where([data-variant='outline'][data-disabled]) {
+  background-color: transparent;
+  border-color: var(--uikit-color-disabled-border);
+}
+
+/* ---- round(예외, 항상 마지막) ---- */
+
+.tag:where([data-round]) {
+  border-radius: var(--uikit-radius-full);
+}
+
+/* ---- remove button ----
+ * onRemove가 있을 때만 DOM에 존재하므로 hover 규칙은 자연히 "제거 가능할 때"에만
+ * 적용된다(§4-3 상태 칸). 높이는 리터럴 없이 Tag 자신의 높이(align-self: stretch)를
+ * 그대로 받아 아이콘보다 훨씬 넓은 클릭 영역을 만든다.
+ */
+.removeButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  box-sizing: border-box;
+  border: none;
+  background-color: transparent;
+  color: inherit;
+  padding-inline: var(--uikit-space-1);
+  margin: 0;
+  cursor: pointer;
+  border-radius: var(--uikit-radius-full);
+  flex-shrink: 0;
+}
+
+.removeButton:where(:hover:not(:disabled)) {
+  /* 새 팔레트 색을 만들지 않고 현재 글자색을 옅게 섞어 배경 틴트를 낸다 —
+     variant/scheme이 바뀌어도(글자색이 그에 따라 바뀌므로) 자동으로 어울린다 */
+  background-color: color-mix(in srgb, currentColor 16%, transparent);
+}
+
+.removeButton:where(:focus-visible) {
+  outline: var(--uikit-focus-ring-width) solid var(--uikit-scheme-focus-ring);
+  /* Button/IconButton과 같은 2px로 맞춘다(Fix 1 M6) — 이전엔 1px였는데 이 라이브러리
+     안에서 focus-visible 아웃라인 오프셋 값을 다르게 쓸 근거가 없었다. */
+  outline-offset: 2px;
+}
+
+.removeButton:where(:disabled) {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* 아이콘 크기: sm/md는 icon-size-xs, lg만 한 단계 키운다. 컴파운드 selector 전체를
+   :where()로 감싸 밖의 .removeIcon 클래스 하나만 specificity를 낸다(Link의
+   .link[data-variant='inline'] > .externalIcon과 동일한 패턴). */
+:where(.tag[data-size='sm']) .removeIcon,
+:where(.tag[data-size='md']) .removeIcon {
+  width: var(--uikit-icon-size-xs);
+  height: var(--uikit-icon-size-xs);
+}
+
+:where(.tag[data-size='lg']) .removeIcon {
+  width: var(--uikit-icon-size-sm);
+  height: var(--uikit-icon-size-sm);
+}
