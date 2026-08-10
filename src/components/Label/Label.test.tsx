@@ -37,17 +37,35 @@ describe('Label', () => {
     expect(screen.getByText('이름').closest('label')).toHaveAttribute('data-size', 'md')
   })
 
-  // HelperText와 대칭인 축 검증 — 크기 단계가 잘못된 font-size 토큰으로 잘못
-  // 연결되는 게 가장 흔한 실수라 sm/md/lg 세 단계를 모두 확인한다. jsdom은 var()를
-  // 실제 값으로 계산하지 않고 참조 문자열을 그대로 돌려준다(IconButton.test.tsx와
-  // 동일한 실측 확인) — 그래서 정확한 픽셀 대신 정확한 토큰을 읽는지를 검증한다.
+  // 2026-08-10 결정 회귀 테스트. Label은 공유 타입 스케일(--uikit-font-size-*)이
+  // 아니라 전용 컴포넌트 토큰(--uikit-label-font-size-*, 10/12/14px)을 읽는다 —
+  // 10px 단계가 공유 스케일에는 없기 때문이다(tokens.css 주석 참고). jsdom은
+  // var()를 실제 값으로 계산하지 않고 참조 문자열을 그대로 돌려준다
+  // (IconButton.test.tsx와 동일한 실측 확인) — 그래서 정확한 픽셀 대신 정확한
+  // 토큰을 읽는지를 검증한다.
   it.each([
-    ['sm', 'var(--uikit-font-size-xs)'],
-    ['md', 'var(--uikit-font-size-sm)'],
-    ['lg', 'var(--uikit-font-size-md)'],
+    ['sm', 'var(--uikit-label-font-size-sm)'],
+    ['md', 'var(--uikit-label-font-size-md)'],
+    ['lg', 'var(--uikit-label-font-size-lg)'],
   ] as const)('uses the right font-size token at size=%s', (size, expectedVar) => {
     render(<Label size={size}>이름</Label>)
     expect(getComputedStyle(screen.getByText('이름')).fontSize).toBe(expectedVar)
+  })
+
+  // 위 테스트는 "Label 전용 토큰을 읽는가"만 확인하고, 그 토큰이 실제로 10/12/14px
+  // 값을 갖는지는 확인하지 못한다 — 토큰 이름만 맞고 값은 옛 스케일(12/14/16px)에
+  // 머물러 있어도 위 테스트는 통과한다. tokens.css에 정의된 실제 rem 값까지
+  // 고정한다.
+  it.each([
+    ['sm', '0.625rem'],
+    ['md', '0.75rem'],
+    ['lg', '0.875rem'],
+  ] as const)('resolves the label-font-size token to %s at size=%s', (size, expectedRem) => {
+    render(<Label size={size}>이름</Label>)
+    const label = screen.getByText('이름').closest('label') as HTMLElement
+    const varName = `--uikit-label-font-size-${size}`
+    const resolved = getComputedStyle(label).getPropertyValue(varName).trim()
+    expect(resolved).toBe(expectedRem)
   })
 
   it('connects to a form control via htmlFor', () => {

@@ -226,6 +226,9 @@ describe('FormField', () => {
 
   // ---- size: 라벨에만 전파, 컨트롤에는 전파하지 않는다 ----
 
+  // Label이 2026-08-10 결정으로 공유 타입 스케일 대신 전용 컴포넌트 토큰
+  // (--uikit-label-font-size-*)을 읽게 되면서 기대값도 그쪽으로 옮겼다
+  // (Label.test.tsx와 동일한 토큰).
   it('propagates size to the label font-size but not onto the control', () => {
     render(
       <FormField label="이메일" size="lg">
@@ -233,7 +236,7 @@ describe('FormField', () => {
       </FormField>,
     )
     const label = screen.getByText('이메일').closest('label') as HTMLLabelElement
-    expect(getComputedStyle(label).fontSize).toBe('var(--uikit-font-size-md)')
+    expect(getComputedStyle(label).fontSize).toBe('var(--uikit-label-font-size-lg)')
     // Input 자신의 size 기본값(md)이 그대로 유지된다 — FormField의 size가 흘러들어가지 않는다.
     const group = screen.getByTestId('input').parentElement as HTMLElement
     expect(group).toHaveAttribute('data-size', 'md')
@@ -246,7 +249,7 @@ describe('FormField', () => {
       </FormField>,
     )
     const label = screen.getByText('이메일').closest('label') as HTMLLabelElement
-    expect(getComputedStyle(label).fontSize).toBe('var(--uikit-font-size-sm)')
+    expect(getComputedStyle(label).fontSize).toBe('var(--uikit-label-font-size-md)')
   })
 
   // ---- hideLabel: 시각적으로만 숨김, 접근성 트리에는 남는다 ----
