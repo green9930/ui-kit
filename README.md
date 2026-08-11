@@ -42,28 +42,46 @@ function App() {
 
 ## Cascade Layer 설정 (필수)
 
-**Tailwind v4를 쓰는 프로젝트는 전역 CSS 어딘가(보통 진입점 CSS 최상단)에 레이어 순서를
-반드시 선언해야 한다.**
+**Tailwind v4를 쓰는 프로젝트는 ui-kit의 어떤 컴포넌트도 import하기 전에, 전역 CSS
+진입점 맨 위에서 레이어 순서를 선언해야 한다.**
 
 ```css
 @layer theme, base, uikit, utilities;
 ```
 
 **왜 필요한가.** ui-kit이 배포하는 모든 CSS(토큰 + 컴포넌트 27개)는 `@layer uikit`
-안에 있다. CSS 명세상 이름 순서를 선언하지 않은 레이어는 **문서에 처음 등장한 순서**로
-우선순위가 정해지는데, ui-kit CSS는 컴포넌트를 import할 때 JS가 자동으로 주입하므로
-그 등장 순서가 번들러/앱 구조에 따라 달라진다 — 선언 없이는 예측할 수 없다. 위 순서를
-못박아야 아래 둘이 항상 성립한다(헤드리스 Chrome으로 실측):
+안에 있다. CSS 명세상 이름 순서를 선언하지 않은 레이어는 **문서에 그 이름이 처음
+등장한 순서**로 우선순위가 정해진다 — "선언"이든 실제 규칙이 든 `@layer` 블록이든
+상관없이, 그 이름이 처음 나오는 지점이 그 레이어의 위치를 고정한다. ui-kit CSS는
+컴포넌트를 import할 때 JS가 자동으로 주입하므로, **위 선언 자체가 ui-kit의 CSS보다
+먼저 문서에 도달해야만** `uikit`이라는 이름이 이 선언에 의해 먼저 자리를 잡는다.
+반대로 ui-kit CSS가 먼저 도달하면 `uikit`이 스스로 먼저 자리를 잡아버리고, 그 뒤에
+오는 선언은 `uikit`의 위치를 더 이상 바꾸지 못한 채 나머지 이름들만 그 뒤에 새로
+끼워 넣는다 — 결과가 완전히 달라진다(헤드리스 Chrome으로 실측):
 
-| 비교 | 결과 |
-| --- | --- |
-| ui-kit vs Tailwind preflight(`@layer base`) | **ui-kit 승** — 버튼이 리셋에 뭉개지지 않는다 |
-| ui-kit vs Tailwind 유틸리티(`@layer utilities`, 예: `className="bg-red-500"`) | **Tailwind 승** — [레이어 2](#레이어-2--classname-개별-조정) 오버라이드가 실제로 동작한다 |
+| 선언의 위치 | ui-kit vs Tailwind preflight(`@layer base`) | ui-kit vs Tailwind 유틸리티(`@layer utilities`) |
+| --- | --- | --- |
+| ui-kit CSS **보다 먼저** | **ui-kit 승** ✅ — 버튼이 리셋에 뭉개지지 않는다 | **Tailwind 승** ✅ |
+| ui-kit CSS **보다 나중** | **preflight 승** ❌ — 버튼 배경/모양이 리셋으로 뭉개진다(`background-color: rgba(0,0,0,0)`, `border-radius: 0px` 실측) | **Tailwind 승** ✅ |
 
-이 선언이 없으면(또는 순서가 다르면) 두 번째 줄이 깨진다 — Tailwind v4 유틸리티로
-컴포넌트를 덮어쓰려는 `className`이 조용히 무시된다. 원인은 specificity가 아니라
-레이어다: 레이어드 스타일 사이에서는 레이어 우선순위가 specificity보다 먼저 이기므로,
-`:where()`로 특이도를 낮춰둔 레이어 2의 전제 자체가 레이어 순서에 의존한다.
+즉 선언 텍스트가 맞아도 **위치가 늦으면 회귀가 생긴다** — Tailwind preflight가 ui-kit을
+이겨버려서 버튼이 리셋으로 뭉개진다. 이건 아래 "감수하는 대가"가 받아들이기로 한
+지점이 아니다(그건 **레이어를 전혀 안 쓴** 소비자 리셋 얘기다) — preflight는 원래
+`@layer base`에 있어 이 문제가 나면 안 되는 조합인데, 선언 위치 하나로 생기는 순수한
+회귀다.
+
+**한 단계 위에서 같은 종류의 위험이 반복된다.** 이 저장소 맨 위 소개 불릿이 이미
+적어둔 대로, ui-kit CSS 자체가 컴포넌트 import 시점에 JS로 주입되므로 "문서에서 언제
+나타나는지"가 번들러/앱 구조에 따라 달라진다. 위 표의 "먼저/나중"도 그 등장 순서에
+얽혀 있다 — 선언을 소스 코드 맨 위에 적어도, 번들러가 최종 산출물에서 그걸 ui-kit
+CSS보다 뒤로 옮기면(코드 분할, CSS 추출 플러그인 순서 등) 표의 두 번째 행을 맞게 된다.
+**가장 안전한 방법은 이 선언을 ui-kit을 import하는 코드와 같은 진입점의, 다른 모든
+CSS import보다 앞에 두는 것**이고, 그래도 최종 산출물에서 실제로 먼저 오는지는 한 번
+확인해두는 편이 좋다.
+
+원인은 specificity가 아니라 레이어다: 레이어드 스타일 사이에서는 레이어 우선순위가
+specificity보다 먼저 이기므로, `:where()`로 특이도를 낮춰둔 레이어 2의 전제 자체가
+레이어 순서에 의존한다.
 
 Tailwind v4를 쓰지 않는다면(플레인 CSS, CSS Modules, styled-components 등) 이 선언은
 필요 없다 — 다만 아래 대가는 Tailwind 여부와 무관하게 여전히 적용된다.
