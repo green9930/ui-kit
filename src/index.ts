@@ -54,6 +54,8 @@ export { VisuallyHidden } from './components/VisuallyHidden'
 export type { VisuallyHiddenProps } from './components/VisuallyHidden'
 export { FormField } from './components/FormField'
 export type { FormFieldProps } from './components/FormField'
+export { Stack } from './components/Stack'
+export type { StackAlign, StackDirection, StackJustify, StackProps } from './components/Stack'
 export type {
   Size,
   ColorScheme,
@@ -64,3 +66,4 @@ export type {
   IconSize,
   FontWeight,
 } from './types'
+export type { SpaceToken } from './utils/spaceToken'

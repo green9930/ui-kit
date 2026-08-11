@@ -1,0 +1,83 @@
+/* font-family만 specificity 0으로 낮춰 소비자의 `div { font-family: ... }`에 양보한다 */
+:where(.stack) {
+  font-family: var(--uikit-font-family, inherit);
+}
+
+.stack {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  /*
+   * gap 자체는 스타일시트의 (0,1,0) 규칙으로 남긴다 — 인라인으로 넘어오는 것은 이
+   * 커스텀 프로퍼티 선언뿐이다(Stack.tsx). 그래서 소비자의 `.my-stack { gap: 2rem }`
+   * 이나 Tailwind `gap-8`이 인라인 스타일보다 낮은 이 규칙과 그대로 캐스케이드로
+   * 경쟁해 이긴다 — 3층 커스터마이즈 계약(스펙 §1)이 유지된다. gap 미지정 시 폴백은
+   * 0이다.
+   */
+  gap: var(--uikit-stack-gap, 0);
+}
+
+/*
+ * 아래부터 `.stack` 뒤에 오는 조건은 전부 `:where()`로 감싸 specificity를 (0,1,0)에
+ * 고정한다. 소스 순서: variant(direction) → state(align/justify/wrap).
+ */
+
+/* ---- direction ---- */
+
+.stack:where([data-direction='row']) {
+  flex-direction: row;
+}
+
+/* ---- align (교차축) ---- */
+
+.stack:where([data-align='start']) {
+  align-items: flex-start;
+}
+
+.stack:where([data-align='center']) {
+  align-items: center;
+}
+
+.stack:where([data-align='end']) {
+  align-items: flex-end;
+}
+
+.stack:where([data-align='stretch']) {
+  align-items: stretch;
+}
+
+.stack:where([data-align='baseline']) {
+  align-items: baseline;
+}
+
+/* ---- justify (주축) ---- */
+
+.stack:where([data-justify='start']) {
+  justify-content: flex-start;
+}
+
+.stack:where([data-justify='center']) {
+  justify-content: center;
+}
+
+.stack:where([data-justify='end']) {
+  justify-content: flex-end;
+}
+
+.stack:where([data-justify='between']) {
+  justify-content: space-between;
+}
+
+.stack:where([data-justify='around']) {
+  justify-content: space-around;
+}
+
+.stack:where([data-justify='evenly']) {
+  justify-content: space-evenly;
+}
+
+/* ---- wrap (state) ---- */
+
+.stack:where([data-wrap]) {
+  flex-wrap: wrap;
+}
