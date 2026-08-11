@@ -9,14 +9,33 @@
 
 **ui-kit 컴포넌트를 Server Component에서 렌더하면 빌드가 실패한다.**
 
-React 패키지의 `exports`는 `react-server` 조건에 별도 진입점을 둔다:
+~~React의 `react-server` 진입점에는 `forwardRef`가 없어서, 모듈 최상위에서
+`forwardRef(...)`를 호출하는 파일을 Server Component가 import하면 터진다.~~
 
-```
-"exports": { ".": { "react-server": "./react.react-server.js", "default": "./index.js" } }
-```
+**정정 (2026-08-11, 리뷰에서 반증됨). 위 인과 모델은 틀렸다.**
 
-그리고 **그 진입점에는 `forwardRef`가 없다** (실측 확인). 모듈 최상위에서
-`forwardRef(...)`를 호출하는 파일을 Server Component가 import하면 그 지점에서 터진다.
+내가 `react.react-server.js`를 열어보고 `forwardRef` 문자열이 없길래 그렇게 적었는데,
+그 파일은 NODE_ENV로 갈라 실제 구현을 재export하는 **얇은 래퍼**다. 진짜 구현
+(`cjs/react.react-server.production.js`)은 `exports.forwardRef`를 **한다**. 잘못된
+파일을 측정했다.
+
+실제 트리거는 두 가지이고 둘 다 `forwardRef`와 무관하다:
+
+1. **`Slot`이 `ref`를 무조건 붙인다.** `src/utils/Slot.tsx`가 `cloneElement`로
+   `ref: composeRefs(...)`를 항상 넘기는데, 이 값은 함수라 절대 null이 아니다. Flight
+   서버가 `ref`가 붙은 엘리먼트를 직렬화할 때 던진다 — "Refs cannot be used in Server
+   Components". `Icon`은 모든 렌더가 `Slot`을 타므로 항상 걸리고, `asChild`를 쓰면
+   어느 컴포넌트든 걸린다.
+2. **`react-server` 빌드에 없는 훅.** `useRef`/`useState`/`useEffect`가 없다
+   (`useCallback`/`useMemo`/`useId`/`use`는 있다). `Textarea`와 `Checkbox`가 여기 해당한다.
+
+즉 **모든 컴포넌트가 터지는 게 아니라 일부만** 터진다 — `Text`·`Heading`·`Badge`·
+`Button`·`Input`·`Label`·`FormField`는 Server Component에서 그냥 렌더된다.
+
+**결론(`'use client'`를 27개 전부에 붙인다)은 그대로 유효하다.** 어느 컴포넌트가
+`Slot`을 타거나 훅을 쓰게 될지는 앞으로 바뀌고, `asChild`는 소비자가 켜는 것이라
+라이브러리가 미리 알 수 없다. 경계를 전부에 두는 편이 안전하고 Radix·MUI도 그렇게
+한다. 다만 **근거가 달라졌다.**
 
 ui-kit은 **27개 컴포넌트 전부가 `forwardRef`를 쓰고**, `src`에도 `dist`에도
 `'use client'`가 한 줄도 없다.
