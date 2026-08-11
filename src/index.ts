@@ -66,6 +66,8 @@ export { Spacer } from './components/Spacer'
 export type { SpacerAxis, SpacerProps } from './components/Spacer'
 export { ScrollArea } from './components/ScrollArea'
 export type { ScrollAreaAxis, ScrollAreaProps } from './components/ScrollArea'
+export { Sticky } from './components/Sticky'
+export type { StickyPosition, StickyProps, StickyZIndex } from './components/Sticky'
 export type {
   Size,
   ColorScheme,
