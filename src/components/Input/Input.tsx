@@ -1,3 +1,12 @@
+'use client'
+
+// 클라이언트 경계를 컴포넌트마다 선언한다. 실제 트리거는 forwardRef가 아니다(react-server
+// 빌드에도 forwardRef는 있다 — 여기 적혀 있던 "forwardRef가 없어서"는 잘못된 실측이었다).
+// 진짜 트리거는 ① asChild로 Slot을 타면 cloneElement가 ref를 항상 채워 넘겨 Flight
+// 직렬화가 던지는 것, ② react-server 빌드에 없는 훅(useRef/useState/useEffect)을 쓰는
+// 것 — 둘 다 이 파일 하나만 보고 안전을 보장할 수 없다(asChild는 소비자가 켜고, 훅
+// 사용은 바뀔 수 있다), 그래서 경계를 컴포넌트 단위로 통일한다.
+
 import { forwardRef, type InputHTMLAttributes, type ReactNode } from 'react'
 import { cx } from '../../utils/cx'
 import type { Size } from '../../types'

@@ -1,0 +1,143 @@
+#!/usr/bin/env node
+/*
+ * `pnpm build`이 끝난 뒤, `dist/index.js`(패키지가 `exports`로 실제 노출하는 유일한
+ * 진입점)에서 실제로 도달 가능한 모든 모듈을 그래프로 따라가, forwardRef나
+ * client-only 훅(useRef/useState/useEffect)을 쓰는 모듈이 전부 `'use client'`로
+ * 시작하는지 확인한다.
+ *
+ * 왜 소스 경로를 목록으로 들고 있지 않고 매번 다시 그래프를 걷는가 (리뷰 C2에서
+ * 지적됨): 이전 버전은 `src`를 globSync로 훑어 "컴포넌트 27개 + Slot + useFieldWiring"
+ * 목록을 만들고 그 각각에 대응하는 dist 경로만 열어봤다. 그런데 `preserveModules`가
+ * 꺼지면 Rollup/rolldown이 여러 진입점에서 공유되는 모듈을 해시 파일명의 별도 청크로
+ * 뽑아내고, 지시문은 그 해시 청크가 아니라 "src 경로에 대응하는 얇은 파사드" 쪽에만
+ * 남는다 — 그 파사드는 항상 정확하지만, `dist/index.js`는 그 파사드를 거치지 않고
+ * 해시 청크를 직접 import한다(실측 확인, 첫 라운드). 그래서 "src 경로 → dist 경로"
+ * 매핑만 검사하는 버전은 **항상 정답인 파일만 보고 있어서** `preserveModules: false`로
+ * 되돌려도 exit 0을 냈다 — 정작 `dist/index.js`가 실제로 끌어오는 파일은 검사한 적이
+ * 없었다. 이번에는 실제로 `dist/index.js`부터 import 그래프를 따라가면서, 그 그래프
+ * 안에서 실제로 발견되는 모듈만 검사한다 — 파사드든 해시 청크든 상관없이, 실제로
+ * 로드되는 파일이 곧 검사 대상이다.
+ *
+ * 트리거 판정 기준(스펙 정정본, 2026-08-11 커밋 1d5ded8): forwardRef 자체는 더 이상
+ * "없어서 터지는" 원인이 아니다(react-server 빌드에도 있다 — 실측 오류였다). 그래도
+ * 이 코드베이스의 27개 컴포넌트 + Slot은 예외 없이 forwardRef로 정의되어 있고,
+ * useFieldWiring은 react-server 빌드에 없는 useEffect를 쓴다 — 그래서 "react에서
+ * forwardRef/useRef/useState/useEffect를 import하는가"는 여전히 "이 모듈이 경계
+ * 안에 있어야 하는 컴포넌트/훅인가"를 안정적으로 식별하는 구조적 신호다(forwardRef가
+ * 왜 위험한지가 아니라, 이 저장소에서 어떤 파일이 컴포넌트인지를 알아내는 방법으로
+ * 쓴다). asChild(Slot 경로)는 소비자가 언제든 켤 수 있는 옵션이라 라이브러리가 미리
+ * "이 컴포넌트는 안전하다"고 정적으로 보장할 수 없으므로, 스펙의 결정대로 전부에
+ * 경계를 둔다.
+ */
+import { existsSync, readFileSync } from 'node:fs'
+import { dirname, resolve as resolvePath } from 'node:path'
+import { init, parse } from 'es-module-lexer'
+
+const ENTRY = resolvePath('dist/index.js')
+const DIRECTIVE_RE = /^['"]use client['"];?$/
+const REACT_TRIGGER_RE = /\b(forwardRef|useRef|useState|useEffect)\b/
+
+if (!existsSync(ENTRY)) {
+  console.error(
+    '[verify-use-client] dist/index.js를 찾지 못했다 — vite build가 이 스크립트보다 먼저 끝났는지 확인하라.',
+  )
+  process.exit(1)
+}
+
+await init
+
+/** file → 그 파일이 import하는 관련 정보. 그래프 순회 중 한 번만 계산해 재사용한다. */
+const moduleCache = new Map()
+
+function analyzeModule(file) {
+  if (moduleCache.has(file)) return moduleCache.get(file)
+
+  const source = readFileSync(file, 'utf8')
+  const [imports] = parse(source)
+
+  const relativeSpecifiers = []
+  let triggersClientBoundary = false
+
+  for (const imp of imports) {
+    const specifier = imp.n
+    if (!specifier) continue // 동적 import(`import(expr)`) 등 정적으로 특정 못하는 경우
+
+    if (specifier === 'react') {
+      // 이 import 구문 전체 텍스트만 떼어내 검사한다 — 파일 전체를 정규식으로 훑는 게
+      // 아니라 es-module-lexer가 구조적으로 찾아낸 import 문 하나로 범위를 좁혔다.
+      const statementText = source.slice(imp.ss, imp.se)
+      if (REACT_TRIGGER_RE.test(statementText)) triggersClientBoundary = true
+      continue
+    }
+
+    if (specifier.startsWith('.') && !specifier.endsWith('.css')) {
+      relativeSpecifiers.push(resolvePath(dirname(file), specifier))
+    }
+  }
+
+  const firstLine = source.split('\n', 1)[0]?.trim() ?? ''
+  const hasDirective = DIRECTIVE_RE.test(firstLine)
+
+  const result = { relativeSpecifiers, triggersClientBoundary, hasDirective }
+  moduleCache.set(file, result)
+  return result
+}
+
+// dist/index.js부터 실제로 도달 가능한 모든 로컬 모듈을 BFS로 수집한다.
+const visited = new Set([ENTRY])
+const queue = [ENTRY]
+while (queue.length > 0) {
+  const file = queue.shift()
+  const { relativeSpecifiers } = analyzeModule(file)
+  for (const next of relativeSpecifiers) {
+    if (!visited.has(next)) {
+      visited.add(next)
+      queue.push(next)
+    }
+  }
+}
+
+const triggering = [...visited].filter((file) => analyzeModule(file).triggersClientBoundary)
+
+// 최소 기대치: 컴포넌트 27개 + Slot.tsx(둘 다 forwardRef) + useFieldWiring.ts(useEffect) = 29개.
+// 이보다 적게 나오면 그래프 순회 자체가 무언가를 놓치고 있다는 신호다 — 예를 들어
+// dist/index.js가 예상과 다른 모양으로 바뀌어서 애초에 도달하는 모듈 수가 줄었거나.
+const MIN_EXPECTED_TRIGGERING = 29
+
+if (triggering.length < MIN_EXPECTED_TRIGGERING) {
+  console.error(
+    `[verify-use-client] dist/index.js에서 도달 가능한 모듈 중 forwardRef/client-only 훅을 ` +
+      `쓰는 게 ${triggering.length}개뿐이다 — 최소 ${MIN_EXPECTED_TRIGGERING}개(컴포넌트 27 + ` +
+      'Slot + useFieldWiring)를 기대했다. 그래프 순회가 dist/index.js의 실제 구조를 놓치고 ' +
+      '있는 것으로 보인다(예: import 그래프가 예상보다 얕게 끝났거나, 특정 서브트리에 ' +
+      '도달하지 못했다).',
+  )
+  process.exit(1)
+}
+
+let failed = false
+for (const file of triggering) {
+  const { hasDirective } = analyzeModule(file)
+  if (!hasDirective) {
+    failed = true
+    const firstLine = readFileSync(file, 'utf8').split('\n', 1)[0]
+    console.error(
+      `[verify-use-client] ${file}은 dist/index.js에서 실제로 도달 가능하고 forwardRef/` +
+        `client-only 훅을 쓰지만 'use client'로 시작하지 않는다 — 첫 줄: ${JSON.stringify(firstLine)}.`,
+    )
+  }
+}
+
+if (failed) {
+  console.error(
+    '\n[verify-use-client] 클라이언트 경계 검증 실패 — dist/index.js가 실제로 끌어오는 파일 중 ' +
+      "일부가 'use client' 없이 방출됐다. rollupOptions.output.preserveModules가 꺼졌는지, " +
+      '또는 공유 청크가 다시 생겨 지시문이 파사드에만 남았는지 확인하라. 빌드를 중단한다.',
+  )
+  process.exit(1)
+}
+
+console.log(
+  `[verify-use-client] dist/index.js에서 도달 가능한 모듈 ${visited.size}개 중 forwardRef/` +
+    `client-only 훅을 쓰는 ${triggering.length}개 전부가 'use client'로 시작함을 확인했다.`,
+)

@@ -1,3 +1,11 @@
+'use client'
+
+// useEffect를 쓴다. useCallback/useMemo/useId/use는 react-server 빌드에 있지만
+// useRef/useState/useEffect는 없다(실측 확인) — 그래서 이 파일은 forwardRef 여부와
+// 무관하게 그 자체로 실제 트리거다. FormField에서만 쓰이지만 별도 모듈이라
+// FormField의 'use client'만으로는 이 파일을 직접 import하는 경로(예: 테스트)를
+// 보장하지 않는다.
+
 import {
   Children,
   Fragment,

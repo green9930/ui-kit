@@ -18,11 +18,15 @@ import { globSync } from 'glob'
 import postcss from 'postcss'
 
 const LAYER_NAME = 'uikit'
-const files = globSync('dist/assets/*.css').sort()
+// RSC 클라이언트 경계 작업에서 rollupOptions.output.preserveModules를 켜면서 CSS 자산이
+// 평평한 dist/assets/*.css에서 src 구조를 그대로 미러링하는 dist/assets/**/*.css로
+// 옮겨갔다(실측 확인) — 이 glob이 재귀적이지 않으면 파일을 하나도 못 찾아 위의
+// "0개 발견" 에러로 잘못 넘어간다.
+const files = globSync('dist/assets/**/*.css').sort()
 
 if (files.length === 0) {
   console.error(
-    '[verify-layer-uikit] dist/assets/*.css를 찾지 못했다 — vite build가 이 스크립트보다 먼저 끝났는지 확인하라.',
+    '[verify-layer-uikit] dist/assets/**/*.css를 찾지 못했다 — vite build가 이 스크립트보다 먼저 끝났는지 확인하라.',
   )
   process.exit(1)
 }
