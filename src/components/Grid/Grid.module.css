@@ -23,12 +23,13 @@
  * 아래부터 `.grid` 뒤에 오는 조건은 전부 `:where()`로 감싸 specificity를 (0,1,0)에
  * 고정한다. 소스 순서: state(align/justify) — Grid는 size/variant/disabled 축이 없다.
  *
- * align → align-items, justify → justify-content로 매핑한다(Grid.tsx 주석 참고) —
- * justify의 값 집합에 between/around/evenly가 있는데 justify-items는 그 값들을
- * 지원하지 않고 justify-content만 지원한다. align은 반대로 align-items가 stretch/
- * baseline을 모두 지원해 트랙 배치용 align-content보다 아이템 정렬 쪽이 더
- * 자연스럽다. 이름은 둘 다 Stack과 같은 "align/justify"를 쓰되 매핑 대상 프로퍼티가
- * 갈리는 걸 감수한다.
+ * align → align-items 하나뿐이다. justify는 값에 따라 두 프로퍼티로 갈린다(Fix
+ * round 1 I1, Grid.tsx 컴포넌트 주석에 실측 근거) — start/center/end/stretch는
+ * justify-items(셀 안에서 아이템 하나를 옮긴다, 트랙 크기와 무관하게 항상 동작),
+ * between/around/evenly는 justify-content(트랙 사이 여유 공간을 분배 — 이
+ * 컴포넌트가 만드는 두 트랙 생성 모드 모두 `minmax(_, 1fr)`을 써서 여유 공간이
+ * 없을 수 있다는 한계가 남는다)로 나갔다. align은 이 문제가 없어(align-items가
+ * stretch/baseline을 전부 지원) 나눌 이유가 없었다.
  */
 
 .grid:where([data-align='start']) {
@@ -52,15 +53,19 @@
 }
 
 .grid:where([data-justify='start']) {
-  justify-content: start;
+  justify-items: start;
 }
 
 .grid:where([data-justify='center']) {
-  justify-content: center;
+  justify-items: center;
 }
 
 .grid:where([data-justify='end']) {
-  justify-content: end;
+  justify-items: end;
+}
+
+.grid:where([data-justify='stretch']) {
+  justify-items: stretch;
 }
 
 .grid:where([data-justify='between']) {

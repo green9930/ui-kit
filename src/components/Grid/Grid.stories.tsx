@@ -44,3 +44,32 @@ export const NumericColumnsWinsOverMinItemWidth: Story = {
 export const IndependentColumnAndRowGap: Story = {
   args: { columns: 3, gap: undefined, columnGap: 8, rowGap: 1 },
 }
+
+/**
+ * justify='center'는 justify-items로 매핑된다(Fix round 1 I1) — 카드를 트랙보다
+ * 좁게 만들어서(width: 60px, 트랙은 1fr) 각 셀 안에서 실제로 가운데로 옮겨지는지
+ * 눈으로 확인할 수 있게 했다. justify-content였다면 트랙이 이미 1fr로 공간을 다
+ * 채우고 있어 아무 효과가 없었을 것이다(Grid.tsx 컴포넌트 주석 참고).
+ */
+export const JustifyItemsCentersEachItemInItsCell: Story = {
+  args: {
+    columns: 3,
+    justify: 'center',
+    children: Array.from({ length: 6 }, (_, i) => (
+      <div
+        key={i}
+        style={{
+          width: 60,
+          height: 60,
+          display: 'grid',
+          placeItems: 'center',
+          background: 'var(--uikit-color-surface-subtle)',
+          border: '1px solid var(--uikit-color-border)',
+          borderRadius: 6,
+        }}
+      >
+        {i + 1}
+      </div>
+    )),
+  },
+}

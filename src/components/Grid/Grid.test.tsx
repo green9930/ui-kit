@@ -79,6 +79,20 @@ describe('Grid', () => {
     expect(el.style.getPropertyValue('--uikit-grid-gap')).toBe('')
   })
 
+  // M2(Fix round 1) — columnGap/rowGap도 gap과 같은 0-vs-미지정 구분을 따르는지
+  // 직접 확인한다. 코드는 이미 `=== undefined`로 분기해 맞았지만(§ spaceToken.ts),
+  // 이전 라운드에는 이 두 prop에 대한 0 케이스 자체가 테스트에 없었다.
+  it('declares columnGap=0/rowGap=0 explicitly but omits the variables when unset', () => {
+    render(
+      <Grid columnGap={0} rowGap={0} data-testid="grid-zero">
+        내용
+      </Grid>,
+    )
+    const withZero = screen.getByTestId('grid-zero')
+    expect(withZero.style.getPropertyValue('--uikit-grid-column-gap')).toBe('var(--uikit-space-0)')
+    expect(withZero.style.getPropertyValue('--uikit-grid-row-gap')).toBe('var(--uikit-space-0)')
+  })
+
   it('sets each gap-family custom property independently based on the given props', () => {
     render(
       <Grid gap={4} columnGap={8} data-testid="grid">
@@ -112,6 +126,41 @@ describe('Grid', () => {
     const el = screen.getByText('내용')
     expect(el).toHaveAttribute('data-align', 'center')
     expect(el).toHaveAttribute('data-justify', 'between')
+  })
+
+  // I1(Fix round 1) — start/center/end/stretch는 justify-items로 가야 실제로
+  // 효과가 있다(Grid.tsx 컴포넌트 주석의 실측 근거 참고: 두 트랙 생성 모드 모두
+  // `minmax(_, 1fr)`이라 justify-content엔 분배할 여유 공간이 없다). 이 값들을
+  // justify-content에만 매핑했던 이전 버전에서는 justify-items가 항상 기본값
+  // 'normal'로 남아 있었을 것이다 — 이 테스트는 고치기 전 코드를 대상으로 실제로
+  // 돌려서 실패함을 먼저 확인했다. jsdom은 레이아웃을 하지 않아 이 assertion이
+  // "실제로 아이템 위치가 이동한다"는 것까지는 증명하지 못한다 — 그건 실제 픽셀
+  // 이동으로만 증명되므로 브라우저에서 별도로 측정했다(보고서 참고). 여기서
+  // 증명하는 것은 "올바른 CSS 프로�터티가 실제로 캐스케이드에 반영됐다"는
+  // 것뿐이지만, 그것만으로도 이전의 완전히 무효였던 매핑과는 구분된다.
+  it.each(['start', 'center', 'end', 'stretch'] as const)(
+    "maps justify='%s' onto justify-items (not justify-content, which 1fr tracks make inert)",
+    (value) => {
+      render(<Grid justify={value}>내용</Grid>)
+      const el = screen.getByText('내용')
+      expect(getComputedStyle(el).justifyItems).toBe(value)
+      expect(getComputedStyle(el).justifyContent).toBe('normal')
+    },
+  )
+
+  it.each([
+    ['between', 'space-between'],
+    ['around', 'space-around'],
+    ['evenly', 'space-evenly'],
+  ] as const)("still maps justify='%s' onto justify-content (distribution has no -items form)", (value, expected) => {
+    render(<Grid justify={value}>내용</Grid>)
+    const el = screen.getByText('내용')
+    expect(getComputedStyle(el).justifyContent).toBe(expected)
+    // jsdom의 justify-items 초기값은 (표준 초기값 'normal'이 아니라) 'legacy'로 보고된다 —
+    // 이 테스트가 확인하려는 것은 "between/around/evenly가 justify-items를 건드리지
+    // 않는다"이지 초기값의 정확한 이름이 아니므로, jsdom이 실제로 돌려주는 초기값과
+    // 비교한다.
+    expect(getComputedStyle(el).justifyItems).toBe('legacy')
   })
 
   // Layer 2(className) 회귀 테스트 — Stack/Text와 같은 패턴.

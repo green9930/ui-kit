@@ -56,6 +56,16 @@ describe('Spacer', () => {
     expect(el.style.getPropertyValue('--uikit-spacer-size')).toBe('')
   })
 
+  // M2(Fix round 1) — size={0}과 size 미지정을 실제로 구분하는지 직접 확인한다.
+  // 코드(spaceVar 호출을 `size === undefined`로만 가드)는 이미 맞았지만, 이전
+  // 라운드 테스트에는 size=0 케이스 자체가 없었다.
+  it('declares the size custom property and switches to sized mode for size=0', () => {
+    const { container } = render(<Spacer size={0} axis="vertical" />)
+    const el = container.firstElementChild as HTMLElement
+    expect(el).toHaveAttribute('data-sized', 'true')
+    expect(el.style.getPropertyValue('--uikit-spacer-size')).toBe('var(--uikit-space-0)')
+  })
+
   // Layer 2(className) 회귀 테스트 — Stack/Text와 같은 패턴.
   it('lets a consumer class win the internal height declaration', () => {
     const { container } = render(<Spacer size={4} axis="vertical" className="consumer-spacer-override" />)

@@ -45,6 +45,19 @@ export interface ScrollAreaProps extends HTMLAttributes<HTMLDivElement> {
  *    켜둔다. `hideScrollbar`는 순수하게 시각적 표시만 지우고 `overflow`나
  *    `pointer-events`는 절대 건드리지 않으므로, 휠/터치/키보드 스크롤은 세 경우
  *    모두 그대로 동작한다.
+ *
+ *    (Fix round 1 M1) 이 무조건 켜기에는 대가가 있다 — 내용이 넘치지 않아 실제로
+ *    스크롤할 게 없는 ScrollArea도 똑같이 `tabIndex=0`을 받아 "눌러도 아무 일도
+ *    안 일어나는" 죽은 탭 정지가 된다. 넘치는지 미리 재서 그때만 tabIndex를 켜는
+ *    "측정 후 토글" 방식이 더 정확하겠지만, 그러려면 레이아웃을 재서(예:
+ *    `scrollHeight > clientHeight`) 커밋 후에 값을 넣는 `useEffect`/`useLayoutEffect`가
+ *    필요하고, 그 훅 하나가 이 컴포넌트에만 `'use client'`를 강제해 이 배치의
+ *    핵심 전제(서버에서 렌더된다, 스펙 §2)를 깬다 — Sticky의 조상-overflow 감지를
+ *    포기한 것과 같은 트레이드오프이고, 같은 이유로 여기서도 포기한다. 대신 이
+ *    무조건성을 여기 명시해 둔다. 또한 이 엘리먼트는 스크린리더에 알릴 접근
+ *    가능한 이름이 기본으로 없다 — 소비자가 `aria-label`(또는 `aria-labelledby`)을
+ *    직접 주는 것을 권장하며, 강제하지는 않는다(내용이 무엇인지는 이 컴포넌트가
+ *    알 방법이 없다).
  */
 export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(function ScrollArea(
   { axis = 'vertical', maxHeight, hideScrollbar = false, tabIndex, className, style, children, ...rest },

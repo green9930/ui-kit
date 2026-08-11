@@ -14,7 +14,14 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const Vertical: Story = {}
+/**
+ * `tabIndex=0`은 항상 켜지지만 접근 가능한 이름은 기본으로 없다(Fix round 1 M1,
+ * ScrollArea.tsx 하드파트 참고) — 스크린리더 사용자가 "이게 뭔지" 알 수 있게
+ * `aria-label`을 직접 다는 것을 권장한다.
+ */
+export const Vertical: Story = {
+  args: { 'aria-label': '스크롤 가능한 목록' },
+}
 
 export const Horizontal: Story = {
   args: {

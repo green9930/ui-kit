@@ -9,7 +9,7 @@ import styles from './Grid.module.css'
 
 export type GridColumns = number | 'auto-fill'
 export type GridAlign = 'start' | 'center' | 'end' | 'stretch' | 'baseline'
-export type GridJustify = 'start' | 'center' | 'end' | 'between' | 'around' | 'evenly'
+export type GridJustify = 'start' | 'center' | 'end' | 'stretch' | 'between' | 'around' | 'evenly'
 
 export interface GridProps extends HTMLAttributes<HTMLDivElement> {
   /** 열 개수(고정 정수) 또는 'auto-fill'. `minItemWidth`와 함께 쓰일 때의 우선순위는
@@ -32,8 +32,12 @@ export interface GridProps extends HTMLAttributes<HTMLDivElement> {
   minItemWidth?: string
   /** 그리드 아이템의 교차축(셀 내부) 정렬. align-items로 매핑된다 */
   align?: GridAlign
-  /** 그리드 트랙 전체의 배치. justify-content로 매핑된다(between/around/evenly는
-   *  -items 프로퍼티가 지원하지 않아 -content 쪽으로 뺐다 — 아래 컴포넌트 주석 참고) */
+  /**
+   * 그리드 아이템의 주축 정렬/배치. start/center/end/stretch는 justify-items로,
+   * between/around/evenly는 justify-content로 나뉘어 매핑된다 — 왜 나눴는지는
+   * 아래 컴포넌트 주석("Fix round 1 I1") 참고. align과 이름은 나란하지만 매핑
+   * 대상 프로퍼티가 값에 따라 갈리는 게 비대칭이라는 점을 여기 명시해 둔다.
+   */
   justify?: GridJustify
   /** 자식 엘리먼트를 대신 렌더링한다 */
   asChild?: boolean
@@ -60,6 +64,23 @@ export interface GridProps extends HTMLAttributes<HTMLDivElement> {
  * 4. 아무것도 없으면(4번 다 해당 없음) `grid-template-columns`를 선언하지 않는다 —
  *    gap 미지정이 CSS 폴백(0)으로 떨어지는 것과 같은 논리로, 소비자가 className으로
  *    직접 track list를 정의할 여지를 남긴다.
+ *
+ * Fix round 1 I1 — `justify`가 애초에 이 컴포넌트가 만들 수 있는 어떤 구성에서도
+ * 아무 효과가 없었다. 이유(측정으로 확인): `columns`가 숫자든 `minItemWidth`든
+ * 두 트랙 생성 모드 모두 `minmax(_, 1fr)`을 쓴다 — `1fr` 최대값이 남는 공간을
+ * 전부 흡수해 버려서 `justify-content`가 분배할 여유 공간 자체가 없다. 그래서
+ * `justify-content`에만 매핑했던 이전 버전은 `justify='center'`를 줘도 첫 아이템의
+ * 위치가 1px도 안 바뀌었다(Chrome에서 `getBoundingClientRect` 실측, 아래 보고서
+ * 참고) — 소비자가 `grid-template-columns`를 className으로 직접 덮어써 `1fr`을
+ * 없애야만 그제서야 동작했다. `align`은 이 문제가 없다(align-items는 트랙 크기와
+ * 무관하게 셀 안에서 아이템을 옮기므로 실측에서도 정상 동작했다).
+ *
+ * 고쳐서 `start`/`center`/`end`/`stretch`는 `justify-items`로 옮겼다 — 셀 안에서
+ * 아이템 하나를 옮기는 것이라 트랙이 공간을 다 채우고 있어도 항상 동작한다.
+ * `between`/`around`/`evenly`는 `justify-items`가 지원하지 않는 값이라(분배는
+ * `-content` 계열의 역할이다) `justify-content`에 남겨 뒀다 — 이 세 값은 여전히
+ * `1fr` 트랙에서는 분배할 여유 공간이 없어 효과가 없을 수 있다는 한계가 남는다.
+ * `align`(전부 `align-items`)과 `justify`(값에 따라 갈림)가 비대칭인 이유가 이것이다.
  */
 export const Grid = forwardRef<HTMLDivElement, GridProps>(function Grid(
   {
