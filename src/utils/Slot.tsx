@@ -1,9 +1,10 @@
 'use client'
 
-// Slot 자체는 forwardRef를 호출하지 않지만 cloneElement와 ref 합성(composeRefs)을
-// 하고, 오직 컴포넌트(모두 클라이언트 경계 안)에서만 쓰인다. 경계를 컴포넌트 단위로
-// 두는 이상 Slot도 같이 묶어야 일관적이다 — 반쪽만 서버에서 import 가능한 상태로
-// 남기면 다음에 이 파일을 직접 import하는 코드가 나왔을 때 또 같은 문제가 재발한다.
+// Slot은 asChild 경로의 실제 크래시 트리거다 — forwardRef와는 무관하다. cloneElement로
+// 자식에 ref: composeRefs(...)를 항상 넘기는데 이 값은 함수라 절대 null이 아니고,
+// Flight 서버는 ref가 붙은 엘리먼트를 직렬화하는 순간 "Refs cannot be used in Server
+// Components"로 던진다(실측 확인). Icon은 모든 렌더가 이 경로를 타고, asChild는
+// 소비자가 어느 컴포넌트에든 켤 수 있는 옵션이라 Slot도 컴포넌트와 같은 경계 안에 둔다.
 
 import {
   cloneElement,
