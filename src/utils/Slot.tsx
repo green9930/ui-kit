@@ -1,16 +1,18 @@
-'use client'
-
-// Slot은 asChild 경로의 실제 크래시 트리거다 — forwardRef와는 무관하다. cloneElement로
-// 자식에 ref: composeRefs(...)를 항상 넘기는데 이 값은 함수라 절대 null이 아니고,
+// Slot은 asChild 경로의 크래시 트리거였다 — forwardRef와는 무관했다. cloneElement로
+// 자식에 ref: composeRefs(...)를 항상 넘겼는데 그 값이 함수라 절대 null이 아니었고,
 // Flight 서버는 ref가 붙은 엘리먼트를 직렬화하는 순간 "Refs cannot be used in Server
-// Components"로 던진다(실측 확인). Icon은 모든 렌더가 이 경로를 타고, asChild는
-// 소비자가 어느 컴포넌트에든 켤 수 있는 옵션이라 Slot도 컴포넌트와 같은 경계 안에 둔다.
+// Components"로 던졌다(실측 확인). 이제 composeRefs는 합성할 ref가 없으면 undefined를
+// 반환해 이 경로 자체가 사라졌다(아래 참고) — 그래서 'use client'를 뗀다. Slot이 쓰는
+// 훅은 useMemo뿐이고, 이는 react-server 빌드에도 있다(forwardRef도 마찬가지다 —
+// forwardRef 자체가 경계를 요구한 적은 없었다, 실측 확인). Slot을 import하는 Tier 1
+// 컴포넌트 5개(Link/Button/Icon/Badge/VisuallyHidden)는 각자 'use client'를 갖고
+// 있으므로 이 변경으로 영향받지 않는다.
 
 import {
   cloneElement,
   forwardRef,
   isValidElement,
-  useCallback,
+  useMemo,
   version,
   type AllHTMLAttributes,
   type CSSProperties,
@@ -43,10 +45,22 @@ function setRef<T>(ref: Ref<T> | undefined, value: T | null): RefCleanup | void 
  * 규약을 지켜야 한다 — 그러지 않으면 새 스타일 ref의 cleanup이 사라진다.
  * 일부 ref만 cleanup을 반환하는 혼합 상황에서는, 합성 cleanup 실행 시
  * cleanup이 없는 ref들도 setRef(ref, null)로 직접 정리해준다.
+ *
+ * 합성할 ref가 하나도 없으면(둘 다 undefined/null) undefined를 반환한다. React의
+ * cloneElement는 config.ref !== undefined일 때만 자식의 기존 ref를 덮어쓰므로,
+ * 여기서 undefined를 돌려주면 자식의 원래 ref(Server Component에서는 애초에 ref가
+ * 없으므로 null)가 그대로 유지되고 Flight 직렬화가 "Refs cannot be used in Server
+ * Components"로 던지지 않는다. ref가 하나라도 있으면 지금과 동일하게 합성한다 —
+ * 이 분기 하나를 제외하면 아래 로직은 변경 전과 완전히 같다.
  */
-function composeRefs<T>(...refs: Array<Ref<T> | undefined>) {
+// 테스트에서 직접 케이스 매트릭스를 검증하기 위해 export한다 — index.ts는 이 이름을
+// 재export하지 않으므로 공개 API 표면에는 나타나지 않는다(패키지 소비자는 Slot만 본다).
+export function composeRefs<T>(...refs: Array<Ref<T> | undefined>) {
+  const refsToCompose = refs.filter((ref): ref is Ref<T> => ref != null)
+  if (refsToCompose.length === 0) return undefined
+
   return (node: T) => {
-    const cleanups = refs.map((ref) => setRef(ref, node))
+    const cleanups = refsToCompose.map((ref) => setRef(ref, node))
 
     if (cleanups.some((cleanup) => typeof cleanup === 'function')) {
       return () => {
@@ -54,7 +68,7 @@ function composeRefs<T>(...refs: Array<Ref<T> | undefined>) {
           if (typeof cleanup === 'function') {
             cleanup()
           } else {
-            setRef(refs[index], null)
+            setRef(refsToCompose[index], null)
           }
         })
       }
@@ -123,10 +137,14 @@ export const Slot = forwardRef<HTMLElement, SlotProps>(function Slot(
   const child = isValidElement(children) ? (children as ReactElement<AnyProps>) : null
   const childRef = child ? (getElementRef(child) as Ref<HTMLElement>) : undefined
 
-  // forwardedRef와 childRef가 그대로면 같은 콜백을 재사용한다. composeRefs가 렌더마다
+  // forwardedRef와 childRef가 그대로면 같은 값을 재사용한다. composeRefs가 렌더마다
   // 새 클로저를 반환하면 React가 이전 ref를 detach하고 새 ref로 reattach하는데, React 19에서
   // cleanup을 반환하는 소비자 ref라면 부모가 리렌더될 때마다 cleanup과 setup이 불필요하게 재실행된다.
-  const ref = useCallback(composeRefs(forwardedRef, childRef), [forwardedRef, childRef])
+  // useCallback이 아니라 useMemo를 쓴다 — composeRefs는 이제 함수뿐 아니라 undefined도
+  // 반환할 수 있는데, useCallback<T extends Function>은 그 타입을 받지 못한다. useMemo는
+  // 반환값의 타입을 가리지 않고, useCallback(fn, deps)와 동일하게 useMemo(() => fn, deps)로
+  // 구현되어 있어 메모이제이션 계약은 그대로다 — 둘 다 react-server 빌드에 있다.
+  const ref = useMemo(() => composeRefs(forwardedRef, childRef), [forwardedRef, childRef])
 
   if (!child) return null
 

@@ -20,14 +20,26 @@
  *
  * 트리거 판정 기준(스펙 정정본, 2026-08-11 커밋 1d5ded8): forwardRef 자체는 더 이상
  * "없어서 터지는" 원인이 아니다(react-server 빌드에도 있다 — 실측 오류였다). 그래도
- * 이 코드베이스의 27개 컴포넌트 + Slot은 예외 없이 forwardRef로 정의되어 있고,
- * useFieldWiring은 react-server 빌드에 없는 useEffect를 쓴다 — 그래서 "react에서
- * forwardRef/useRef/useState/useEffect를 import하는가"는 여전히 "이 모듈이 경계
- * 안에 있어야 하는 컴포넌트/훅인가"를 안정적으로 식별하는 구조적 신호다(forwardRef가
- * 왜 위험한지가 아니라, 이 저장소에서 어떤 파일이 컴포넌트인지를 알아내는 방법으로
- * 쓴다). asChild(Slot 경로)는 소비자가 언제든 켤 수 있는 옵션이라 라이브러리가 미리
- * "이 컴포넌트는 안전하다"고 정적으로 보장할 수 없으므로, 스펙의 결정대로 전부에
+ * 이 코드베이스의 27개 컴포넌트는 예외 없이 forwardRef로 정의되어 있고, useFieldWiring은
+ * react-server 빌드에 없는 useEffect를 쓴다 — 그래서 "react에서 forwardRef/useRef/
+ * useState/useEffect를 import하는가"는 여전히 "이 모듈이 경계 안에 있어야 하는
+ * 컴포넌트/훅인가"를 안정적으로 식별하는 구조적 신호다(forwardRef가 왜 위험한지가
+ * 아니라, 이 저장소에서 어떤 파일이 컴포넌트인지를 알아내는 방법으로 쓴다). asChild(Slot
+ * 경로)는 소비자가 언제든 켤 수 있는 옵션이라 라이브러리가 미리 "이 컴포넌트는 안전하다"고
+ * 정적으로 보장할 수 없으므로, 스펙의 결정대로 컴포넌트 27개 + useFieldWiring 전부에
  * 경계를 둔다.
+ *
+ * Slot.tsx는 이 규칙에서 명시적으로 뺀다(Tier 2 스펙, 2026-08-11). Slot도 forwardRef로
+ * 정의되어 있어 구조적 신호로는 "컴포넌트처럼" 보이지만, 실제로는 다른 컴포넌트가 반드시
+ * 거쳐가는 내부 유틸리티라 별개로 따진다: (1) Slot이 실제로 쓰는 훅은 useMemo뿐이고 이는
+ * react-server 빌드에도 있다, (2) 예전에 Slot이 경계 안에 있어야 했던 진짜 이유는
+ * cloneElement가 ref를 항상 채워 넘겨 Flight 직렬화가 던지는 것이었는데, composeRefs가
+ * 합성할 ref가 없으면 undefined를 반환하도록 고쳐 그 경로 자체가 사라졌다, (3) Slot을
+ * import하는 컴포넌트 5개는 각자 자기 'use client'를 갖고 있어 Slot이 경계를 안 가져도
+ * 클라이언트 경로에서 안전하다. 즉 "forwardRef가 있으면 컴포넌트다"라는 구조적 신호는
+ * 여전히 유효하지만, "컴포넌트라면 무조건 자기 파일에 지시문이 있어야 한다"는 결론은
+ * Slot처럼 그 자체가 최종 소비자 export가 아니고 위험의 근본 원인이 고쳐진 내부
+ * 유틸리티에는 적용하지 않는다 — 이 한 파일만 좁게 예외로 둔다.
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve as resolvePath } from 'node:path'
@@ -36,6 +48,10 @@ import { init, parse } from 'es-module-lexer'
 const ENTRY = resolvePath('dist/index.js')
 const DIRECTIVE_RE = /^['"]use client['"];?$/
 const REACT_TRIGGER_RE = /\b(forwardRef|useRef|useState|useEffect)\b/
+
+// Slot.tsx만의 좁은 예외 — 위 파일 상단 주석 참고. 경로로 특정해서 다른 파일이
+// 우연히 걸리지 않게 한다(예: 이름이 비슷한 파일이 나중에 추가돼도 영향 없음).
+const SLOT_EXEMPTION = resolvePath('dist/utils/Slot.js')
 
 if (!existsSync(ENTRY)) {
   console.error(
@@ -116,7 +132,16 @@ if (triggering.length < MIN_EXPECTED_TRIGGERING) {
 }
 
 let failed = false
+let slotExempted = false
 for (const file of triggering) {
+  if (file === SLOT_EXEMPTION) {
+    // 구조적 신호(forwardRef)로는 걸리지만, 파일 상단 주석에 적은 이유로 지시문을
+    // 요구하지 않는다. 조용히 넘기지 않고 로그로 남겨, 이 예외가 여전히 유효한지
+    // 리뷰 때마다 눈에 보이게 한다.
+    slotExempted = true
+    continue
+  }
+
   const { hasDirective } = analyzeModule(file)
   if (!hasDirective) {
     failed = true
@@ -126,6 +151,17 @@ for (const file of triggering) {
         `client-only 훅을 쓰지만 'use client'로 시작하지 않는다 — 첫 줄: ${JSON.stringify(firstLine)}.`,
     )
   }
+}
+
+if (!slotExempted) {
+  // 예외로 지정한 경로가 이번 빌드에서 아예 안 나타났다는 뜻이다 — Slot.tsx가
+  // 옮겨졌거나 이름이 바뀌었을 수 있으니, 예외가 조용히 무의미해지는 것을 막는다.
+  failed = true
+  console.error(
+    `[verify-use-client] Slot 예외 경로(${SLOT_EXEMPTION})가 도달 가능한 forwardRef 모듈 ` +
+      '목록에 없다 — Slot.tsx가 이동/삭제됐거나 더 이상 forwardRef를 쓰지 않는지 확인하라. ' +
+      '예외가 조용히 죽은 코드가 되는 것을 막기 위해 실패로 처리한다.',
+  )
 }
 
 if (failed) {
@@ -139,5 +175,6 @@ if (failed) {
 
 console.log(
   `[verify-use-client] dist/index.js에서 도달 가능한 모듈 ${visited.size}개 중 forwardRef/` +
-    `client-only 훅을 쓰는 ${triggering.length}개 전부가 'use client'로 시작함을 확인했다.`,
+    `client-only 훅을 쓰는 ${triggering.length}개 중 Slot.tsx(명시적 예외) 1개를 뺀 ` +
+    `${triggering.length - 1}개 전부가 'use client'로 시작함을 확인했다.`,
 )
