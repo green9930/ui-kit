@@ -64,6 +64,8 @@ export { Center } from './components/Center'
 export type { CenterProps } from './components/Center'
 export { Spacer } from './components/Spacer'
 export type { SpacerAxis, SpacerProps } from './components/Spacer'
+export { ScrollArea } from './components/ScrollArea'
+export type { ScrollAreaAxis, ScrollAreaProps } from './components/ScrollArea'
 export type {
   Size,
   ColorScheme,
