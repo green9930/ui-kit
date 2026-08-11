@@ -27,10 +27,17 @@
    Components". `Icon`은 모든 렌더가 `Slot`을 타므로 항상 걸리고, `asChild`를 쓰면
    어느 컴포넌트든 걸린다.
 2. **`react-server` 빌드에 없는 훅.** `useRef`/`useState`/`useEffect`가 없다
-   (`useCallback`/`useMemo`/`useId`/`use`는 있다). `Textarea`와 `Checkbox`가 여기 해당한다.
+   (`useCallback`/`useMemo`/`useId`/`use`는 있다). 실측으로 세어보면 **7개**가 해당한다 —
+   `Avatar`, `Checkbox`, `Image`, `Radio`, `Switch`, `Textarea`, 그리고 `useFieldWiring`
+   (따라서 이를 import하는 `FormField`도).
 
 즉 **모든 컴포넌트가 터지는 게 아니라 일부만** 터진다 — `Text`·`Heading`·`Badge`·
-`Button`·`Input`·`Label`·`FormField`는 Server Component에서 그냥 렌더된다.
+`Button`·`Input`·`Label`은 Server Component에서 그냥 렌더된다.
+
+**2차 정정 (같은 날, 재리뷰).** 위 정정문에도 오류가 두 개 더 있었다. 훅 목록을
+"Textarea와 Checkbox"로 적었으나 실측하면 7개다(위 수정됨). 그리고 아래 범위 절에서
+"Slot은 forwardRef를 안 쓴다"고 적었는데 `Slot.tsx:117`이 쓴다. 같은 문서를 두 번
+고치면서 두 번 다 세어보지 않고 기억으로 적은 결과다.
 
 **결론(`'use client'`를 27개 전부에 붙인다)은 그대로 유효하다.** 어느 컴포넌트가
 `Slot`을 타거나 훅을 쓰게 될지는 앞으로 바뀌고, `asChild`는 소비자가 켜는 것이라
@@ -58,8 +65,8 @@ App Router가 Next.js 기본값이므로 사실상 모든 Next.js 소비자가 �
 ### 범위
 
 - `src/components/*/[Name].tsx` 27개
-- `src/utils/Slot.tsx` — `forwardRef`는 안 쓰지만 `cloneElement`·ref 합성을 하고
-  컴포넌트에서만 쓰인다. 경계 안에 두는 편이 일관적이다.
+- `src/utils/Slot.tsx` — `forwardRef`를 쓰고(`Slot.tsx:117`), 무엇보다 `cloneElement`로
+  `ref`를 무조건 붙이는 실제 크래시 트리거다. 경계 안에 둔다.
 - `src/utils/cx.ts` — 순수 함수라 붙이지 않는다. 서버에서 호출해도 안전하다.
 - `src/components/FormField/useFieldWiring.ts` — 훅이므로 붙인다.
 
