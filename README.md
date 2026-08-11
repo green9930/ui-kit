@@ -3,11 +3,11 @@
 여러 사이드 프로젝트에서 재사용할 React UI 컴포넌트 킷. npm에 공개 배포하며, 소비하는 프로젝트가 어떤 스타일링 스택(Tailwind, CSS Modules, 일반 CSS, styled-components 등)을 쓰든 제약 없이 커스터마이징할 수 있게 설계했다.
 
 - 런타임 의존성 0개. `react`/`react-dom`만 peer dependency.
-- 컴포넌트 27개. 목록은 [아래](#컴포넌트-목록).
+- 컴포넌트 34개(Tier 1 27개 + 레이아웃 7개). 목록은 [아래](#컴포넌트-목록).
 - ESM 전용. **번들러를 쓰는 앱에서는** CSS import 없이 바로 쓸 수 있다 — 각 컴포넌트가
   자기 CSS와 디자인 토큰 스타일시트를 스스로 가져온다. 반대로 번들러를 거치지 않는
   환경에서는 이 자동 import가 그대로 문제가 된다 — [테스트 환경 설정](#테스트-환경-설정) 참고.
-- 배포되는 모든 CSS(토큰 + 컴포넌트 27개)는 `@layer uikit`에 담겨 있다. Tailwind v4를
+- 배포되는 모든 CSS(토큰 + 컴포넌트 34개)는 `@layer uikit`에 담겨 있다. Tailwind v4를
   쓴다면 이것 때문에 **레이어 순서를 반드시 선언해야 한다** —
   [Cascade Layer 설정](#cascade-layer-설정-필수) 참고.
 - 사용하지 않는 컴포넌트의 JS는 항상 트리셰이킹된다. **CSS가 같이 빠지는지는 번들러마다
@@ -49,7 +49,7 @@ function App() {
 @layer theme, base, uikit, utilities;
 ```
 
-**왜 필요한가.** ui-kit이 배포하는 모든 CSS(토큰 + 컴포넌트 27개)는 `@layer uikit`
+**왜 필요한가.** ui-kit이 배포하는 모든 CSS(토큰 + 컴포넌트 34개)는 `@layer uikit`
 안에 있다. CSS 명세상 이름 순서를 선언하지 않은 레이어는 **문서에 그 이름이 처음
 등장한 순서**로 우선순위가 정해진다 — "선언"이든 실제 규칙이 든 `@layer` 블록이든
 상관없이, 그 이름이 처음 나오는 지점이 그 레이어의 위치를 고정한다. ui-kit CSS는
@@ -169,7 +169,7 @@ import { Link } from 'react-router-dom'
 
 `asChild`의 자식은 반드시 React element 하나여야 한다(문자열이나 fragment는 불가).
 
-**`asChild`를 갖는 것은 4개뿐이다** — `Button`, `Link`, `Badge`, `VisuallyHidden`. (`Icon`은 이 목록에 없다 — 토글이 없고 **항상** 자식 `svg`를 클론하는 asChild *전용* 컴포넌트라, 켜고 끌 스위치 자체가 없다.) 나머지는 의도적으로 갖지 않는다. 폼 컨트롤들은 숨긴 native input + 보이는 면 + 라벨을 형제로 렌더해서 복제할 자식 자체가 없고, `Heading`은 `asChild`를 주면 렌더 태그가 소비자 것이 되면서 `aria-level`이 사라져 heading 의미를 잃는다. 한번 공개한 API는 빼는 게 파괴적 변경이라, 확실한 수요가 있는 것만 열었다.
+**`asChild`를 갖는 것은 8개다** — Tier 1의 `Button`, `Link`, `Badge`, `VisuallyHidden`과 [레이아웃](#레이아웃-컴포넌트-tier-2)의 `Stack`, `Grid`, `Container`, `Center`. (`Icon`은 이 목록에 없다 — 토글이 없고 **항상** 자식 `svg`를 클론하는 asChild *전용* 컴포넌트라, 켜고 끌 스위치 자체가 없다.) 나머지는 의도적으로 갖지 않는다. 폼 컨트롤들은 숨긴 native input + 보이는 면 + 라벨을 형제로 렌더해서 복제할 자식 자체가 없고, `Heading`은 `asChild`를 주면 렌더 태그가 소비자 것이 되면서 `aria-level`이 사라져 heading 의미를 잃는다. `Spacer`/`ScrollArea`/`Sticky`는 항상 div 하나뿐이라 시맨틱을 바꿀 이유가 없다. 한번 공개한 API는 빼는 게 파괴적 변경이라, 확실한 수요가 있는 것만 열었다.
 
 ## variant / size / colorScheme
 
@@ -268,7 +268,7 @@ button { font-family: 'Pretendard'; } /* specificity (0,0,1) > (0,0,0) — 항�
 
 ### 2. breakpoint는 런타임에 오버라이드할 수 없다 (아직 쓰이는 곳은 없다)
 
-**현재 27개 컴포넌트 중 breakpoint 미디어쿼리를 쓰는 것은 하나도 없다.**(`Skeleton`이 `prefers-reduced-motion`을, `tokens.css`가 같은 쿼리로 duration 토큰을 다루지만 둘 다 폭과 무관한 사용자 설정 쿼리다.) breakpoint는 예약된 장치이고, 아래는 반응형 동작이 생겼을 때 미리 알아둬야 할 성질이다 — 지금 당장 영향받는 스타일은 없다.
+**현재 34개 컴포넌트 중 breakpoint 미디어쿼리를 쓰는 것은 하나도 없다.**(`Skeleton`이 `prefers-reduced-motion`을, `tokens.css`가 같은 쿼리로 duration 토큰을 다루지만 둘 다 폭과 무관한 사용자 설정 쿼리다.) breakpoint는 예약된 장치이고, 아래는 반응형 동작이 생겼을 때 미리 알아둬야 할 성질이다 — 지금 당장 영향받는 스타일은 없다. [레이아웃 컴포넌트](#레이아웃-컴포넌트-tier-2)가 반응형 prop을 일부러 열지 않은 이유도 이 절이 설명하는 성질과 같은 데서 나온다 — 그쪽 절이 직접 예시를 싣는다.
 
 미디어쿼리는 CSS 커스텀 프로퍼티(`var()`)를 읽지 못한다.
 
@@ -292,9 +292,98 @@ button { font-family: 'Pretendard'; } /* specificity (0,0,1) > (0,0,0) — 항�
 
 - **번들러 없는 Node**(SSR 스모크 테스트 등): CSS를 처리하는 로더가 필요하다.
 
+## 레이아웃 컴포넌트 (Tier 2)
+
+`Stack`, `Grid`, `Container`, `Center`, `Spacer`, `ScrollArea`, `Sticky` 7개.
+Tier 1은 정해진 모양에 variant 몇 개였지만, 이 7개는 **값을 받는다**(`gap`,
+`columns`, `offset` 등). `Box`/`Flex`/`VStack`/`HStack`은 의도적으로 만들지
+않았다 — `Box`는 값 없는 `<div>`이거나 스타일 prop 시스템(이 라이브러리가 거부한
+Chakra식 접근)이 되어야 하고, `Flex`/`VStack`/`HStack`은 `<Stack direction="row">`
+로 충분한 이름만 다른 별칭이라 API가 늘어나는 대가에 값하지 않는다. 상세 스펙은
+`docs/superpowers/specs/2026-08-11-tier2-layout.md` 참고.
+
+### 값은 토큰 키만 받는다 (자유 값 금지)
+
+`gap`(Stack/Grid), `columnGap`/`rowGap`(Grid), `padding`(Container), `size`(Spacer),
+`offset`(Sticky)은 간격 토큰 키(`0`/`1`/`1.5`/`2`/`3`/`4`/`5`/`6`/`8`/`10`/`12`/`16`,
+`--uikit-space-*`와 1:1 대응)만 받는다.
+
+```tsx
+<Stack gap={4} />          // ✅ --uikit-space-4
+<Stack gap="1.5rem" />     // ❌ 타입 에러 — 자유 값은 막혀 있다
+```
+
+자유 값을 열지 않는 이유: 열어두면 디자인 시스템 밖 값이 이 prop 하나로 상시로
+새 들어와 토큰을 만든 이유 자체가 희미해진다. `gap={0}`과 `gap` 생략은 다르다 —
+`0`은 `--uikit-space-0`을 명시적으로 선언하고, 생략은 그 커스텀 프로퍼티 자체를
+선언하지 않아 컴포넌트 CSS의 폴백(보통 0)이 대신 적용된다.
+
+**예외 둘: `Grid.minItemWidth`, `ScrollArea.maxHeight`.** 이 둘만 자유 CSS 길이
+문자열(`"12rem"`, `"400px"`)을 받는다 — "적절한 카드 최소 폭"이나 "적절한 스크롤
+영역 높이"는 콘텐츠마다 다른 인스턴스별 런타임 값이라 유한한 간격 사다리로 미리
+못 박을 수 없기 때문이다(`AspectRatio`의 `ratio`와 같은 성격 — 그쪽도 디자인
+토큰이 아니라 소비자가 매번 다르게 넘기는 값이다). 나머지 모든 간격 prop은 위
+규칙을 예외 없이 따른다.
+
+### `Grid`의 `columns`와 `minItemWidth`
+
+`columns='auto-fill'`은 `minItemWidth`와 함께 써야 한다.
+
+```tsx
+<Grid minItemWidth="12rem" />                     // ✅ 반응형 auto-fill (columns 생략 가능)
+<Grid columns="auto-fill" minItemWidth="12rem" /> // ✅ 위와 완전히 동일
+<Grid columns="auto-fill" />                       // ⚠️ grid-template-columns를 선언하지 않는다(1열로 쌓인다)
+<Grid columns={3} minItemWidth="12rem" />          // columns(숫자)가 항상 이긴다 — minItemWidth는 무시된다
+```
+
+`minItemWidth` 없는 `auto-fill`을 그냥 통과시키지 않는 이유: 하한 없는 `auto-fill`은
+트랙이 무한정 좁아지려 들어 사실상 의미가 없고, 억지 기본 폭을 CSS에 리터럴로
+박아 넣는 것도 이 라이브러리의 "컴포넌트 CSS에 리터럴 치수 금지" 규칙과 부딪힌다.
+
+### 반응형 prop은 없다 — breakpoint 토큰으로 직접 처리한다
+
+`direction={{ base: 'column', md: 'row' }}` 같은 반응형 prop은 만들지 않았다.
+breakpoint마다 변수를 심는 미디어 쿼리를 prop × breakpoint 개수만큼 미리 깔아야
+하고, API 표면도 그만큼 커진다. 이미 있는 breakpoint 값([위 캐베어트](#2-breakpoint는-런타임에-오버라이드할-수-없다-아직-쓰이는-곳은-없다) 참고 — `sm` 640px / `md` 768px / `lg` 1024px / `xl` 1280px, 빌드 타임 고정)으로 소비자가 직접 처리한다:
+
+```css
+.my-hero { display: flex; flex-direction: column; }
+
+@media (min-width: 768px) {
+  .my-hero { flex-direction: row; }
+}
+```
+
+```tsx
+<Stack asChild className="my-hero">
+  <div>{/* ... */}</div>
+</Stack>
+```
+
+### 서버 컴포넌트에서 그대로 렌더된다
+
+7개 전부 훅도 상태도 없어 `'use client'`가 없다 — Server Component에서 그대로
+쓸 수 있다. `asChild`(Stack/Grid/Container/Center에만 있다)로 페이지 껍데기에
+시맨틱 태그를 직접 고를 수 있다:
+
+```tsx
+// app/page.tsx — Server Component, 클라이언트 경계 없이 그대로 렌더된다
+export default function Page() {
+  return (
+    <Container asChild size="lg">
+      <main>
+        <Stack asChild gap={4}>
+          <ul>{/* ... */}</ul>
+        </Stack>
+      </main>
+    </Container>
+  )
+}
+```
+
 ## 컴포넌트 목록
 
-27개. 각 컴포넌트의 prop 표는 Storybook의 Docs 탭에 있다.
+34개(Tier 1 27개 + 레이아웃 7개). 각 컴포넌트의 prop 표는 Storybook의 Docs 탭에 있다.
 
 | 분류 | 컴포넌트 |
 |---|---|
@@ -304,6 +393,7 @@ button { font-family: 'Pretendard'; } /* specificity (0,0,1) > (0,0,0) — 항�
 | Status | `Spinner`, `ProgressBar`, `Skeleton`, `Divider` |
 | Utility | `Image`, `AspectRatio`, `VisuallyHidden` |
 | Composite | `FormField` |
+| Layout | `Stack`, `Grid`, `Container`, `Center`, `Spacer`, `ScrollArea`, `Sticky` |
 
 ## 개발
 

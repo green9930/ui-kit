@@ -1,0 +1,16 @@
+/* font-family만 specificity 0으로 낮춰 소비자의 `div { font-family: ... }`에 양보한다 */
+:where(.center) {
+  font-family: var(--uikit-font-family, inherit);
+}
+
+.center {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* `.center` 뒤에 오는 조건은 `:where()`로 감싸 specificity를 (0,1,0)에 고정한다 */
+.center:where([data-inline]) {
+  display: inline-flex;
+}

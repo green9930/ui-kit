@@ -1,0 +1,59 @@
+/* font-family만 specificity 0으로 낮춰 소비자의 `div { font-family: ... }`에 양보한다 */
+:where(.container) {
+  font-family: var(--uikit-font-family, inherit);
+}
+
+.container {
+  box-sizing: border-box;
+  width: 100%;
+  margin-inline: auto;
+  /*
+   * `padding` 셔쓰핸드 대신 네 방향 롱핸드를 각각 선언한다 — `padding`은 실제
+   * 렌더링에서는 var()를 정상적으로 풀어내지만, getComputedStyle로 캐스케이드
+   * 승자를 확인하려 하면(jsdom) 셔쓰핸드 확장 로직이 var()를 못 풀어 초기값(0)으로
+   * 읽힌다(테스트 확립 사실 — Stack의 `gap`은 예외적으로 이 문제가 없어 셔쓰핸드를
+   * 그대로 썼지만, `padding`은 겪는다). 네 롱핸드를 직접 선언하면 이 문제 자체가
+   * 없어지고(Grid의 column-gap/row-gap과 같은 처방) 소비자 오버레이드 계약도
+   * jsdom에서 그대로 검증할 수 있다.
+   */
+  padding-top: var(--uikit-container-padding, 0);
+  padding-right: var(--uikit-container-padding, 0);
+  padding-bottom: var(--uikit-container-padding, 0);
+  padding-left: var(--uikit-container-padding, 0);
+}
+
+/*
+ * 아래부터 `.container` 뒤에 오는 조건은 전부 `:where()`로 감싸 specificity를
+ * (0,1,0)에 고정한다. 소스 순서: size → state(centered).
+ */
+
+/* ---- size ---- */
+
+.container:where([data-size='sm']) {
+  max-width: var(--uikit-container-sm);
+}
+
+.container:where([data-size='md']) {
+  max-width: var(--uikit-container-md);
+}
+
+.container:where([data-size='lg']) {
+  max-width: var(--uikit-container-lg);
+}
+
+.container:where([data-size='xl']) {
+  max-width: var(--uikit-container-xl);
+}
+
+.container:where([data-size='full']) {
+  max-width: none;
+}
+
+/* ---- centered (state) ----
+ * 기본값(참)은 위 기본 규칙(margin-inline: auto)이 이미 처리한다. false일 때만
+ * data-centered='false'가 붙어 이 규칙이 필요해진다.
+ */
+
+.container:where([data-centered='false']) {
+  margin-inline: 0;
+}

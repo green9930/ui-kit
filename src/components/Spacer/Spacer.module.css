@@ -1,0 +1,45 @@
+/* font-family만 specificity 0으로 낮춰 소비자의 `div { font-family: ... }`에 양보한다.
+   Spacer는 텍스트를 그리지 않지만 규약(Global Constraints)이 모든 컴포넌트 CSS에
+   요구해 그대로 따른다. */
+:where(.spacer) {
+  font-family: var(--uikit-font-family, inherit);
+}
+
+.spacer {
+  box-sizing: border-box;
+  /*
+   * flex-grow: 1로 부모 flex 컨테이너의 남은 공간을 차지한다. flex-basis를 0%로 둬서
+   * 콘텐츠 크기(어차피 없다)가 아니라 growth 비율만으로 크기가 결정되게 한다.
+   * flex-shrink도 1이라(단축 표기 `flex: 1`은 `1 1 0%`) 공간이 부족하면 다른
+   * 아이템과 함께 줄어든다 — Spacer 하나가 좁은 컨테이너를 밀어 넘치게 하지 않는다.
+   *
+   * 부모가 flex가 아니면(block 컨텍스트) 이 선언은 아무 효과가 없고, 내용도 명시적
+   * 치수도 없는 빈 상자는 화면에 아무 자리도 차지하지 않는다 — 의도된 동작이다
+   * (Spacer.tsx 컴포넌트 주석 "하드파트" 참고).
+   */
+  flex: 1 1 0%;
+}
+
+/*
+ * `.spacer` 뒤에 오는 조건은 전부 `:where()`로 감싸 specificity를 (0,1,0)에 고정한다.
+ *
+ * size가 있을 때만(`data-sized`) 고정 치수 규칙이 켜진다 — flex: 1과 명시적 width/
+ * height가 같은 규칙에서 충돌하지 않도록, sized 상태에서는 flex 자체를 꺼서(`flex:
+ * none`) 고정 치수가 grow/shrink로 흔들리지 않게 한다.
+ */
+.spacer:where([data-sized]) {
+  flex: none;
+}
+
+.spacer:where([data-sized][data-axis='horizontal']) {
+  width: var(--uikit-spacer-size);
+}
+
+.spacer:where([data-sized][data-axis='vertical']) {
+  height: var(--uikit-spacer-size);
+}
+
+.spacer:where([data-sized][data-axis='both']) {
+  width: var(--uikit-spacer-size);
+  height: var(--uikit-spacer-size);
+}

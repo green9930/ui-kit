@@ -54,6 +54,20 @@ export { VisuallyHidden } from './components/VisuallyHidden'
 export type { VisuallyHiddenProps } from './components/VisuallyHidden'
 export { FormField } from './components/FormField'
 export type { FormFieldProps } from './components/FormField'
+export { Stack } from './components/Stack'
+export type { StackAlign, StackDirection, StackJustify, StackProps } from './components/Stack'
+export { Grid } from './components/Grid'
+export type { GridAlign, GridColumns, GridJustify, GridProps } from './components/Grid'
+export { Container } from './components/Container'
+export type { ContainerProps, ContainerSize } from './components/Container'
+export { Center } from './components/Center'
+export type { CenterProps } from './components/Center'
+export { Spacer } from './components/Spacer'
+export type { SpacerAxis, SpacerProps } from './components/Spacer'
+export { ScrollArea } from './components/ScrollArea'
+export type { ScrollAreaAxis, ScrollAreaProps } from './components/ScrollArea'
+export { Sticky } from './components/Sticky'
+export type { StickyPosition, StickyProps, StickyZIndex } from './components/Sticky'
 export type {
   Size,
   ColorScheme,
@@ -64,3 +78,4 @@ export type {
   IconSize,
   FontWeight,
 } from './types'
+export type { SpaceToken } from './utils/spaceToken'

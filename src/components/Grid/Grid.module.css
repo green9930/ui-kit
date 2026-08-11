@@ -1,0 +1,81 @@
+/* font-family만 specificity 0으로 낮춰 소비자의 `div { font-family: ... }`에 양보한다 */
+:where(.grid) {
+  font-family: var(--uikit-font-family, inherit);
+}
+
+.grid {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: var(--uikit-grid-template-columns, initial);
+  /*
+   * `gap` 셔쓰핸드 대신 `column-gap`/`row-gap` 롱핸드를 각각 선언한다 — columnGap/
+   * rowGap prop이 gap의 해당 성분만 덮어야 하는데(스펙 §3 prop 표), 두 축을 하나의
+   * `gap` 셔쓰핸드로 합치면 "columnGap만 지정, rowGap은 gap 값 유지" 같은 부분
+   * 오버라이드를 표현할 수 없다. `var()`의 폴백 인자에 또 다른 `var()`를 중첩할 수
+   * 있다는 점을 이용해, columnGap/rowGap이 있으면 그 값을, 없으면 gap 값을, 그마저
+   * 없으면 0을 쓰도록 우선순위를 CSS 안에서 그대로 인코딩했다.
+   */
+  column-gap: var(--uikit-grid-column-gap, var(--uikit-grid-gap, 0));
+  row-gap: var(--uikit-grid-row-gap, var(--uikit-grid-gap, 0));
+}
+
+/*
+ * 아래부터 `.grid` 뒤에 오는 조건은 전부 `:where()`로 감싸 specificity를 (0,1,0)에
+ * 고정한다. 소스 순서: state(align/justify) — Grid는 size/variant/disabled 축이 없다.
+ *
+ * align → align-items 하나뿐이다. justify는 값에 따라 두 프로퍼티로 갈린다(Fix
+ * round 1 I1, Grid.tsx 컴포넌트 주석에 실측 근거) — start/center/end/stretch는
+ * justify-items(셀 안에서 아이템 하나를 옮긴다, 트랙 크기와 무관하게 항상 동작),
+ * between/around/evenly는 justify-content(트랙 사이 여유 공간을 분배 — 이
+ * 컴포넌트가 만드는 두 트랙 생성 모드 모두 `minmax(_, 1fr)`을 써서 여유 공간이
+ * 없을 수 있다는 한계가 남는다)로 나갔다. align은 이 문제가 없어(align-items가
+ * stretch/baseline을 전부 지원) 나눌 이유가 없었다.
+ */
+
+.grid:where([data-align='start']) {
+  align-items: start;
+}
+
+.grid:where([data-align='center']) {
+  align-items: center;
+}
+
+.grid:where([data-align='end']) {
+  align-items: end;
+}
+
+.grid:where([data-align='stretch']) {
+  align-items: stretch;
+}
+
+.grid:where([data-align='baseline']) {
+  align-items: baseline;
+}
+
+.grid:where([data-justify='start']) {
+  justify-items: start;
+}
+
+.grid:where([data-justify='center']) {
+  justify-items: center;
+}
+
+.grid:where([data-justify='end']) {
+  justify-items: end;
+}
+
+.grid:where([data-justify='stretch']) {
+  justify-items: stretch;
+}
+
+.grid:where([data-justify='between']) {
+  justify-content: space-between;
+}
+
+.grid:where([data-justify='around']) {
+  justify-content: space-around;
+}
+
+.grid:where([data-justify='evenly']) {
+  justify-content: space-evenly;
+}
