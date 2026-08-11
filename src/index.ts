@@ -56,6 +56,8 @@ export { FormField } from './components/FormField'
 export type { FormFieldProps } from './components/FormField'
 export { Stack } from './components/Stack'
 export type { StackAlign, StackDirection, StackJustify, StackProps } from './components/Stack'
+export { Grid } from './components/Grid'
+export type { GridAlign, GridColumns, GridJustify, GridProps } from './components/Grid'
 export type {
   Size,
   ColorScheme,
