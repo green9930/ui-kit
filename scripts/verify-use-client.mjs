@@ -23,23 +23,28 @@
  * 이 코드베이스의 27개 컴포넌트는 예외 없이 forwardRef로 정의되어 있고, useFieldWiring은
  * react-server 빌드에 없는 useEffect를 쓴다 — 그래서 "react에서 forwardRef/useRef/
  * useState/useEffect를 import하는가"는 여전히 "이 모듈이 경계 안에 있어야 하는
- * 컴포넌트/훅인가"를 안정적으로 식별하는 구조적 신호다(forwardRef가 왜 위험한지가
- * 아니라, 이 저장소에서 어떤 파일이 컴포넌트인지를 알아내는 방법으로 쓴다). asChild(Slot
- * 경로)는 소비자가 언제든 켤 수 있는 옵션이라 라이브러리가 미리 "이 컴포넌트는 안전하다"고
- * 정적으로 보장할 수 없으므로, 스펙의 결정대로 컴포넌트 27개 + useFieldWiring 전부에
- * 경계를 둔다.
+ * 컴포넌트/훅인가"를 안정적으로 식별하는 구조적 신호다.
  *
- * Slot.tsx는 이 규칙에서 명시적으로 뺀다(Tier 2 스펙, 2026-08-11). Slot도 forwardRef로
- * 정의되어 있어 구조적 신호로는 "컴포넌트처럼" 보이지만, 실제로는 다른 컴포넌트가 반드시
- * 거쳐가는 내부 유틸리티라 별개로 따진다: (1) Slot이 실제로 쓰는 훅은 useMemo뿐이고 이는
- * react-server 빌드에도 있다, (2) 예전에 Slot이 경계 안에 있어야 했던 진짜 이유는
- * cloneElement가 ref를 항상 채워 넘겨 Flight 직렬화가 던지는 것이었는데, composeRefs가
- * 합성할 ref가 없으면 undefined를 반환하도록 고쳐 그 경로 자체가 사라졌다, (3) Slot을
- * import하는 컴포넌트 5개는 각자 자기 'use client'를 갖고 있어 Slot이 경계를 안 가져도
- * 클라이언트 경로에서 안전하다. 즉 "forwardRef가 있으면 컴포넌트다"라는 구조적 신호는
- * 여전히 유효하지만, "컴포넌트라면 무조건 자기 파일에 지시문이 있어야 한다"는 결론은
- * Slot처럼 그 자체가 최종 소비자 export가 아니고 위험의 근본 원인이 고쳐진 내부
- * 유틸리티에는 적용하지 않는다 — 이 한 파일만 좁게 예외로 둔다.
+ * Slot 예외를 파일 경로로 하드코딩했던 버전은 리뷰(Fix round 1, I1/I2)에서 두 구멍이
+ * 드러났다: (1) `analyzeModule`이 네 토큰을 하나의 boolean으로 뭉개서, Slot.tsx에
+ * useEffect를 추가해도(react-server에 없는 진짜 client-only 훅인데도) 경로만 보고
+ * 넘어가 빌드가 그대로 통과했다 — 실측 확인. (2) 경로 하드코딩은 이 파일 하나만
+ * 봐줄 뿐이라, Tier 2 레이아웃 컴포넌트(스펙상 지시문 없이 forwardRef만 쓴다)가
+ * 추가되는 순간 또 걸린다 — 매번 새 컴포넌트마다 경로를 추가해야 하는 규칙은
+ * 규칙이 아니다.
+ *
+ * 그래서 예외를 "무엇을 가리키는가"가 아니라 "무엇이 참인가"로 바꿨다: 이 모듈이
+ * 실제로 촉발한 react 트리거가 forwardRef 하나뿐이고 useRef/useState/useEffect
+ * 중 어느 것도 안 쓴다면, 지시문을 요구하지 않는다. forwardRef는 react-server
+ * 빌드에 있고(실측 확인) 컴포넌트인지 식별하는 구조적 신호로만 쓰이므로, 그
+ * 신호 하나만 걸린 모듈은 애초에 경계를 요구할 근거가 없다 — Slot이 그 성질을
+ * 만족해서 빠지는 것이지, "Slot이라서" 빠지는 게 아니다. useRef/useState/useEffect
+ * 중 하나라도 같이 걸리면(예: Slot에 useEffect가 생기면, 또는 Textarea처럼 원래도
+ * client-only 훅을 쓰면) 이 모듈은 예외 대상에서 즉시 빠지고 지시문을 요구한다.
+ * asChild(Slot 경로)는 소비자가 언제든 켤 수 있는 옵션이라 라이브러리가 미리
+ * "이 컴포넌트는 안전하다"고 정적으로 보장할 수 없으므로, 이 성질을 만족하지 않는
+ * 모듈에는(client-only 훅을 실제로 쓰는 모든 컴포넌트 포함) 스펙의 결정대로 여전히
+ * 경계를 둔다.
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve as resolvePath } from 'node:path'
@@ -47,11 +52,14 @@ import { init, parse } from 'es-module-lexer'
 
 const ENTRY = resolvePath('dist/index.js')
 const DIRECTIVE_RE = /^['"]use client['"];?$/
-const REACT_TRIGGER_RE = /\b(forwardRef|useRef|useState|useEffect)\b/
 
-// Slot.tsx만의 좁은 예외 — 위 파일 상단 주석 참고. 경로로 특정해서 다른 파일이
-// 우연히 걸리지 않게 한다(예: 이름이 비슷한 파일이 나중에 추가돼도 영향 없음).
-const SLOT_EXEMPTION = resolvePath('dist/utils/Slot.js')
+// react-server 빌드에 없는(=실행 시점에 진짜 client 경계가 필요한) 훅들. forwardRef는
+// 일부러 여기 넣지 않는다 — react-server 빌드에도 있어서(실측 확인) 그 자체로는
+// 경계가 필요하다는 증거가 아니고, "이 모듈이 컴포넌트인가"를 알아내는 구조적
+// 신호로만 쓴다(아래 REACT_TRIGGER_NAMES 참고).
+const CLIENT_ONLY_HOOKS = ['useRef', 'useState', 'useEffect']
+const REACT_TRIGGER_NAMES = ['forwardRef', ...CLIENT_ONLY_HOOKS]
+const REACT_TRIGGER_RE = new RegExp(`\\b(${REACT_TRIGGER_NAMES.join('|')})\\b`)
 
 if (!existsSync(ENTRY)) {
   console.error(
@@ -72,7 +80,9 @@ function analyzeModule(file) {
   const [imports] = parse(source)
 
   const relativeSpecifiers = []
-  let triggersClientBoundary = false
+  // boolean 하나로 뭉개지 않고, 실제로 걸린 토큰 이름을 그대로 들고 있는다 — 그래야
+  // "forwardRef만 걸렸는가, 아니면 client-only 훅도 같이 걸렸는가"를 나중에 구분할 수 있다.
+  const reactTriggers = new Set()
 
   for (const imp of imports) {
     const specifier = imp.n
@@ -82,7 +92,9 @@ function analyzeModule(file) {
       // 이 import 구문 전체 텍스트만 떼어내 검사한다 — 파일 전체를 정규식으로 훑는 게
       // 아니라 es-module-lexer가 구조적으로 찾아낸 import 문 하나로 범위를 좁혔다.
       const statementText = source.slice(imp.ss, imp.se)
-      if (REACT_TRIGGER_RE.test(statementText)) triggersClientBoundary = true
+      for (const name of REACT_TRIGGER_NAMES) {
+        if (new RegExp(`\\b${name}\\b`).test(statementText)) reactTriggers.add(name)
+      }
       continue
     }
 
@@ -94,7 +106,17 @@ function analyzeModule(file) {
   const firstLine = source.split('\n', 1)[0]?.trim() ?? ''
   const hasDirective = DIRECTIVE_RE.test(firstLine)
 
-  const result = { relativeSpecifiers, triggersClientBoundary, hasDirective }
+  // forwardRef 하나만 걸리고 client-only 훅은 하나도 안 걸린 모듈은 지시문을
+  // 요구하지 않는다 — 파일 경로가 아니라 이 술어(predicate)가 예외의 유일한 근거다.
+  const isForwardRefOnly = reactTriggers.has('forwardRef') && !CLIENT_ONLY_HOOKS.some((h) => reactTriggers.has(h))
+
+  const result = {
+    relativeSpecifiers,
+    triggersClientBoundary: reactTriggers.size > 0,
+    reactTriggers,
+    hasDirective,
+    isForwardRefOnly,
+  }
   moduleCache.set(file, result)
   return result
 }
@@ -132,17 +154,18 @@ if (triggering.length < MIN_EXPECTED_TRIGGERING) {
 }
 
 let failed = false
-let slotExempted = false
+const exemptedFiles = []
 for (const file of triggering) {
-  if (file === SLOT_EXEMPTION) {
-    // 구조적 신호(forwardRef)로는 걸리지만, 파일 상단 주석에 적은 이유로 지시문을
-    // 요구하지 않는다. 조용히 넘기지 않고 로그로 남겨, 이 예외가 여전히 유효한지
-    // 리뷰 때마다 눈에 보이게 한다.
-    slotExempted = true
+  const { hasDirective, isForwardRefOnly } = analyzeModule(file)
+
+  if (isForwardRefOnly) {
+    // forwardRef 말고는 아무 client-only 훅도 안 쓴다 — 지시문 없이도 안전하다.
+    // 조용히 넘기지 않고 목록에 남겨, 아래에서 이 예외가 여전히 뭔가에 실제로
+    // 적용되고 있는지(죽은 규칙이 아닌지) 확인한다.
+    exemptedFiles.push(file)
     continue
   }
 
-  const { hasDirective } = analyzeModule(file)
   if (!hasDirective) {
     failed = true
     const firstLine = readFileSync(file, 'utf8').split('\n', 1)[0]
@@ -153,14 +176,16 @@ for (const file of triggering) {
   }
 }
 
-if (!slotExempted) {
-  // 예외로 지정한 경로가 이번 빌드에서 아예 안 나타났다는 뜻이다 — Slot.tsx가
-  // 옮겨졌거나 이름이 바뀌었을 수 있으니, 예외가 조용히 무의미해지는 것을 막는다.
+if (exemptedFiles.length === 0) {
+  // forwardRef만 걸린 모듈이 하나도 없다는 뜻이다 — Slot.tsx가 새 client-only 훅을
+  // 얻어서 더 이상 이 성질을 만족하지 않게 됐거나(예: useEffect 추가), 그래프 순회가
+  // Slot.tsx까지 닿지 못했거나. 둘 다 "이 예외가 지금 아무 데도 적용되지 않는다"는
+  // 뜻이라 조용히 넘어가지 않고 실패로 처리한다 — 죽은 예외를 죽은 채로 놔두지 않는다.
   failed = true
   console.error(
-    `[verify-use-client] Slot 예외 경로(${SLOT_EXEMPTION})가 도달 가능한 forwardRef 모듈 ` +
-      '목록에 없다 — Slot.tsx가 이동/삭제됐거나 더 이상 forwardRef를 쓰지 않는지 확인하라. ' +
-      '예외가 조용히 죽은 코드가 되는 것을 막기 위해 실패로 처리한다.',
+    '[verify-use-client] forwardRef만 쓰고 client-only 훅은 안 쓰는 모듈이 하나도 없다 — ' +
+      'Slot.tsx가 새 client-only 훅(useRef/useState/useEffect)을 얻어서 더 이상 예외 대상이 ' +
+      '아니게 됐는지, 혹은 그래프 순회가 Slot.tsx까지 닿지 못하는지 확인하라.',
   )
 }
 
@@ -168,13 +193,14 @@ if (failed) {
   console.error(
     '\n[verify-use-client] 클라이언트 경계 검증 실패 — dist/index.js가 실제로 끌어오는 파일 중 ' +
       "일부가 'use client' 없이 방출됐다. rollupOptions.output.preserveModules가 꺼졌는지, " +
-      '또는 공유 청크가 다시 생겨 지시문이 파사드에만 남았는지 확인하라. 빌드를 중단한다.',
+      '또는 공유 청크가 다시 생겨 지시문이 파사드에만 남았는지, 혹은 forwardRef만 쓰는 줄 알았던 ' +
+      '모듈이 실제로는 client-only 훅도 같이 쓰는지 확인하라. 빌드를 중단한다.',
   )
   process.exit(1)
 }
 
 console.log(
   `[verify-use-client] dist/index.js에서 도달 가능한 모듈 ${visited.size}개 중 forwardRef/` +
-    `client-only 훅을 쓰는 ${triggering.length}개 중 Slot.tsx(명시적 예외) 1개를 뺀 ` +
-    `${triggering.length - 1}개 전부가 'use client'로 시작함을 확인했다.`,
+    `client-only 훅을 쓰는 ${triggering.length}개 중 forwardRef만 쓰는 ${exemptedFiles.length}개를 뺀 ` +
+    `${triggering.length - exemptedFiles.length}개 전부가 'use client'로 시작함을 확인했다.`,
 )

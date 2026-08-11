@@ -1,8 +1,19 @@
-import { createRef } from 'react'
+import { cloneElement, createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { composeRefs, Slot } from './Slot'
+
+// ESM에서는 모듈 namespace가 configurable하지 않아 vi.spyOn(React, 'cloneElement')로
+// 직접 스파이할 수 없다("Cannot redefine property", 실측 확인) — 그래서 'react' 모듈
+// 자체를 vi.mock으로 감싸, cloneElement만 실제 구현을 그대로 호출하는 vi.fn으로
+// 바꿔치기한다. Slot.tsx도 같은 그래프 안에서 'react'를 import하므로 이 목이 그대로
+// 적용되고, 다른 모든 named export(createRef, forwardRef, useMemo, ...)는 원본 그대로라
+// 나머지 테스트의 동작에는 영향이 없다.
+vi.mock('react', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react')>()
+  return { ...actual, cloneElement: vi.fn(actual.cloneElement) }
+})
 
 describe('Slot', () => {
   it('renders the child element instead of a wrapper', () => {
@@ -239,10 +250,44 @@ describe('composeRefs', () => {
     expect(composed).toBeUndefined()
   })
 
-  it('renders through Slot with no ref key reaching the cloned child when neither ref is present', () => {
-    // composeRefs 단위 테스트를 넘어, Slot을 실제로 렌더링해도 같은 계약이 지켜지는지
-    // 확인한다: forwardedRef도 childRef도 없으면 자식은 평범하게 렌더되고, 이 경로에서
-    // 크래시나 경고 없이 통과한다(Server Component 직렬화 실패의 원인이 바로 이 지점이었다).
+  it('passes ref: undefined to cloneElement when neither ref is present (Flight 계약의 실제 지점)', () => {
+    // 리뷰 미노트: 태그 이름만 확인하는 테스트는 변경 전 구현에도 그냥 통과한다 —
+    // cloneElement가 (동작은 무해한) 함수 ref를 붙여도 렌더링된 DOM은 똑같아 보이기
+    // 때문이다. 실제로 지켜야 할 계약은 "cloneElement가 받는 config.ref 값"이므로
+    // (위 vi.mock으로 감싼) cloneElement 자체를 확인한다.
+    const cloneElementMock = vi.mocked(cloneElement)
+    cloneElementMock.mockClear()
+
+    render(
+      <Slot data-testid="slot">
+        <button>확인</button>
+      </Slot>,
+    )
+
+    expect(cloneElementMock).toHaveBeenCalledTimes(1)
+    const [, config] = cloneElementMock.mock.calls[0]!
+    expect((config as { ref?: unknown }).ref).toBeUndefined()
+  })
+
+  it('still passes a callable ref to cloneElement when a ref is present (대조군)', () => {
+    // 위 테스트가 "항상 undefined를 본다"는 착시가 아님을 보인다 — forwardedRef가
+    // 있으면 지금도 config.ref가 실제 함수여야 한다.
+    const cloneElementMock = vi.mocked(cloneElement)
+    cloneElementMock.mockClear()
+    const slotRef = createRef<HTMLButtonElement>()
+
+    render(
+      <Slot ref={slotRef}>
+        <button>확인</button>
+      </Slot>,
+    )
+
+    expect(cloneElementMock).toHaveBeenCalledTimes(1)
+    const [, config] = cloneElementMock.mock.calls[0]!
+    expect(typeof (config as { ref?: unknown }).ref).toBe('function')
+  })
+
+  it('renders the plain child normally when neither ref is present (동작 회귀 없음)', () => {
     const { container } = render(
       <Slot data-testid="slot">
         <button>확인</button>
