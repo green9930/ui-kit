@@ -262,6 +262,27 @@ WCAG 2.4.11의 3:1에 못 미친다.
 만족시킬 수 있다. 지금 사이클에서는 하지 않는다 — 두 danger 토큰의 관계를
 바꾸는 일은 이 색 축을 쓰는 모든 컴포넌트에 영향을 주는 별도 결정이다.
 
+## `.focus()` 직후 `getComputedStyle`은 transition의 t=0 값을 본다 (cascade layer 사이클, 2026-08-11)
+
+`:focus-visible`은 스크립트로 `.focus()`를 호출해도 텍스트 입력류 엘리먼트에서는
+정상적으로 매칭된다 — `element.matches(':focus-visible')`이 `true`를 돌려주고,
+`:has(input:focus-visible)` 같은 규칙도 실제로 걸린다. 문제는 그 다음 줄이다:
+`.focus()`를 호출한 **바로 다음 줄**에서 `getComputedStyle`을 읽으면, `border-color`/
+`box-shadow`처럼 `transition`이 걸린 속성은 이제 막 시작된 애니메이션의 **t=0(전이 시작
+직전) 값**을 관측하게 된다 — 이 저장소의 `.group`(Input/Textarea)은
+`transition: border-color, box-shadow`를 갖고 있어 정확히 이 함정에 걸린다.
+
+관찰되는 증상이 "규칙이 안 걸렸다"와 똑같아서 원인을 가리키기 어렵다: 배경/테두리
+색이 기대한 값이 아니라 이전 상태 값(또는 그 중간값)으로 보인다. jsdom이 아니라
+**실제 Chrome에서도** 재현된다 — jsdom의 한계(§ 아래 항목들)와는 다른 범주의 함정이다.
+
+**해법은 전이가 끝날 시간을 준 뒤에 읽는 것이다** — 실제 사용자 흐름(키보드 Tab 등)으로
+포커스를 옮기고 나서 `requestAnimationFrame` 한두 번 또는 transition duration만큼
+기다린 뒤 `getComputedStyle`을 호출하면 안정된 최종 값을 읽는다. 이 저장소에서 이
+함정이 **세 번째로** 나왔다 — 매번 "규칙이 안 걸린다"는 오진으로 이어질 뻔했으므로,
+`:focus-visible`/`:hover`/`:active` 등 transition이 걸린 상태 전환을 실측할 때는
+습관적으로 안정화를 기다리는 단계를 넣는다.
+
 ## jsdom은 `var()` 참조 문자열을 돌려줄 뿐 실제 색으로 계산하지 않는다 — 토큰 충돌을 못 잡는다 (2026-08-10)
 
 이 사이클의 C1(라운드 2)과 C3(라운드 3)는 둘 다 같은 결함 종류였다: 이름이 다른
