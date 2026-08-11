@@ -237,6 +237,17 @@
   --uikit-skeleton-size-circle: 40px;
   --uikit-skeleton-size-rect: 40px;
   --uikit-skeleton-size-text: 1em;
+
+  /*
+   * Container의 size별 max-width(Tier 2 스펙 §3). media.css의 breakpoint 값(640/768/
+   * 1024/1280)과 숫자가 같다 — Container가 "이 breakpoint에서 본문이 도달할 수 있는
+   * 최대 폭"을 그대로 잡아주는 게 목적이라 두 축이 우연이 아니라 의도적으로 같다.
+   * `full`은 토큰이 없다 — max-width: none이라 참조할 치수 자체가 없다.
+   */
+  --uikit-container-sm: 640px;
+  --uikit-container-md: 768px;
+  --uikit-container-lg: 1024px;
+  --uikit-container-xl: 1280px;
 }
 
 @media (prefers-reduced-motion: reduce) {
