@@ -41,7 +41,7 @@
     "./package.json": "./package.json"
   },
   "scripts": {
-    "build": "tsc --noEmit && vite build && node scripts/verify-layer-uikit.mjs",
+    "build": "tsc --noEmit && vite build && node scripts/verify-layer-uikit.mjs && node scripts/verify-use-client.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "storybook": "storybook dev -p 6006",

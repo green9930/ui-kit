@@ -1,3 +1,10 @@
+'use client'
+
+// 이 파일은 모듈 최상위에서 forwardRef를 호출한다. React 패키지의 react-server
+// 진입점(Server Component가 쓰는 조건부 export)에는 forwardRef가 없어서(실측 확인),
+// Server Component가 이 파일을 import하면 그 지점에서 바로 터진다. 클라이언트 경계를
+// 컴포넌트가 직접 선언해 소비자가 자기 파일에 'use client'를 붙여 우회할 필요를 없앤다.
+
 import { forwardRef, type ElementType, type HTMLAttributes } from 'react'
 import { cx } from '../../utils/cx'
 import '../../styles/tokens.css'

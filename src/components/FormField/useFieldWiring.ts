@@ -1,3 +1,9 @@
+'use client'
+
+// 훅(useEffect 등 클라이언트 전용 훅을 씀)이라 컴포넌트와 같은 경계 안에 둔다.
+// FormField에서만 쓰이지만, 별도 모듈이라 FormField의 'use client'만으로는
+// 이 파일을 직접 import하는 경로(예: 테스트)를 보장하지 않는다.
+
 import {
   Children,
   Fragment,

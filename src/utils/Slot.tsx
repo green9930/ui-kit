@@ -1,3 +1,10 @@
+'use client'
+
+// Slot 자체는 forwardRef를 호출하지 않지만 cloneElement와 ref 합성(composeRefs)을
+// 하고, 오직 컴포넌트(모두 클라이언트 경계 안)에서만 쓰인다. 경계를 컴포넌트 단위로
+// 두는 이상 Slot도 같이 묶어야 일관적이다 — 반쪽만 서버에서 import 가능한 상태로
+// 남기면 다음에 이 파일을 직접 import하는 코드가 나왔을 때 또 같은 문제가 재발한다.
+
 import {
   cloneElement,
   forwardRef,
