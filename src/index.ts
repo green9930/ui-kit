@@ -60,6 +60,8 @@ export { Grid } from './components/Grid'
 export type { GridAlign, GridColumns, GridJustify, GridProps } from './components/Grid'
 export { Container } from './components/Container'
 export type { ContainerProps, ContainerSize } from './components/Container'
+export { Center } from './components/Center'
+export type { CenterProps } from './components/Center'
 export type {
   Size,
   ColorScheme,
