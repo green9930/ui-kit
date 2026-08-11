@@ -62,6 +62,8 @@ export { Container } from './components/Container'
 export type { ContainerProps, ContainerSize } from './components/Container'
 export { Center } from './components/Center'
 export type { CenterProps } from './components/Center'
+export { Spacer } from './components/Spacer'
+export type { SpacerAxis, SpacerProps } from './components/Spacer'
 export type {
   Size,
   ColorScheme,
