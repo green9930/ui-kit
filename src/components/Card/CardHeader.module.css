@@ -6,16 +6,26 @@
 .header {
   box-sizing: border-box;
   /*
-   * `padding` 숏핸드 대신 네 방향 롱핸드를 선언한다 — var()를 담은 숏핸드는 jsdom이
-   * 확장하지 못해 캐스케이드 승자를 확인할 수 없다(Container.module.css:10-22의 처방).
-   * 폴백이 0이 아니라 --uikit-card-padding인 것이 Container와 다른 점이다: 미지정이
-   * "여백 없음"이 아니라 "카드 기본 여백"이어야 하고, padding={0}은 인라인으로
-   * var(--uikit-space-0)을 선언해 이 폴백을 덮는다.
+   * 기본 여백을 `var(--uikit-card-header-padding, var(--uikit-card-padding))`처럼
+   * **폴백**으로 두지 않고 클래스 자신이 커스텀 프로퍼티를 직접 선언한다. 커스텀
+   * 프로퍼티는 상속되기 때문이다 — 폴백 방식이면 padding을 준 바깥 CardHeader/CardBody
+   * 안에 같은 종류의 컴포넌트가 중첩될 때(카드 안의 카드 목록처럼) 안쪽이 자기 prop을
+   * 주지 않았는데도 바깥에서 인라인으로 선언된 값을 상속받아 조용히 그 여백으로
+   * 렌더된다(실측: 바깥 padding={12} → 안쪽이 48px). 여기서 클래스가 값을 직접 선언하면
+   * 안쪽 엘리먼트는 자기 클래스 규칙에서 값을 받아 상속값이 애초에 도달하지 못한다.
+   * 이름을 컴포넌트마다 나눈 것(header/body/footer)은 종류가 다른 중첩만 막고 같은
+   * 종류의 중첩은 못 막는다 — 그쪽이 더 흔한 구성이다.
+   *
+   * `padding` prop을 주면 인라인 style이 같은 프로퍼티를 선언해 이 규칙을 이긴다.
+   *
+   * padding 자체는 `padding` 숏핸드 대신 네 방향 롱핸드로 쓴다 — var()를 담은 숏핸드는
+   * jsdom이 확장하지 못해 캐스케이드 승자를 확인할 수 없다(Container.module.css:10-22).
    */
-  padding-top: var(--uikit-card-header-padding, var(--uikit-card-padding));
-  padding-right: var(--uikit-card-header-padding, var(--uikit-card-padding));
-  padding-bottom: var(--uikit-card-header-padding, var(--uikit-card-padding));
-  padding-left: var(--uikit-card-header-padding, var(--uikit-card-padding));
+  --uikit-card-header-padding: var(--uikit-card-padding);
+  padding-top: var(--uikit-card-header-padding);
+  padding-right: var(--uikit-card-header-padding);
+  padding-bottom: var(--uikit-card-header-padding);
+  padding-left: var(--uikit-card-header-padding);
   /* 구분선. border-bottom 숏핸드는 위와 같은 이유로 쓰지 않는다 */
   border-bottom-style: solid;
   border-bottom-width: var(--uikit-border-width-thin);

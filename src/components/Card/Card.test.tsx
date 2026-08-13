@@ -93,24 +93,54 @@ describe('Card', () => {
     }
   })
 
-  // Layer 2(className) 회귀 테스트 — .card[data-variant='x']처럼 컴파운드로 남으면
-  // (0,2,0)이라 소비자의 단일 class가 항상 진다.
-  it('lets a consumer class win over the internal variant rule', () => {
-    render(
-      <Card variant="filled" className="consumer-card-override">
-        덮어쓰기
-      </Card>,
-    )
-    const card = screen.getByText('덮어쓰기')
-    expect(getComputedStyle(card).backgroundColor).toBe('var(--uikit-color-surface-subtle)')
+  /*
+   * Layer 2(className) 회귀 테스트 — .card[data-variant='x']처럼 컴파운드로 남으면
+   * (0,2,0)이라 소비자의 단일 class가 항상 진다.
+   *
+   * 리뷰 1라운드 — 전에는 filled 하나만 확인했다. 리뷰어가 outline 규칙에서 :where()를
+   * 떼어냈는데 스위트가 전부 초록이었다. outline은 **기본 variant**라 가장 많이 쓰이는
+   * 규칙이고, 그게 (0,2,0)으로 퇴행하면 소비자가 카드 테두리 색을 못 바꾼다. variant
+   * 규칙 세 개가 각자 실제로 선언하는 속성으로 셋 다 확인한다.
+   */
+  it.each([
+    {
+      variant: 'outline' as const,
+      property: 'borderTopColor' as const,
+      internal: 'var(--uikit-color-border)',
+      consumerCss: 'border-top-color: rgb(1, 2, 3)',
+    },
+    {
+      variant: 'elevated' as const,
+      property: 'boxShadow' as const,
+      internal: 'var(--uikit-shadow-md)',
+      consumerCss: 'box-shadow: 0 0 0 1px rgb(1, 2, 3)',
+    },
+    {
+      variant: 'filled' as const,
+      property: 'backgroundColor' as const,
+      internal: 'var(--uikit-color-surface-subtle)',
+      consumerCss: 'background-color: rgb(1, 2, 3)',
+    },
+  ])(
+    'lets a consumer class win over the internal $variant variant rule',
+    ({ variant, property, internal, consumerCss }) => {
+      render(
+        <Card variant={variant} className="consumer-card-override">
+          덮어쓰기
+        </Card>,
+      )
+      const card = screen.getByText('덮어쓰기')
+      expect(getComputedStyle(card)[property]).toBe(internal)
 
-    const consumerStyle = document.createElement('style')
-    consumerStyle.setAttribute('data-test-consumer-style', '')
-    consumerStyle.textContent = `.consumer-card-override { background-color: rgb(1, 2, 3); }`
-    document.head.appendChild(consumerStyle)
+      const consumerStyle = document.createElement('style')
+      consumerStyle.setAttribute('data-test-consumer-style', '')
+      consumerStyle.textContent = `.consumer-card-override { ${consumerCss}; }`
+      document.head.appendChild(consumerStyle)
 
-    expect(getComputedStyle(card).backgroundColor).toBe('rgb(1, 2, 3)')
-  })
+      expect(getComputedStyle(card)[property]).not.toBe(internal)
+      expect(getComputedStyle(card)[property]).toContain('rgb(1, 2, 3)')
+    },
+  )
 
   it('renders <article> in place of the wrapper when asChild is set', () => {
     render(

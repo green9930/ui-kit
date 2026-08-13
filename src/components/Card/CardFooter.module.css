@@ -6,13 +6,18 @@
 .footer {
   box-sizing: border-box;
   /*
+   * 기본값을 `var(..., 폴백)`의 폴백이 아니라 **클래스 자신의 선언**으로 둔다 —
+   * 이유는 CardHeader.module.css의 같은 자리 주석 참고(중첩 시 상속 누수).
+   */
+  --uikit-card-footer-padding: var(--uikit-card-padding);
+  /*
    * `padding` 숏핸드 대신 네 방향 롱핸드 — 이유는 CardHeader.module.css의 같은 자리
    * 주석과 Container.module.css:10-22 참고.
    */
-  padding-top: var(--uikit-card-footer-padding, var(--uikit-card-padding));
-  padding-right: var(--uikit-card-footer-padding, var(--uikit-card-padding));
-  padding-bottom: var(--uikit-card-footer-padding, var(--uikit-card-padding));
-  padding-left: var(--uikit-card-footer-padding, var(--uikit-card-padding));
+  padding-top: var(--uikit-card-footer-padding);
+  padding-right: var(--uikit-card-footer-padding);
+  padding-bottom: var(--uikit-card-footer-padding);
+  padding-left: var(--uikit-card-footer-padding);
   /* 구분선은 위쪽에 그린다(헤더의 거울상). border-top 숏핸드는 var() 확장 문제로 쓰지 않는다 */
   border-top-style: solid;
   border-top-width: var(--uikit-border-width-thin);
