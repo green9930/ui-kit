@@ -169,7 +169,7 @@ import { Link } from 'react-router-dom'
 
 `asChild`의 자식은 반드시 React element 하나여야 한다(문자열이나 fragment는 불가).
 
-**`asChild`를 갖는 것은 8개다** — Tier 1의 `Button`, `Link`, `Badge`, `VisuallyHidden`과 [레이아웃](#레이아웃-컴포넌트-tier-2)의 `Stack`, `Grid`, `Container`, `Center`. (`Icon`은 이 목록에 없다 — 토글이 없고 **항상** 자식 `svg`를 클론하는 asChild *전용* 컴포넌트라, 켜고 끌 스위치 자체가 없다.) 나머지는 의도적으로 갖지 않는다. 폼 컨트롤들은 숨긴 native input + 보이는 면 + 라벨을 형제로 렌더해서 복제할 자식 자체가 없고, `Heading`은 `asChild`를 주면 렌더 태그가 소비자 것이 되면서 `aria-level`이 사라져 heading 의미를 잃는다. `Spacer`/`ScrollArea`/`Sticky`는 항상 div 하나뿐이라 시맨틱을 바꿀 이유가 없다. 한번 공개한 API는 빼는 게 파괴적 변경이라, 확실한 수요가 있는 것만 열었다.
+**`asChild`를 갖는 것은 12개다** — Tier 1의 `Button`, `Link`, `Badge`, `VisuallyHidden`, [레이아웃](#레이아웃-컴포넌트-tier-2)의 `Stack`, `Grid`, `Container`, `Center`, 그리고 [표면](#표면-컴포넌트-card)의 `Card`, `CardHeader`, `CardBody`, `CardFooter`. (`Icon`은 이 목록에 없다 — 토글이 없고 **항상** 자식 `svg`를 클론하는 asChild *전용* 컴포넌트라, 켜고 끌 스위치 자체가 없다.) 나머지는 의도적으로 갖지 않는다. 폼 컨트롤들은 숨긴 native input + 보이는 면 + 라벨을 형제로 렌더해서 복제할 자식 자체가 없고, `Heading`은 `asChild`를 주면 렌더 태그가 소비자 것이 되면서 `aria-level`이 사라져 heading 의미를 잃는다. `Spacer`/`ScrollArea`/`Sticky`는 항상 div 하나뿐이라 시맨틱을 바꿀 이유가 없다. 한번 공개한 API는 빼는 게 파괴적 변경이라, 확실한 수요가 있는 것만 열었다.
 
 ## variant / size / colorScheme
 
@@ -381,9 +381,49 @@ export default function Page() {
 }
 ```
 
+## 표면 컴포넌트 (Card)
+
+`Card`, `CardHeader`, `CardBody`, `CardFooter`. 배경·테두리·반경·그림자를 그리는
+첫 컴포넌트들이다(그 전까지는 카드 하나 그리려면 소비자가 매번 직접 썼다).
+
+```tsx
+<Card variant="elevated">
+  <CardHeader>결제 정보</CardHeader>
+  <CardBody>카드 번호와 청구지 주소를 확인하세요.</CardBody>
+  <CardFooter divider={false}>마지막 수정: 어제</CardFooter>
+</Card>
+```
+
+`variant`는 `outline`(기본) / `elevated` / `filled`다. Badge·Tag의 동명 축과 **의미가
+다르다** — 저기서는 색 농도(`solid`가 꽉 찬 배경)지만 Card에서는 떠 있는 정도다.
+
+### `Card` 자신에게는 `padding`이 없다
+
+여백은 `CardHeader`/`CardBody`/`CardFooter`가 각자 갖는다(`padding`은 간격 토큰 키만
+받는다 — 아래 [토큰 키만](#값은-토큰-키만-받는다-자유-값-금지) 규칙과 같다).
+카드 상단 전면 이미지를 좌우 여백 없이 넣을 수 있게 하려는 것이다:
+
+```tsx
+<Card>
+  <img src="/cover.jpg" alt="" style={{ width: '100%', display: 'block' }} />
+  <CardBody>이미지는 모서리까지 닿고, 본문에만 여백이 붙는다</CardBody>
+</Card>
+```
+
+**대가는 `<Card>텍스트</Card>`처럼 하위 컴포넌트 없이 쓰면 내용이 테두리에 그대로
+붙는다는 것이다. 버그가 아니라 규약이다** — 여백이 필요하면 `CardBody`로 감싼다.
+
+`overflow: hidden`은 걸지 않는다. 걸면 위 이미지의 모서리는 반경대로 깎이지만 카드 안
+`Input`/`Textarea`의 포커스 링(3px `box-shadow`)까지 같이 잘려 WCAG 2.4.7이 걸린다.
+이미지 모서리는 소비자가 직접 `overflow: hidden`을 주면 되지만 잘린 포커스 링은 되돌릴
+수 없어서, 되돌릴 수 있는 쪽을 소비자에게 넘겼다. 같은 이유로 `interactive` prop도
+없다 — 클릭 가능한 카드는 `<Card asChild><a href>`로 만든다.
+
+`CardHeader`/`CardFooter`의 구분선은 기본으로 켜져 있고 `divider={false}`로 끈다.
+
 ## 컴포넌트 목록
 
-34개(Tier 1 27개 + 레이아웃 7개). 각 컴포넌트의 prop 표는 Storybook의 Docs 탭에 있다.
+38개(Tier 1 27개 + 레이아웃 7개 + 표면 4개). 각 컴포넌트의 prop 표는 Storybook의 Docs 탭에 있다.
 
 | 분류 | 컴포넌트 |
 |---|---|
@@ -394,6 +434,7 @@ export default function Page() {
 | Utility | `Image`, `AspectRatio`, `VisuallyHidden` |
 | Composite | `FormField` |
 | Layout | `Stack`, `Grid`, `Container`, `Center`, `Spacer`, `ScrollArea`, `Sticky` |
+| Surface | `Card`, `CardHeader`, `CardBody`, `CardFooter` |
 
 ## 개발
 

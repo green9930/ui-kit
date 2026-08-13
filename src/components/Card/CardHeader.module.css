@@ -1,0 +1,37 @@
+/* font-family만 specificity 0으로 낮춰 소비자의 `div { font-family: ... }`에 양보한다 */
+:where(.header) {
+  font-family: var(--uikit-font-family, inherit);
+}
+
+.header {
+  box-sizing: border-box;
+  /*
+   * `padding` 숏핸드 대신 네 방향 롱핸드를 선언한다 — var()를 담은 숏핸드는 jsdom이
+   * 확장하지 못해 캐스케이드 승자를 확인할 수 없다(Container.module.css:10-22의 처방).
+   * 폴백이 0이 아니라 --uikit-card-padding인 것이 Container와 다른 점이다: 미지정이
+   * "여백 없음"이 아니라 "카드 기본 여백"이어야 하고, padding={0}은 인라인으로
+   * var(--uikit-space-0)을 선언해 이 폴백을 덮는다.
+   */
+  padding-top: var(--uikit-card-header-padding, var(--uikit-card-padding));
+  padding-right: var(--uikit-card-header-padding, var(--uikit-card-padding));
+  padding-bottom: var(--uikit-card-header-padding, var(--uikit-card-padding));
+  padding-left: var(--uikit-card-header-padding, var(--uikit-card-padding));
+  /* 구분선. border-bottom 숏핸드는 위와 같은 이유로 쓰지 않는다 */
+  border-bottom-style: solid;
+  border-bottom-width: var(--uikit-border-width-thin);
+  border-bottom-color: var(--uikit-color-border);
+}
+
+/*
+ * 아래부터 `.header` 뒤에 오는 조건은 전부 `:where()`로 감싸 specificity를 (0,1,0)에
+ * 고정한다. 소스 순서: (variant 없음) → state(divider) → 예외.
+ */
+
+/* ---- divider (state) ----
+ * 기본값(참)은 위 기본 규칙이 이미 그렸다. false일 때만 data-divider='false'가 붙어
+ * 이 규칙이 필요해진다(Container의 data-centered와 같은 처방).
+ */
+
+.header:where([data-divider='false']) {
+  border-bottom-width: 0;
+}

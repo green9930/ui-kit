@@ -68,6 +68,14 @@ export { ScrollArea } from './components/ScrollArea'
 export type { ScrollAreaAxis, ScrollAreaProps } from './components/ScrollArea'
 export { Sticky } from './components/Sticky'
 export type { StickyPosition, StickyProps, StickyZIndex } from './components/Sticky'
+export { Card } from './components/Card'
+export type { CardProps, CardVariant } from './components/Card'
+export { CardHeader } from './components/Card'
+export type { CardHeaderProps } from './components/Card'
+export { CardBody } from './components/Card'
+export type { CardBodyProps } from './components/Card'
+export { CardFooter } from './components/Card'
+export type { CardFooterProps } from './components/Card'
 export type {
   Size,
   ColorScheme,
