@@ -20,7 +20,7 @@
  *
  * 트리거 판정 기준(스펙 정정본, 2026-08-11 커밋 1d5ded8): forwardRef 자체는 더 이상
  * "없어서 터지는" 원인이 아니다(react-server 빌드에도 있다 — 실측 오류였다). 그래도
- * 이 코드베이스의 27개 컴포넌트는 예외 없이 forwardRef로 정의되어 있고, useFieldWiring은
+ * 이 코드베이스의 컴포넌트는 하나도 빠짐없이 forwardRef로 정의되어 있고, useFieldWiring은
  * react-server 빌드에 없는 useEffect를 쓴다 — 그래서 "react에서 forwardRef/useRef/
  * useState/useEffect를 import하는가"는 여전히 "이 모듈이 경계 안에 있어야 하는
  * 컴포넌트/훅인가"를 안정적으로 식별하는 구조적 신호다.
@@ -49,6 +49,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve as resolvePath } from 'node:path'
 import { init, parse } from 'es-module-lexer'
+import { globSync } from 'glob'
 
 const ENTRY = resolvePath('dist/index.js')
 const DIRECTIVE_RE = /^['"]use client['"];?$/
@@ -137,18 +138,54 @@ while (queue.length > 0) {
 
 const triggering = [...visited].filter((file) => analyzeModule(file).triggersClientBoundary)
 
-// 최소 기대치: 컴포넌트 27개 + Slot.tsx(둘 다 forwardRef) + useFieldWiring.ts(useEffect) = 29개.
-// 이보다 적게 나오면 그래프 순회 자체가 무언가를 놓치고 있다는 신호다 — 예를 들어
-// dist/index.js가 예상과 다른 모양으로 바뀌어서 애초에 도달하는 모듈 수가 줄었거나.
-const MIN_EXPECTED_TRIGGERING = 29
+/*
+ * 최소 기대치는 **소스에서 파생한다**. 예전에는 상수 29("컴포넌트 27 + Slot +
+ * useFieldWiring")를 손으로 적어뒀는데, 그 숫자는 두 번 낡았다 — Tier 2에서 34 대
+ * 29로, 표면 사이클에서 41 대 29로. 전체 브랜치 리뷰가 실측했듯 41이 정답인 상태에서
+ * 바닥이 29면 `dist/index.js`의 import 12줄(표면 5개 + 레이아웃 7개)을 지워도 그대로
+ * exit 0이 났다 — 바닥이 지키라고 만들어진 바로 그 결함을 통과시킨 것이다. 손으로
+ * 적는 숫자는 컴포넌트가 늘 때마다 같이 낡으므로, 숫자를 고치는 대신 기대치를 만드는
+ * 방법을 바꾼다.
+ *
+ * 파생 규칙: `src`의 모듈(테스트/스토리 제외) 중 react에서 forwardRef/useRef/useState/
+ * useEffect를 import하는 것의 개수. 이 스크립트가 dist 쪽에 적용하는 판정 기준과 같은
+ * 기준을 소스에 적용한 것이라, "소스에 트리거 모듈이 N개 있으면 dist 그래프에서도
+ * N개가 보여야 한다"가 그대로 성립한다. 컴포넌트를 추가하면 바닥이 저절로 따라
+ * 올라가고, 트리거를 안 쓰는 컴포넌트를 추가해도 양쪽에서 똑같이 안 세므로 헛
+ * 실패하지 않는다.
+ *
+ * 소스 경로를 다시 들고 오는 것이 파일 맨 위 주석이 경계한 옛 버전으로 돌아가는 게
+ * 아니라는 점이 중요하다 — 옛 버전은 "src 경로 → dist 경로"로 **검사 대상을** 골랐다
+ * (그래서 항상 정답인 파사드만 열어봤다). 여기서는 검사 대상은 여전히 dist/index.js에서
+ * 실제로 도달한 모듈뿐이고, src는 **개수 기대치**를 만드는 데만 쓴다.
+ */
+const sourceTriggerModules = globSync('src/**/*.{ts,tsx}', {
+  ignore: ['src/**/*.test.*', 'src/**/*.stories.*', 'src/**/*.d.ts'],
+}).filter((file) => {
+  const source = readFileSync(file, 'utf8')
+  // es-module-lexer는 dist의 순수 JS에만 쓴다 — 여기는 TSX 소스라 import 구문만
+  // 통째로 떠내서 본다(여러 줄에 걸친 import도 잡도록 [\s\S] 사용).
+  const reactImports = source.match(/import[\s\S]*?from\s*['"]react['"]/g) ?? []
+  return reactImports.some((statement) => REACT_TRIGGER_RE.test(statement))
+})
+
+const MIN_EXPECTED_TRIGGERING = sourceTriggerModules.length
+
+if (MIN_EXPECTED_TRIGGERING === 0) {
+  console.error(
+    '[verify-use-client] src에서 forwardRef/client-only 훅을 쓰는 모듈을 하나도 찾지 못했다 — ' +
+      '기대치 파생 자체가 깨졌다(스크립트를 저장소 루트에서 실행했는지 확인하라).',
+  )
+  process.exit(1)
+}
 
 if (triggering.length < MIN_EXPECTED_TRIGGERING) {
   console.error(
     `[verify-use-client] dist/index.js에서 도달 가능한 모듈 중 forwardRef/client-only 훅을 ` +
-      `쓰는 게 ${triggering.length}개뿐이다 — 최소 ${MIN_EXPECTED_TRIGGERING}개(컴포넌트 27 + ` +
-      'Slot + useFieldWiring)를 기대했다. 그래프 순회가 dist/index.js의 실제 구조를 놓치고 ' +
-      '있는 것으로 보인다(예: import 그래프가 예상보다 얕게 끝났거나, 특정 서브트리에 ' +
-      '도달하지 못했다).',
+      `쓰는 게 ${triggering.length}개뿐이다 — src에는 같은 기준으로 ${MIN_EXPECTED_TRIGGERING}개가 ` +
+      '있으므로 그만큼은 나와야 한다. 그래프 순회가 dist/index.js의 실제 구조를 놓치고 ' +
+      '있는 것으로 보인다(예: 배럴에서 export가 빠져 서브트리에 아예 도달하지 못했거나, ' +
+      'import 그래프가 예상보다 얕게 끝났거나).',
   )
   process.exit(1)
 }

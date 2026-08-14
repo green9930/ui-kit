@@ -17,7 +17,17 @@
    * 잘려 WCAG 2.4.7이 걸린다. 이미지 모서리는 소비자가 직접 걸면 되지만 잘린
    * 포커스 링은 소비자가 되돌릴 수 없다 — 되돌릴 수 있는 쪽을 넘긴다.
    */
-  border-radius: var(--uikit-card-radius);
+  /*
+   * `border-radius`는 진짜 숏핸드라 네 모서리 롱핸드로 편다(Alert.module.css:26-29와
+   * 같은 처방). 숏핸드로 두면 소비자가 `border-top-left-radius: 99px`를 선언해 그
+   * 모서리가 실제로 바뀌어도 `border-radius` 읽기는 `var(--uikit-card-radius)` 그대로라
+   * (리뷰가 probe로 확인), 오버라이드 테스트가 무엇을 하든 통과할 수밖에 없다 —
+   * 캐스케이드 결과가 아니라 "이 규칙에 뭐라고 적혀 있는가"만 되읽는 셈이 된다.
+   */
+  border-top-left-radius: var(--uikit-card-radius);
+  border-top-right-radius: var(--uikit-card-radius);
+  border-bottom-right-radius: var(--uikit-card-radius);
+  border-bottom-left-radius: var(--uikit-card-radius);
   background-color: var(--uikit-color-surface);
   /*
    * 면 색을 그리는 컴포넌트는 전경색도 같이 책임진다(Text/Heading/Code/Kbd와 같은

@@ -94,6 +94,53 @@ describe('Card', () => {
   })
 
   /*
+   * Task 1이 만든 --uikit-card-radius를 실제로 읽는지. 전체 브랜치 리뷰(M-5)까지 이
+   * 토큰에는 테스트가 하나도 없었다 — 리터럴을 박거나 --uikit-alert-radius를 잘못 읽어도
+   * 아무도 몰랐다.
+   *
+   * 네 모서리 롱핸드로 단언하는 이유는 CSS 쪽 주석과 같다: `border-radius` 숏핸드
+   * 읽기는 롱핸드 쪽 캐스케이드를 반영하지 못해서, 숏핸드로 단언하면 소비자 오버라이드
+   * 검증이 "통과할 수밖에 없는" 테스트가 된다. 바로 아래 테스트가 이 단언이 실제로
+   * 캐스케이드를 따라가는지 확인한다(Alert.test.tsx:193-258이 같은 쌍을 갖고 있다).
+   */
+  const RADIUS_CORNERS = [
+    'borderTopLeftRadius',
+    'borderTopRightRadius',
+    'borderBottomRightRadius',
+    'borderBottomLeftRadius',
+  ] as const
+
+  it('reads the card radius token on all four corners', () => {
+    render(<Card>반경</Card>)
+    const computed = getComputedStyle(screen.getByText('반경'))
+    for (const corner of RADIUS_CORNERS) {
+      expect(computed[corner], corner).toBe('var(--uikit-card-radius)')
+    }
+  })
+
+  it.each(RADIUS_CORNERS.map((corner) => ({ corner })))(
+    'reflects a consumer $corner override in what it asserts',
+    ({ corner }) => {
+      render(<Card className="consumer-card-radius">반경 덮어쓰기</Card>)
+      const card = screen.getByText('반경 덮어쓰기')
+      expect(getComputedStyle(card)[corner]).toBe('var(--uikit-card-radius)')
+
+      // camelCase → kebab-case (borderTopLeftRadius → border-top-left-radius)
+      const property = corner.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
+      const consumerStyle = document.createElement('style')
+      consumerStyle.setAttribute('data-test-consumer-style', '')
+      consumerStyle.textContent = `.consumer-card-radius { ${property}: 99px; }`
+      document.head.appendChild(consumerStyle)
+
+      expect(getComputedStyle(card)[corner]).toBe('99px')
+      // 나머지 세 모서리는 그대로여야 한다 — 한 모서리만 덮은 것이 맞는지 확인한다.
+      for (const other of RADIUS_CORNERS.filter((c) => c !== corner)) {
+        expect(getComputedStyle(card)[other], other).toBe('var(--uikit-card-radius)')
+      }
+    },
+  )
+
+  /*
    * Layer 2(className) 회귀 테스트 — .card[data-variant='x']처럼 컴파운드로 남으면
    * (0,2,0)이라 소비자의 단일 class가 항상 진다.
    *

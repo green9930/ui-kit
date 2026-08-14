@@ -325,12 +325,25 @@ probe로 반증했고 리뷰어가 독립적으로 재현했다. 캐스케이드
 바뀐다), `row-gap: 88px`도 마찬가지다. 즉 이 두 속성에 대한 소비자 오버라이드 검증은
 **구조적으로 통과할 수밖에 없다.**
 
-Alert에서는 고쳤다(네 모서리 롱핸드 + `row-gap`/`column-gap`). 그러나 같은 패턴이
-Badge, Avatar, Card, Button, IconButton, Tag, Input, Textarea, Checkbox, Radio, Switch,
-Stack에 남아 있다 — `Grid.module.css:18-19`만 무관한 이유로 이미 `gap`을 쪼개 뒀다.
-**이번 사이클에서 쓸지 않은 이유는 범위 때문이다.** 다음에 이 파일들을 손볼 때 같이
-정리하고, 그때까지 이 두 속성의 Layer-2 오버라이드 테스트는 "검증됨"이 아니라
-"통과할 수밖에 없음"으로 읽는다.
+Alert에서는 고쳤고(네 모서리 롱핸드 + `row-gap`/`column-gap`), **Card도 최종 리뷰(M-5)에서
+같이 고쳤다** — Card는 `--uikit-card-radius`에 테스트가 아예 없던 상태여서, 네 모서리
+롱핸드로 펴면서 "토큰을 읽는가"와 "한 모서리 오버라이드가 단언에 실제로 반영되는가"를
+같이 넣었다(`Card.test.tsx`). 같은 자리에서 probe로 재확인한 사실: 숏핸드로 두면
+소비자의 `border-top-left-radius: 99px`가 실제로 이겨서 모서리는 `99px`가 되는데
+`border-radius` 읽기는 `var(--uikit-card-radius)` 그대로다.
+
+**남은 목록은 여기 적혀 있던 것보다 길다.** 위 목록(12개)을 그대로 믿지 말라는 것이 이
+항목의 교훈이 됐다 — 최종 리뷰에서 `grep -nE '^\s*(border-radius|gap):' src/components/*/*.module.css`로
+다시 세어 보니 Card를 뺀 뒤에도 **19개**가 남는다. 원래 목록이 8개(Code, Divider,
+FormField, Kbd, Link, ProgressBar, Skeleton, Spinner)를 빠뜨리고 있었다:
+
+Avatar, Badge, Button, Checkbox, Code, Divider, FormField, IconButton, Input, Kbd, Link,
+ProgressBar, Radio, Skeleton, Spinner, Stack, Switch, Tag, Textarea.
+
+`Grid.module.css:18-19`만 무관한 이유로 이미 `gap`을 쪼개 뒀고, Alert와 Card는 이제
+목록 밖이다. **이번 사이클에서도 나머지를 쓸지 않은 이유는 범위 때문이다.** 다음에 이
+파일들을 손볼 때 같이 정리하고, 그때까지 이 두 속성의 Layer-2 오버라이드 테스트는
+"검증됨"이 아니라 "통과할 수밖에 없음"으로 읽는다.
 
 ## 롱핸드 분할은 jsdom 가시성 장치이지 배포되는 CSS의 성질이 아니다 (표면 사이클, 2026-08-13)
 

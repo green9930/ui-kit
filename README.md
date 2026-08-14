@@ -183,7 +183,7 @@ import { Link } from 'react-router-dom'
 |---|---|
 | `colorScheme` | `primary` \| `secondary` \| `danger` \| `warning` \| `success` (임의의 문자열도 타입 에러 없이 통과한다 — 아래 커스텀 colorScheme 참고) |
 
-`colorScheme`은 색이 **의미를 나르는** 10개만 받는다: Button, IconButton, Link, Checkbox, Radio, Switch, Badge, Tag, Spinner, ProgressBar. 나머지는 시맨틱 색 토큰만 읽는다.
+`colorScheme`은 색이 **의미를 나르는** 11개만 받는다: Button, IconButton, Link, Checkbox, Radio, Switch, Badge, Tag, Alert, Spinner, ProgressBar. 나머지는 시맨틱 색 토큰만 읽는다.
 
 ```tsx
 <Button variant="outline" size="lg" colorScheme="danger">삭제</Button>
@@ -197,18 +197,18 @@ import { Link } from 'react-router-dom'
 
 ```css
 [data-scheme='brand'] {
-  /* solid — Button, IconButton, Badge, Tag, Checkbox/Radio의 체크된 면,
+  /* solid — Button, IconButton, Badge, Tag, Alert, Checkbox/Radio의 체크된 면,
      Switch의 켜진 트랙, ProgressBar의 채움 */
   --uikit-scheme-solid-bg: #ff5722;
   --uikit-scheme-solid-bg-hover: #e64a19;
   --uikit-scheme-solid-bg-active: #d84315;
   --uikit-scheme-solid-fg: #ffffff;
 
-  /* subtle — Badge와 Tag의 **기본** variant다. 빠뜨리면 배지가 투명해진다 */
+  /* subtle — Badge·Tag·Alert의 **기본** variant다. 빠뜨리면 배지가 투명해진다 */
   --uikit-scheme-subtle-bg: #fff3ee;
   --uikit-scheme-subtle-fg: #b03a12;
 
-  /* outline — Button, IconButton, Badge, Tag */
+  /* outline — Button, IconButton, Badge, Tag, Alert */
   --uikit-scheme-outline-border: #ff5722;
   --uikit-scheme-outline-fg: #b03a12;
   --uikit-scheme-outline-bg-hover: #fff3ee;
@@ -217,7 +217,7 @@ import { Link } from 'react-router-dom'
   --uikit-scheme-ghost-fg: #b03a12;
   --uikit-scheme-ghost-bg-hover: #fff3ee;
 
-  /* focus-visible 링 — 위 10개 중 포커스를 받는 것 전부 */
+  /* focus-visible 링 — 위 11개 중 포커스를 받는 것 전부(Alert는 포커스를 받지 않는다) */
   --uikit-scheme-focus-ring: #ff5722;
 }
 ```
@@ -304,9 +304,11 @@ Chakra식 접근)이 되어야 하고, `Flex`/`VStack`/`HStack`은 `<Stack direc
 
 ### 값은 토큰 키만 받는다 (자유 값 금지)
 
-`gap`(Stack/Grid), `columnGap`/`rowGap`(Grid), `padding`(Container), `size`(Spacer),
-`offset`(Sticky)은 간격 토큰 키(`0`/`1`/`1.5`/`2`/`3`/`4`/`5`/`6`/`8`/`10`/`12`/`16`,
-`--uikit-space-*`와 1:1 대응)만 받는다.
+`gap`(Stack/Grid), `columnGap`/`rowGap`(Grid), `padding`(Container,
+CardHeader/CardBody/CardFooter), `size`(Spacer), `offset`(Sticky)은 간격 토큰
+키(`0`/`1`/`1.5`/`2`/`3`/`4`/`5`/`6`/`8`/`10`/`12`/`16`, `--uikit-space-*`와 1:1 대응)만
+받는다. Card의 세 하위 컴포넌트는 Tier 2가 아니지만 같은 규칙을 그대로 따른다
+([아래 표면 컴포넌트](#표면-컴포넌트-card-alert) 참고).
 
 ```tsx
 <Stack gap={4} />          // ✅ --uikit-space-4
@@ -400,7 +402,7 @@ export default function Page() {
 ### `Card` 자신에게는 `padding`이 없다
 
 여백은 `CardHeader`/`CardBody`/`CardFooter`가 각자 갖는다(`padding`은 간격 토큰 키만
-받는다 — 아래 [토큰 키만](#값은-토큰-키만-받는다-자유-값-금지) 규칙과 같다).
+받는다 — 위 [토큰 키만](#값은-토큰-키만-받는다-자유-값-금지) 규칙과 같다).
 카드 상단 전면 이미지를 좌우 여백 없이 넣을 수 있게 하려는 것이다:
 
 ```tsx
