@@ -242,8 +242,8 @@ Alert는 그 안에 놓이는 경우가 많다. 안쪽 요소의 반경이 더 �
 - **배럴 등록**: 다섯 컴포넌트와 그 props 타입 전부 `src/index.ts`에 올린다. Tier 2에서
   7개가 구현·테스트·리뷰를 다 통과하고도 배럴에 없어 소비자에게 도달하지 못한 적이 있다
 - jsdom: `getComputedStyle`은 **진짜 롱핸드에만** 단언한다. `var()`를 담은 숏핸드
-  (`padding`, `border`, `border-width`, `background`, `font`, `margin`, `outline`,
-  `animation`)는 확장하지 못한다. `padding`과 `border`는 롱핸드로 나눠 선언한다
+  (`padding`, `border`, `border-width`, `border-radius`, `gap`, `background`, `font`,
+  `margin`, `outline`, `animation`)는 확장하지 못한다. 롱핸드로 나눠 선언한다
   (Container가 이미 이 처방을 쓴다 — `Container.module.css:10-22`)
 
   > **정정** — 초안은 이 목록에 `box-shadow`를 넣었다. 틀렸다. `box-shadow`는
