@@ -1,0 +1,153 @@
+/* font-family만 specificity 0으로 낮춰 소비자의 `div { font-family: ... }`에 양보한다 */
+:where(.alert) {
+  font-family: var(--uikit-font-family, inherit);
+}
+
+.alert {
+  box-sizing: border-box;
+  /*
+   * 스펙 §3-4가 못박은 레이아웃이다. align-items: flex-start라야 본문이 여러 줄일 때
+   * 아이콘이 세로 가운데로 떠내려가지 않고 첫 줄 옆에 남는다(기본값 stretch면 아이콘
+   * 래퍼가 본문 전체 높이로 늘어난다).
+   */
+  display: flex;
+  align-items: flex-start;
+  /*
+   * `gap`과 `border-radius`도 숏핸드다 — `padding`/`border`와 같은 이유로 롱핸드로 편다.
+   * 리뷰 1라운드에서 probe로 확인한 것: 소비자가 `border-top-left-radius: 99px`를 선언하면
+   * 그 모서리의 계산값은 99px로 바뀌지만 `border-radius` 숏핸드를 읽으면 여전히
+   * `var(--uikit-alert-radius)`가 나온다(`row-gap: 88px` ↔ `gap`도 같다). 숏핸드로
+   * 단언하면 캐스케이드 결과가 아니라 "이 규칙이 뭐라고 적혀 있는가"만 확인하는 셈이라,
+   * 금지된 "CSSOM 선언으로 캐스케이드를 대신하기"와 사실상 같아진다.
+   * gap 분리는 Grid.module.css:18-19가 이미 쓰는 처방이다.
+   */
+  row-gap: var(--uikit-alert-gap);
+  column-gap: var(--uikit-alert-gap);
+  border-top-left-radius: var(--uikit-alert-radius);
+  border-top-right-radius: var(--uikit-alert-radius);
+  border-bottom-right-radius: var(--uikit-alert-radius);
+  border-bottom-left-radius: var(--uikit-alert-radius);
+  /*
+   * `padding` 숏핸드 대신 네 방향 롱핸드 — var()를 담은 숏핸드는 jsdom이 확장하지 못해
+   * 선언 전체가 통째로 버려진다(스펙 §6, Container.module.css:10-22가 쓰는 처방).
+   */
+  padding-top: var(--uikit-alert-padding);
+  padding-right: var(--uikit-alert-padding);
+  padding-bottom: var(--uikit-alert-padding);
+  padding-left: var(--uikit-alert-padding);
+  /*
+   * 세 variant 모두 투명 테두리를 깔아두고 색만 바꾼다(Badge/Card와 같은 처방) —
+   * variant를 바꿔도 박스 크기가 1px씩 흔들리지 않는다. border/border-width는 진짜
+   * 숏핸드라 롱핸드로 편다(Card.module.css:40-48과 같은 이유). border-style은 var()가
+   * 없어 그대로 둔다.
+   */
+  border-style: solid;
+  border-top-width: var(--uikit-border-width-thin);
+  border-right-width: var(--uikit-border-width-thin);
+  border-bottom-width: var(--uikit-border-width-thin);
+  border-left-width: var(--uikit-border-width-thin);
+  border-top-color: transparent;
+  border-right-color: transparent;
+  border-bottom-color: transparent;
+  border-left-color: transparent;
+  /* 본문이 여러 줄인 것이 기본 형태다 — Badge의 line-height-none과 다른 이유 */
+  line-height: var(--uikit-line-height-normal);
+}
+
+/*
+ * 아래부터 `.alert` 뒤에 오는 조건은 전부 `:where()`로 감싸 specificity를 (0,1,0)에
+ * 고정한다(`:not()` 포함). 소스 순서: variant → state → 예외. Alert에는 상태도 예외
+ * 규칙도 없다 — 닫기 버튼도 onDismiss도 만들지 않기로 했고(스펙 §3-3) 포커스도 받지
+ * 않아 :hover/:active/:focus-visible이 등장할 자리가 없다.
+ */
+
+/* ---- variant ----
+ * Badge/Tag와 완전히 같은 슬롯 매핑이다(스펙 §3-1) — solid → solid-*, subtle → subtle-*,
+ * outline → outline-*. Alert의 축이 실제로 "색 농도"라 어휘를 그대로 재사용했고,
+ * 새 색 토큰은 하나도 만들지 않는다.
+ */
+
+.alert:where([data-variant='solid']) {
+  background-color: var(--uikit-scheme-solid-bg);
+  color: var(--uikit-scheme-solid-fg);
+}
+
+.alert:where([data-variant='subtle']) {
+  background-color: var(--uikit-scheme-subtle-bg);
+  color: var(--uikit-scheme-subtle-fg);
+}
+
+.alert:where([data-variant='outline']) {
+  background-color: transparent;
+  border-top-color: var(--uikit-scheme-outline-border);
+  border-right-color: var(--uikit-scheme-outline-border);
+  border-bottom-color: var(--uikit-scheme-outline-border);
+  border-left-color: var(--uikit-scheme-outline-border);
+  color: var(--uikit-scheme-outline-fg);
+}
+
+/* ---- 하위 슬롯 ---- */
+
+.icon {
+  display: flex;
+  /*
+   * 본문이 길어져도 아이콘이 눌려 찌그러지지 않는다. `flex: none`(= 0 0 auto) 숏핸드
+   * 대신 세 롱핸드로 편다 — 위 gap/border-radius와 같은 이유고, 이래야 "아이콘이
+   * 줄어들지 않는다"는 이 선언의 유일한 계약을 캐스케이드 결과로 단언할 수 있다.
+   *
+   * 셋 중 실제로 기본값을 바꾸는 것은 `flex-shrink`뿐이다(grow의 초기값이 0, basis의
+   * 초기값이 auto다). 나머지 둘은 숏핸드를 편 결과를 빠짐없이 적어 둔 것이라, 지워도
+   * 계산값이 같아 테스트가 잡지 못한다 — 커버리지 구멍이 아니라 선언 자체가 무해한
+   * 재진술이라는 뜻이다.
+   */
+  flex-grow: 0;
+  flex-shrink: 0;
+  flex-basis: auto;
+  /*
+   * ↓ 아래 두 선언(align-items, min-height)에는 테스트가 없다. 일부러 그렇다.
+   *
+   * 두 줄이 함께 주장하는 것은 "아이콘이 본문 첫 줄과 광학적으로 나란히 놓인다"인데,
+   * 그건 레이아웃 결과이고 jsdom에는 레이아웃 엔진이 없어 원리적으로 확인할 수 없다.
+   * 계산값이 'center'/`calc(...)`로 나오는지만 단언하는 테스트는 스타일시트에 적힌
+   * 문장을 그대로 되읽는 것이라, 정렬이 실제로 맞는지에 대해 아무것도 증명하지 못한다.
+   * 빠뜨린 것이 아니라 근거를 남기고 고정하지 않은 것이다.
+   *
+   * 근거: 루트가 align-items: flex-start라 아이콘 박스는 padding 상단에 붙는데, 본문
+   * 첫 줄은 line-height가 만든 half-leading만큼 아래에서 시작한다. 그대로 두면 아이콘이
+   * 첫 줄보다 살짝 위로 어긋난다. 박스 높이를 첫 줄의 line box 높이(= 1em × line-height)로
+   * 맞추고 그 안에서 가운데 정렬해 둘을 나란히 만든다. `1em`은 매직 넘버가 아니라
+   * 상속된 글자 크기 자신을 가리키는 참조라 리터럴 치수 금지 규약에 걸리지 않는다.
+   */
+  align-items: center;
+  min-height: calc(1em * var(--uikit-line-height-normal));
+}
+
+.content {
+  /* 아이콘을 뺀 남은 폭을 전부 차지한다. `flex: 1 1 auto` 숏핸드를 롱핸드로 편다.
+     여기서 기본값을 바꾸는 것은 `flex-grow`뿐이고 나머지 둘은 초기값 재진술이다 —
+     `.icon`의 같은 자리 주석 참고 */
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: auto;
+  /* flex item의 min-width 기본값 auto면 줄바꿈 불가능한 긴 URL 한 덩이가 Alert 밖으로
+     삐져나간다 */
+  min-width: 0;
+  /*
+   * title과 본문 사이 간격을 `.title { margin-bottom }`이 아니라 여기 `gap`으로 준다.
+   * margin으로 주면 title만 있고 본문이 없을 때 그 여백이 padding 안쪽에 그대로 남는데,
+   * 그걸 `:where(:not(:last-child))`로 끄는 방법은 **성립하지 않는다**(실측): 본문이
+   * `<Alert title="x">본문</Alert>`처럼 텍스트 노드면 `.title`이 여전히 마지막 *엘리먼트*
+   * 자식이라 규칙이 꺼져 버린다. gap은 실제 flex item 사이에만 생기고 텍스트 런도
+   * 익명 flex item이 되므로, 슬롯이 하나뿐일 때 자동으로 0이 된다.
+   */
+  display: flex;
+  flex-direction: column;
+  /* 여기도 `gap` 숏핸드가 아니라 롱핸드다 — 위 `.alert`의 같은 자리 주석 참고 */
+  row-gap: var(--uikit-space-1);
+  column-gap: var(--uikit-space-1);
+}
+
+.title {
+  /* 스펙 §3-4 "굵은 첫 줄". <h*>가 아니라 <div>라 굵기를 여기서 직접 준다 */
+  font-weight: var(--uikit-font-weight-semibold);
+}

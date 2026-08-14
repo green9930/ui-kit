@@ -1,0 +1,91 @@
+/* font-family만 specificity 0으로 낮춰 소비자의 `div { font-family: ... }`에 양보한다 */
+:where(.card) {
+  font-family: var(--uikit-font-family, inherit);
+}
+
+.card {
+  box-sizing: border-box;
+  /*
+   * asChild로 <a>를 넣으면(스펙 §2-4가 권하는 클릭 가능한 카드) 인라인 박스가 되어
+   * 면·여백이 무너진다. 루트 태그를 소비자가 고르는 컴포넌트라 표시 유형을 태그에
+   * 맡길 수 없어 여기서 못박는다.
+   */
+  display: block;
+  /*
+   * `overflow: hidden`을 걸지 않는다(스펙 §2-4). 걸면 상단 이미지 모서리가 반경대로
+   * 깎이지만 동시에 카드 안 Input/Textarea의 포커스 링(box-shadow로 그린 3px)이
+   * 잘려 WCAG 2.4.7이 걸린다. 이미지 모서리는 소비자가 직접 걸면 되지만 잘린
+   * 포커스 링은 소비자가 되돌릴 수 없다 — 되돌릴 수 있는 쪽을 넘긴다.
+   */
+  /*
+   * `border-radius`는 진짜 숏핸드라 네 모서리 롱핸드로 편다(Alert.module.css:26-29와
+   * 같은 처방). 숏핸드로 두면 소비자가 `border-top-left-radius: 99px`를 선언해 그
+   * 모서리가 실제로 바뀌어도 `border-radius` 읽기는 `var(--uikit-card-radius)` 그대로라
+   * (리뷰가 probe로 확인), 오버라이드 테스트가 무엇을 하든 통과할 수밖에 없다 —
+   * 캐스케이드 결과가 아니라 "이 규칙에 뭐라고 적혀 있는가"만 되읽는 셈이 된다.
+   */
+  border-top-left-radius: var(--uikit-card-radius);
+  border-top-right-radius: var(--uikit-card-radius);
+  border-bottom-right-radius: var(--uikit-card-radius);
+  border-bottom-left-radius: var(--uikit-card-radius);
+  background-color: var(--uikit-color-surface);
+  /*
+   * 면 색을 그리는 컴포넌트는 전경색도 같이 책임진다(Text/Heading/Code/Kbd와 같은
+   * 처방). 다크에서 --uikit-color-surface는 gray-800으로 어두워지는데 상속된 글자색은
+   * 따라 뒤집히지 않아, 이 줄이 없으면 다크에서 카드 본문이 읽히지 않는다(실측:
+   * reset.css는 color-scheme만 선언하고 body의 color는 건드리지 않는다).
+   */
+  color: var(--uikit-color-fg);
+  /*
+   * 세 variant 모두 테두리를 깔아두고 색만 바꾼다(Badge와 같은 처방, Badge.module.css:11)
+   * — variant를 바꿔도 박스 크기가 1px씩 흔들리지 않는다.
+   *
+   * 다만 Badge처럼 `border: var(--uikit-border-width-thin) solid transparent` 숏핸드로
+   * 쓰지 않고 롱핸드로 편다. var()를 담은 숏핸드는 jsdom이 확장하지 못해 선언 전체가
+   * 통째로 버려지고(실측: border-top-width가 0, border-*-style이 none으로 읽힌다)
+   * "variant를 바꿔도 테두리 두께가 같다"는 이 규칙의 유일한 계약을 테스트로 확인할
+   * 방법이 사라진다. Container가 `padding`에 쓴 처방과 같은 이유다
+   * (Container.module.css:10-22). border-style은 var()가 없어 그대로 둔다.
+   */
+  border-style: solid;
+  border-top-width: var(--uikit-border-width-thin);
+  border-right-width: var(--uikit-border-width-thin);
+  border-bottom-width: var(--uikit-border-width-thin);
+  border-left-width: var(--uikit-border-width-thin);
+  border-top-color: transparent;
+  border-right-color: transparent;
+  border-bottom-color: transparent;
+  border-left-color: transparent;
+  /* variant가 덮어쓸 바닥값을 명시한다 — 선언이 아예 없으면 elevated에서 outline으로
+   * 되돌아갈 때 "그림자가 실제로 꺼졌는가"를 확인할 대상 자체가 없다 */
+  box-shadow: none;
+}
+
+/*
+ * 아래부터 `.card` 뒤에 오는 조건은 전부 `:where()`로 감싸 specificity를 (0,1,0)에
+ * 고정한다. 소스 순서: variant → state → 예외. Card는 상태가 없다(:hover/:active는
+ * interactive prop을 만들지 않기로 한 결정에 따라 등장하지 않는다).
+ */
+
+/* ---- variant ---- */
+
+.card:where([data-variant='outline']) {
+  border-top-color: var(--uikit-color-border);
+  border-right-color: var(--uikit-color-border);
+  border-bottom-color: var(--uikit-color-border);
+  border-left-color: var(--uikit-color-border);
+}
+
+.card:where([data-variant='elevated']) {
+  box-shadow: var(--uikit-shadow-md);
+}
+
+/*
+ * surface-subtle을 직접 읽지 않고 Card 전용 토큰을 읽는다 — 다크에서 surface-subtle이
+ * --uikit-color-surface와 같은 색이라 filled가 outline/elevated와 구별되지 않았고,
+ * surface-subtle 자체를 고치면 그걸 읽는 다른 여섯 컴포넌트까지 같이 움직인다.
+ * 라이트/다크 값과 방향이 뒤집힌 이유는 semantic.css의 정의부 주석에 있다.
+ */
+.card:where([data-variant='filled']) {
+  background-color: var(--uikit-card-filled-bg);
+}

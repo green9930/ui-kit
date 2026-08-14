@@ -31,6 +31,35 @@ Foundation + Button 사이클(2026-08-05)과 Tier 1 사이클(2026-08-07)의 리
 빠르게 재렌더/언마운트를 반복해도 타이머가 누적되어 뒤늦게 여러 번 찍히지 않는다"
 같은 형태일 것이다.
 
+### 검증 장치 세 곳의 남은 구멍 (표면 사이클 최종 재리뷰, 2026-08-13)
+
+세 건 다 이번 사이클에서 **비차단**으로 판정했다. 고칠 때 같이 처리한다.
+
+**1. 배럴 타입 export 검사는 개수만 본다.** `src/index.type-exports.test.ts`의 런타임
+절반은 `export type` 이름의 **개수**를 튜플 길이와 비교한다. 삭제는 잡지만(그건
+`tsc`가 이미 잡는다) **이름 교체는 못 잡는다** — 재리뷰어가 probe로 확인했다:
+`CardVariant as CardTone`으로 바꾸면 개수가 79로 같아 vitest는 통과하고 `tsc`만
+실패한다. 반대로 `tsc`가 못 잡는 방향(공개 타입이 **새로** 늘었는데 튜플에 안 박히는
+경우)은 이쪽만 잡으므로 지울 대상은 아니다. 개수 대신 **이름 집합**을 비교하면
+공짜로 닫힌다.
+
+**2. `verify-use-client.mjs`의 src 파생 정규식이 과다 계수할 수 있다.**
+`/import[\s\S]*?from\s*['"]react['"]/g`가 첫 `import` 키워드부터 훑으므로 앞선
+비-react import를 삼킨다 — `import { useState } from './hooks'` 다음에
+`import type { ReactNode } from 'react'`가 오면 src만 세고 dist는 안 세서 기대치가
+42, 실제 41이 되어 **빌드가 근거 없이 실패**한다. 안전한 방향의 취약함이라 급하지
+않다.
+
+**3. `React.useState` 형태는 두 판정 모두 놓친다(기존 구멍).**
+`import * as React from 'react'` 또는 `import React from 'react'` 뒤에
+`React.useState(...)`를 쓰면 트리거 판정에 안 걸려 `'use client'` 없이 배포되고
+가드는 초록으로 남는다. src/dist 양쪽이 똑같이 놓쳐 대칭이라 하한선은 어긋나지
+않는다. 이번 diff가 만든 것이 아니다.
+
+덧붙여, 이 스크립트의 src glob은 `vite.config.ts:12-14`의 엔트리 glob과 **문자 단위로
+같다**. 그 일치가 안전성의 근거인데(파생이 놓치는 파일은 빌드도 안 되므로 dist 그래프에
+못 들어온다) 어디에도 적혀 있지 않다. vite 쪽만 바꾸면 하한선이 조용히 어긋난다.
+
 ### `readOverrides`의 shape 검증
 
 `.storybook/tokenControl.ts`. 최종 픽스에서 가드를 넣었으므로 해결됐지만, 같은
@@ -306,6 +335,59 @@ WCAG 2.4.11의 3:1에 못 미친다.
 실제 계산값까지 추적해 확인해야 한다 — 토큰 이름이 다르다는 사실에 의존하지
 않는다.
 
+
+## `box-shadow`는 숏핸드가 아니다 — 하지만 `border-radius`와 `gap`은 맞다 (표면 사이클, 2026-08-13)
+
+"`var()`를 담은 숏핸드는 jsdom이 확장하지 못한다"는 규약의 **목록이 틀려 있었다.**
+표면 사이클의 스펙 초안이 `box-shadow`를 그 목록에 넣었는데, `box-shadow`는 숏핸드가
+아니다 — 확장되는 롱핸드가 없으므로 확장 실패라는 것 자체가 성립하지 않는다. 구현자가
+probe로 반증했고 리뷰어가 독립적으로 재현했다. 캐스케이드 승자도 정상 반영된다.
+
+다만 선언이 하나도 없는 엘리먼트의 `box-shadow` 계산값은 `none`이 아니라 **빈 문자열**
+이다. "그림자가 꺼져 있다"를 단언하려면 기준 규칙에 `box-shadow: none`을 명시해야 한다
+— 그러지 않으면 `''`이 나오는데, 이는 "스타일시트가 아예 로드되지 않았다"와 구분되지
+않는다.
+
+**반대로 `border-radius`와 `gap`은 진짜 숏핸드인데 저장소 전체가 롱핸드처럼 단언하고
+있다.** Alert 리뷰가 probe로 확인했다 — 소비자가 `border-top-left-radius: 99px`를
+선언해도 `border-radius` 읽기는 `var(--uikit-alert-radius)` 그대로이고(모서리만 99px로
+바뀐다), `row-gap: 88px`도 마찬가지다. 즉 이 두 속성에 대한 소비자 오버라이드 검증은
+**구조적으로 통과할 수밖에 없다.**
+
+Alert에서는 고쳤고(네 모서리 롱핸드 + `row-gap`/`column-gap`), **Card도 최종 리뷰(M-5)에서
+같이 고쳤다** — Card는 `--uikit-card-radius`에 테스트가 아예 없던 상태여서, 네 모서리
+롱핸드로 펴면서 "토큰을 읽는가"와 "한 모서리 오버라이드가 단언에 실제로 반영되는가"를
+같이 넣었다(`Card.test.tsx`). 같은 자리에서 probe로 재확인한 사실: 숏핸드로 두면
+소비자의 `border-top-left-radius: 99px`가 실제로 이겨서 모서리는 `99px`가 되는데
+`border-radius` 읽기는 `var(--uikit-card-radius)` 그대로다.
+
+**남은 목록은 여기 적혀 있던 것보다 길다.** 위 목록(12개)을 그대로 믿지 말라는 것이 이
+항목의 교훈이 됐다 — 최종 리뷰에서 `grep -nE '^\s*(border-radius|gap):' src/components/*/*.module.css`로
+다시 세어 보니 Card를 뺀 뒤에도 **19개**가 남는다. 원래 목록이 8개(Code, Divider,
+FormField, Kbd, Link, ProgressBar, Skeleton, Spinner)를 빠뜨리고 있었다:
+
+Avatar, Badge, Button, Checkbox, Code, Divider, FormField, IconButton, Input, Kbd, Link,
+ProgressBar, Radio, Skeleton, Spinner, Stack, Switch, Tag, Textarea.
+
+`Grid.module.css:18-19`만 무관한 이유로 이미 `gap`을 쪼개 뒀고, Alert와 Card는 이제
+목록 밖이다. **이번 사이클에서도 나머지를 쓸지 않은 이유는 범위 때문이다.** 다음에 이
+파일들을 손볼 때 같이 정리하고, 그때까지 이 두 속성의 Layer-2 오버라이드 테스트는
+"검증됨"이 아니라 "통과할 수밖에 없음"으로 읽는다.
+
+## 롱핸드 분할은 jsdom 가시성 장치이지 배포되는 CSS의 성질이 아니다 (표면 사이클, 2026-08-13)
+
+`padding`과 `border`를 네 롱핸드로 쪼개는 규약은 테스트에서 캐스케이드 승자를 읽기
+위한 것인데, **프로덕션 미니파이어가 그걸 도로 합친다.** Alert 리뷰가 빌드 산출물에서
+확인했다 — `dist/assets/components/Alert/Alert.uikitcss.css`는 `border-color:#0000`과
+`flex:auto`를 싣는다.
+
+동작은 옳다. 합쳐지더라도 소스 순서(기본 `.alert`가 `:where([data-variant=outline])`
+보다 먼저, 같은 특이도라 뒤가 이김)가 보존되므로 실제 브라우저 결과는 같다.
+
+기록해두는 이유는 **CSS 주석들이 이 분할을 마치 배포되는 보장인 것처럼 서술하기
+때문이다**(`Container.module.css:10-22`가 원형이고 이후 컴포넌트들이 그 문구를 물려받았다).
+소비자에게 도달하는 CSS를 근거로 무언가를 주장할 때 이 주석들을 인용하면 안 된다.
+Card와 나머지 컴포넌트 전부에 똑같이 해당한다.
 
 ## Tier 1 컴포넌트 22개는 이제 `'use client'`가 필요 없을 수 있다 (2026-08-11)
 

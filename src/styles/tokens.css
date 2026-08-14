@@ -239,6 +239,22 @@
   --uikit-skeleton-size-text: 1em;
 
   /*
+   * Card와 Alert는 표면을 그리는 컴포넌트들의 토큰이다(2026-08-13 스펙 §4).
+   * 여기 있는 것은 전부 치수 토큰이다. 색은 기존 semantic/scheme 토큰을 읽고,
+   * 예외로 색 토큰이 딱 하나 있다 — `--uikit-card-filled-bg`(스펙 §4 정정본).
+   * 그 하나는 라이트/다크에서 값과 방향이 달라야 해서 여기가 아니라 semantic.css에
+   * 있다(정의부 주석에 이유가 있다).
+   * Card가 Alert보다 반경과 여백이 큰 것은 의도다 — Card는 페이지 구조를 이루는
+   * 블록이고 Alert는 그 안에 놓이는 경우가 많아, 안쪽 요소의 반경이 더 크면
+   * 모서리가 어긋나 보이기 때문이다.
+   */
+  --uikit-alert-padding: var(--uikit-space-3);
+  --uikit-alert-radius: var(--uikit-radius-md);
+  --uikit-alert-gap: var(--uikit-space-3);
+  --uikit-card-padding: var(--uikit-space-4);
+  --uikit-card-radius: var(--uikit-radius-lg);
+
+  /*
    * Container의 size별 max-width(Tier 2 스펙 §3). media.css의 breakpoint 값(640/768/
    * 1024/1280)과 숫자가 같다 — Container가 "이 breakpoint에서 본문이 도달할 수 있는
    * 최대 폭"을 그대로 잡아주는 게 목적이라 두 축이 우연이 아니라 의도적으로 같다.

@@ -41,10 +41,10 @@ import { Meta } from '@storybook/addon-docs/blocks'
 
 `gray`는 팔레트로만 존재하며 `colorScheme` 값으로는 노출되지 않습니다.
 
-## 시맨틱 별칭 (Tier 1)
+## 시맨틱 별칭
 
-colorScheme이 없는 컴포넌트(Input, Textarea, ErrorMessage, Skeleton)가 팔레트를 직접
-참조하지 않도록 Tier 1에서 추가한 별칭입니다. 라이트/다크 전환은 툴바의 Theme
+colorScheme이 없는 컴포넌트(Input, Textarea, ErrorMessage, Skeleton, Card)가 팔레트를
+직접 참조하지 않도록 추가한 별칭입니다. 라이트/다크 전환은 툴바의 Theme
 스위치로 확인하세요 — 아래 스와치는 `var()`를 그대로 참조하므로 테마가 바뀌면 같이
 바뀝니다.
 
@@ -57,6 +57,7 @@ colorScheme이 없는 컴포넌트(Input, Textarea, ErrorMessage, Skeleton)가 �
     { label: 'danger-fg', token: '--uikit-color-danger-fg' },
     { label: 'danger-border', token: '--uikit-color-danger-border' },
     { label: 'danger-ring', token: '--uikit-color-danger-ring' },
+    { label: 'card-filled-bg', token: '--uikit-card-filled-bg' },
   ].map(({ label, token }) => (
     <div key={token}>
       <div

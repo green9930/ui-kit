@@ -1,0 +1,23 @@
+/* font-family만 specificity 0으로 낮춰 소비자의 `div { font-family: ... }`에 양보한다 */
+:where(.body) {
+  font-family: var(--uikit-font-family, inherit);
+}
+
+.body {
+  box-sizing: border-box;
+  /*
+   * 기본값을 `var(..., 폴백)`의 폴백이 아니라 **클래스 자신의 선언**으로 둔다 —
+   * 이유는 CardHeader.module.css의 같은 자리 주석 참고(중첩 시 상속 누수).
+   */
+  --uikit-card-body-padding: var(--uikit-card-padding);
+  /*
+   * `padding` 숏핸드 대신 네 방향 롱핸드 — 이유는 CardHeader.module.css의 같은 자리
+   * 주석과 Container.module.css:10-22 참고.
+   */
+  padding-top: var(--uikit-card-body-padding);
+  padding-right: var(--uikit-card-body-padding);
+  padding-bottom: var(--uikit-card-body-padding);
+  padding-left: var(--uikit-card-body-padding);
+}
+
+/* CardBody에는 variant도 state도 없다 — divider는 CardHeader/CardFooter만 갖는다. */

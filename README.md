@@ -3,11 +3,11 @@
 여러 사이드 프로젝트에서 재사용할 React UI 컴포넌트 킷. npm에 공개 배포하며, 소비하는 프로젝트가 어떤 스타일링 스택(Tailwind, CSS Modules, 일반 CSS, styled-components 등)을 쓰든 제약 없이 커스터마이징할 수 있게 설계했다.
 
 - 런타임 의존성 0개. `react`/`react-dom`만 peer dependency.
-- 컴포넌트 34개(Tier 1 27개 + 레이아웃 7개). 목록은 [아래](#컴포넌트-목록).
+- 컴포넌트 39개(Tier 1 27개 + 레이아웃 7개 + 표면 5개). 목록은 [아래](#컴포넌트-목록).
 - ESM 전용. **번들러를 쓰는 앱에서는** CSS import 없이 바로 쓸 수 있다 — 각 컴포넌트가
   자기 CSS와 디자인 토큰 스타일시트를 스스로 가져온다. 반대로 번들러를 거치지 않는
   환경에서는 이 자동 import가 그대로 문제가 된다 — [테스트 환경 설정](#테스트-환경-설정) 참고.
-- 배포되는 모든 CSS(토큰 + 컴포넌트 34개)는 `@layer uikit`에 담겨 있다. Tailwind v4를
+- 배포되는 모든 CSS(토큰 + 컴포넌트 39개)는 `@layer uikit`에 담겨 있다. Tailwind v4를
   쓴다면 이것 때문에 **레이어 순서를 반드시 선언해야 한다** —
   [Cascade Layer 설정](#cascade-layer-설정-필수) 참고.
 - 사용하지 않는 컴포넌트의 JS는 항상 트리셰이킹된다. **CSS가 같이 빠지는지는 번들러마다
@@ -49,7 +49,7 @@ function App() {
 @layer theme, base, uikit, utilities;
 ```
 
-**왜 필요한가.** ui-kit이 배포하는 모든 CSS(토큰 + 컴포넌트 34개)는 `@layer uikit`
+**왜 필요한가.** ui-kit이 배포하는 모든 CSS(토큰 + 컴포넌트 39개)는 `@layer uikit`
 안에 있다. CSS 명세상 이름 순서를 선언하지 않은 레이어는 **문서에 그 이름이 처음
 등장한 순서**로 우선순위가 정해진다 — "선언"이든 실제 규칙이 든 `@layer` 블록이든
 상관없이, 그 이름이 처음 나오는 지점이 그 레이어의 위치를 고정한다. ui-kit CSS는
@@ -169,7 +169,7 @@ import { Link } from 'react-router-dom'
 
 `asChild`의 자식은 반드시 React element 하나여야 한다(문자열이나 fragment는 불가).
 
-**`asChild`를 갖는 것은 8개다** — Tier 1의 `Button`, `Link`, `Badge`, `VisuallyHidden`과 [레이아웃](#레이아웃-컴포넌트-tier-2)의 `Stack`, `Grid`, `Container`, `Center`. (`Icon`은 이 목록에 없다 — 토글이 없고 **항상** 자식 `svg`를 클론하는 asChild *전용* 컴포넌트라, 켜고 끌 스위치 자체가 없다.) 나머지는 의도적으로 갖지 않는다. 폼 컨트롤들은 숨긴 native input + 보이는 면 + 라벨을 형제로 렌더해서 복제할 자식 자체가 없고, `Heading`은 `asChild`를 주면 렌더 태그가 소비자 것이 되면서 `aria-level`이 사라져 heading 의미를 잃는다. `Spacer`/`ScrollArea`/`Sticky`는 항상 div 하나뿐이라 시맨틱을 바꿀 이유가 없다. 한번 공개한 API는 빼는 게 파괴적 변경이라, 확실한 수요가 있는 것만 열었다.
+**`asChild`를 갖는 것은 12개다** — Tier 1의 `Button`, `Link`, `Badge`, `VisuallyHidden`, [레이아웃](#레이아웃-컴포넌트-tier-2)의 `Stack`, `Grid`, `Container`, `Center`, 그리고 [표면](#표면-컴포넌트-card-alert)의 `Card`, `CardHeader`, `CardBody`, `CardFooter`. (`Icon`은 이 목록에 없다 — 토글이 없고 **항상** 자식 `svg`를 클론하는 asChild *전용* 컴포넌트라, 켜고 끌 스위치 자체가 없다.) 나머지는 의도적으로 갖지 않는다. 폼 컨트롤들은 숨긴 native input + 보이는 면 + 라벨을 형제로 렌더해서 복제할 자식 자체가 없고, `Heading`은 `asChild`를 주면 렌더 태그가 소비자 것이 되면서 `aria-level`이 사라져 heading 의미를 잃는다. `Spacer`/`ScrollArea`/`Sticky`는 항상 div 하나뿐이라 시맨틱을 바꿀 이유가 없다. 한번 공개한 API는 빼는 게 파괴적 변경이라, 확실한 수요가 있는 것만 열었다.
 
 ## variant / size / colorScheme
 
@@ -183,7 +183,7 @@ import { Link } from 'react-router-dom'
 |---|---|
 | `colorScheme` | `primary` \| `secondary` \| `danger` \| `warning` \| `success` (임의의 문자열도 타입 에러 없이 통과한다 — 아래 커스텀 colorScheme 참고) |
 
-`colorScheme`은 색이 **의미를 나르는** 10개만 받는다: Button, IconButton, Link, Checkbox, Radio, Switch, Badge, Tag, Spinner, ProgressBar. 나머지는 시맨틱 색 토큰만 읽는다.
+`colorScheme`은 색이 **의미를 나르는** 11개만 받는다: Button, IconButton, Link, Checkbox, Radio, Switch, Badge, Tag, Alert, Spinner, ProgressBar. 나머지는 시맨틱 색 토큰만 읽는다.
 
 ```tsx
 <Button variant="outline" size="lg" colorScheme="danger">삭제</Button>
@@ -197,18 +197,18 @@ import { Link } from 'react-router-dom'
 
 ```css
 [data-scheme='brand'] {
-  /* solid — Button, IconButton, Badge, Tag, Checkbox/Radio의 체크된 면,
+  /* solid — Button, IconButton, Badge, Tag, Alert, Checkbox/Radio의 체크된 면,
      Switch의 켜진 트랙, ProgressBar의 채움 */
   --uikit-scheme-solid-bg: #ff5722;
   --uikit-scheme-solid-bg-hover: #e64a19;
   --uikit-scheme-solid-bg-active: #d84315;
   --uikit-scheme-solid-fg: #ffffff;
 
-  /* subtle — Badge와 Tag의 **기본** variant다. 빠뜨리면 배지가 투명해진다 */
+  /* subtle — Badge·Tag·Alert의 **기본** variant다. 빠뜨리면 배지가 투명해진다 */
   --uikit-scheme-subtle-bg: #fff3ee;
   --uikit-scheme-subtle-fg: #b03a12;
 
-  /* outline — Button, IconButton, Badge, Tag */
+  /* outline — Button, IconButton, Badge, Tag, Alert */
   --uikit-scheme-outline-border: #ff5722;
   --uikit-scheme-outline-fg: #b03a12;
   --uikit-scheme-outline-bg-hover: #fff3ee;
@@ -217,7 +217,7 @@ import { Link } from 'react-router-dom'
   --uikit-scheme-ghost-fg: #b03a12;
   --uikit-scheme-ghost-bg-hover: #fff3ee;
 
-  /* focus-visible 링 — 위 10개 중 포커스를 받는 것 전부 */
+  /* focus-visible 링 — 위 11개 중 포커스를 받는 것 전부(Alert는 포커스를 받지 않는다) */
   --uikit-scheme-focus-ring: #ff5722;
 }
 ```
@@ -268,7 +268,7 @@ button { font-family: 'Pretendard'; } /* specificity (0,0,1) > (0,0,0) — 항�
 
 ### 2. breakpoint는 런타임에 오버라이드할 수 없다 (아직 쓰이는 곳은 없다)
 
-**현재 34개 컴포넌트 중 breakpoint 미디어쿼리를 쓰는 것은 하나도 없다.**(`Skeleton`이 `prefers-reduced-motion`을, `tokens.css`가 같은 쿼리로 duration 토큰을 다루지만 둘 다 폭과 무관한 사용자 설정 쿼리다.) breakpoint는 예약된 장치이고, 아래는 반응형 동작이 생겼을 때 미리 알아둬야 할 성질이다 — 지금 당장 영향받는 스타일은 없다. [레이아웃 컴포넌트](#레이아웃-컴포넌트-tier-2)가 반응형 prop을 일부러 열지 않은 이유도 이 절이 설명하는 성질과 같은 데서 나온다 — 그쪽 절이 직접 예시를 싣는다.
+**현재 39개 컴포넌트 중 breakpoint 미디어쿼리를 쓰는 것은 하나도 없다.**(`Skeleton`이 `prefers-reduced-motion`을, `tokens.css`가 같은 쿼리로 duration 토큰을 다루지만 둘 다 폭과 무관한 사용자 설정 쿼리다.) breakpoint는 예약된 장치이고, 아래는 반응형 동작이 생겼을 때 미리 알아둬야 할 성질이다 — 지금 당장 영향받는 스타일은 없다. [레이아웃 컴포넌트](#레이아웃-컴포넌트-tier-2)가 반응형 prop을 일부러 열지 않은 이유도 이 절이 설명하는 성질과 같은 데서 나온다 — 그쪽 절이 직접 예시를 싣는다.
 
 미디어쿼리는 CSS 커스텀 프로퍼티(`var()`)를 읽지 못한다.
 
@@ -304,9 +304,11 @@ Chakra식 접근)이 되어야 하고, `Flex`/`VStack`/`HStack`은 `<Stack direc
 
 ### 값은 토큰 키만 받는다 (자유 값 금지)
 
-`gap`(Stack/Grid), `columnGap`/`rowGap`(Grid), `padding`(Container), `size`(Spacer),
-`offset`(Sticky)은 간격 토큰 키(`0`/`1`/`1.5`/`2`/`3`/`4`/`5`/`6`/`8`/`10`/`12`/`16`,
-`--uikit-space-*`와 1:1 대응)만 받는다.
+`gap`(Stack/Grid), `columnGap`/`rowGap`(Grid), `padding`(Container,
+CardHeader/CardBody/CardFooter), `size`(Spacer), `offset`(Sticky)은 간격 토큰
+키(`0`/`1`/`1.5`/`2`/`3`/`4`/`5`/`6`/`8`/`10`/`12`/`16`, `--uikit-space-*`와 1:1 대응)만
+받는다. Card의 세 하위 컴포넌트는 Tier 2가 아니지만 같은 규칙을 그대로 따른다
+([아래 표면 컴포넌트](#표면-컴포넌트-card-alert) 참고).
 
 ```tsx
 <Stack gap={4} />          // ✅ --uikit-space-4
@@ -381,9 +383,88 @@ export default function Page() {
 }
 ```
 
+## 표면 컴포넌트 (Card, Alert)
+
+`Card`, `CardHeader`, `CardBody`, `CardFooter`, `Alert`. 배경·테두리·반경·그림자를 그리는
+첫 컴포넌트들이다(그 전까지는 카드 하나 그리려면 소비자가 매번 직접 썼다).
+
+```tsx
+<Card variant="elevated">
+  <CardHeader>결제 정보</CardHeader>
+  <CardBody>카드 번호와 청구지 주소를 확인하세요.</CardBody>
+  <CardFooter divider={false}>마지막 수정: 어제</CardFooter>
+</Card>
+```
+
+`variant`는 `outline`(기본) / `elevated` / `filled`다. Badge·Tag의 동명 축과 **의미가
+다르다** — 저기서는 색 농도(`solid`가 꽉 찬 배경)지만 Card에서는 떠 있는 정도다.
+
+### `Card` 자신에게는 `padding`이 없다
+
+여백은 `CardHeader`/`CardBody`/`CardFooter`가 각자 갖는다(`padding`은 간격 토큰 키만
+받는다 — 위 [토큰 키만](#값은-토큰-키만-받는다-자유-값-금지) 규칙과 같다).
+카드 상단 전면 이미지를 좌우 여백 없이 넣을 수 있게 하려는 것이다:
+
+```tsx
+<Card>
+  <img src="/cover.jpg" alt="" style={{ width: '100%', display: 'block' }} />
+  <CardBody>이미지는 모서리까지 닿고, 본문에만 여백이 붙는다</CardBody>
+</Card>
+```
+
+**대가는 `<Card>텍스트</Card>`처럼 하위 컴포넌트 없이 쓰면 내용이 테두리에 그대로
+붙는다는 것이다. 버그가 아니라 규약이다** — 여백이 필요하면 `CardBody`로 감싼다.
+
+`overflow: hidden`은 걸지 않는다. 걸면 위 이미지의 모서리는 반경대로 깎이지만 카드 안
+`Input`/`Textarea`의 포커스 링(3px `box-shadow`)까지 같이 잘려 WCAG 2.4.7이 걸린다.
+이미지 모서리는 소비자가 직접 `overflow: hidden`을 주면 되지만 잘린 포커스 링은 되돌릴
+수 없어서, 되돌릴 수 있는 쪽을 소비자에게 넘겼다. 같은 이유로 `interactive` prop도
+없다 — 클릭 가능한 카드는 `<Card asChild><a href>`로 만든다.
+
+`CardHeader`/`CardFooter`의 구분선은 기본으로 켜져 있고 `divider={false}`로 끈다.
+
+### `Alert` — 콜아웃
+
+```tsx
+<Alert colorScheme="warning" title="결제 수단을 확인하세요" icon={<Icon>{svg}</Icon>}>
+  등록된 카드가 이번 달 말에 만료됩니다.
+</Alert>
+```
+
+`variant`는 `subtle`(기본) / `outline` / `solid`이고, `Badge`·`Tag`와 **같은 어휘를 일부러
+재사용했다** — 저기서와 똑같이 색 농도를 뜻하고 읽는 `--uikit-scheme-*` 슬롯까지 같다.
+(Card가 같은 이름을 거부한 것과 모순이 아니다: 거기서는 이름이 같아도 의미가 달랐다.)
+`colorScheme` 기본값은 `primary`(= 정보성 알림)다. 별도의 `info` 스킴은 없다 —
+필요하면 [커스텀 colorScheme](#커스텀-colorscheme) 경로로 소비자가 정의한다.
+
+**기본으로는 `role`이 아예 붙지 않는다.** `role="alert"`은 assertive 라이브 리전이라,
+페이지에 상시로 놓인 안내 문구에 붙이면 페이지가 열릴 때마다 스크린리더가 읽던 것을
+끊고 끼어든다. 라이브 리전이 필요할 때만 `announce`로 켠다:
+
+| `announce` | 렌더 | 쓰는 곳 |
+|---|---|---|
+| 미지정(기본) | role 없음 | 페이지에 상시로 있는 안내·주의 문구 |
+| `'polite'` | `role="status"` | 저장 완료처럼 급하지 않은 동적 알림 |
+| `'assertive'` | `role="alert"` | 제출 실패처럼 즉시 알려야 하는 것 |
+
+**`colorScheme="danger"`가 자동으로 `role="alert"`이 되지 않는다.** 색은 시각적 강조고
+라이브 리전은 시점의 문제라 축이 다르다.
+
+`title`은 **항상 `<div>`로 렌더한다.** Alert는 자기가 소비자 문서의 몇 번째 레벨에
+놓이는지 알 수 없어 `<h*>`를 고를 수 없다 — 제목이 진짜 heading이어야 하는 자리라면
+`children`에 직접 `Heading`을 넣는다. `icon`은 넘긴 노드를 그대로 놓는다(이 라이브러리는
+아이콘 세트를 배포하지 않아 기본 아이콘이 없다). 둘 다 없으면 래퍼 자체를 만들지 않아
+빈 엘리먼트 때문에 간격이 벌어지지 않는다.
+
+**닫기 버튼도 `onDismiss`도 없다.** 핸들러를 부르려면 Alert가 버튼을 렌더해야 하고
+그러면 `onClick`이 생겨 `'use client'`가 붙는데, 그 순간 닫을 일이 없는 정적 콜아웃까지
+전부 클라이언트 컴포넌트가 된다. 닫기가 필요하면 소비자가 자기 클라이언트 컴포넌트에서
+Alert를 감싸고 `Button`을 `children`에 넣는다. 같은 이유로 `asChild`도 없다 — Alert는
+안에 아이콘/타이틀/본문 래퍼를 갖고 있어 루트만 바꿔서 얻는 게 작다.
+
 ## 컴포넌트 목록
 
-34개(Tier 1 27개 + 레이아웃 7개). 각 컴포넌트의 prop 표는 Storybook의 Docs 탭에 있다.
+39개(Tier 1 27개 + 레이아웃 7개 + 표면 5개). 각 컴포넌트의 prop 표는 Storybook의 Docs 탭에 있다.
 
 | 분류 | 컴포넌트 |
 |---|---|
@@ -394,6 +475,7 @@ export default function Page() {
 | Utility | `Image`, `AspectRatio`, `VisuallyHidden` |
 | Composite | `FormField` |
 | Layout | `Stack`, `Grid`, `Container`, `Center`, `Spacer`, `ScrollArea`, `Sticky` |
+| Surface | `Card`, `CardHeader`, `CardBody`, `CardFooter`, `Alert` |
 
 ## 개발
 

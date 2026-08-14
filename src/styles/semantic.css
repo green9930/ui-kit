@@ -11,12 +11,15 @@
 :where(:root) {
   --uikit-color-bg: #ffffff;
   /*
-   * --uikit-color-surface는 예약 토큰이다 — Tier 1 컴포넌트 중 읽는 것이 없다
-   * (읽는 쪽은 전부 surface-subtle이다). 지우지 않는 이유는 --uikit-shadow-*,
-   * --uikit-z-*와 같은 범주이기 때문이다: 소비자가 이 킷과 같은 면 색으로 카드·패널을
-   * 직접 그릴 때 참조하라고 노출한 시맨틱 별칭이고(Foundation.mdx의 토큰 문서가 실제로
-   * 이걸 읽는다), 스킴 슬롯과 달리 커스텀 스킴이 채워야 하는 계약에 들어가지 않아
-   * 남겨두는 비용이 없다. Tier 2/3의 Card·Popover가 첫 소비자가 될 자리다.
+   * --uikit-color-surface는 더 이상 예약 토큰이 아니다. Foundation 사이클부터 Tier 2까지는
+   * 읽는 컴포넌트가 하나도 없었고(읽는 쪽은 전부 surface-subtle이었다) "Card·Popover가 첫
+   * 소비자가 될 자리"라고만 적어뒀는데, 표면 계열 사이클(2026-08-13 스펙 §1)의 Card가 그
+   * 첫 소비자가 됐다 — outline/elevated variant의 배경이 이 토큰이다. --uikit-shadow-md도
+   * 같은 사이클에 elevated가 처음 읽었다.
+   *
+   * 소비자가 이 킷과 같은 면 색으로 패널을 직접 그릴 때 참조하라는 용도도 그대로다
+   * (Foundation.mdx의 토큰 문서가 이걸 읽는다). 스킴 슬롯과 달리 커스텀 스킴이 채워야
+   * 하는 계약에는 들어가지 않는다.
    */
   --uikit-color-surface: #ffffff;
   --uikit-color-surface-subtle: var(--uikit-color-gray-50);
@@ -31,6 +34,26 @@
   --uikit-color-input-bg: #ffffff;
   --uikit-color-skeleton: var(--uikit-color-gray-200);
   --uikit-color-skeleton-shine: var(--uikit-color-gray-100);
+
+  /*
+   * Card의 filled variant 면 색. 이름은 --uikit-card-* 계열이지만 tokens.css가 아니라
+   * 여기 있다 — 다크 재정의가 필요하고 `[data-theme='dark']` 블록을 가진 스타일시트는
+   * 이 파일뿐이다(--uikit-color-skeleton이 같은 이유로 여기 사는 선례다). 컴포넌트 CSS가
+   * 아니라 토큰 정의 파일이므로 팔레트를 직접 참조해도 된다.
+   *
+   * filled가 --uikit-color-surface-subtle을 직접 읽지 않고 자기 토큰을 갖는 이유:
+   * 다크에서 surface-subtle과 --uikit-color-surface가 둘 다 gray-800이라 filled가
+   * outline/elevated와 배경이 완전히 같아졌다. surface-subtle 자체를 바꾸면 이미 그걸
+   * 읽는 여섯 컴포넌트(Input/Textarea/Code/Kbd/Avatar/Image)까지 같이 움직인다 —
+   * 파급 범위를 Card 안에서 끝낸다.
+   *
+   * 라이트와 다크의 방향이 **의도적으로 뒤집혀 있다.** 라이트에서 filled는 페이지
+   * 배경(#ffffff)보다 어두워 아래로 가라앉고, 다크에서는 surface(gray-800)보다 밝아
+   * 위로 떠오른다. 어느 쪽이든 "구분되는 패널"로 읽히는 게 목적이고, 다크의 관례는
+   * 떠 있는 면이 어두워지는 게 아니라 밝아지는 것이다. 다크 값을 gray-900 쪽으로
+   * "고쳐" 방향을 맞추면 filled가 페이지 배경에 묻힌다.
+   */
+  --uikit-card-filled-bg: var(--uikit-color-surface-subtle);
 
   /*
    * danger-fg/border/ring: ErrorMessage, Input/Textarea의 isInvalid는 colorScheme이
@@ -65,6 +88,10 @@
   --uikit-color-input-bg: var(--uikit-color-gray-800);
   --uikit-color-skeleton: var(--uikit-color-gray-700);
   --uikit-color-skeleton-shine: var(--uikit-color-gray-600);
+
+  /* 라이트와 방향이 뒤집힌다 — 근거는 위 라이트 블록 주석 참고. surface(gray-800)보다
+   * 한 단계 밝은 gray-700이라 카드가 면 위로 떠오른 것처럼 읽힌다. */
+  --uikit-card-filled-bg: var(--uikit-color-gray-700);
 
   /* danger 별칭 다크 재정의 — 근거는 위 라이트 블록 주석 참고 */
   --uikit-color-danger-fg: var(--uikit-color-danger-300);
