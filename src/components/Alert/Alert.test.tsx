@@ -179,18 +179,115 @@ describe('Alert', () => {
     }
   })
 
-  // Task 1이 만든 치수 토큰을 실제로 읽는지. 리터럴을 넣거나 --uikit-card-* 를 잘못
-  // 읽으면 여기서 걸린다.
+  /*
+   * Task 1이 만든 치수 토큰을 실제로 읽는지. 리터럴을 넣거나 --uikit-card-*를 잘못 읽으면
+   * 여기서 걸린다.
+   *
+   * 리뷰 1라운드 — `border-radius`와 `gap`도 **숏핸드다**. 전에는 그 둘을 숏핸드로 읽었는데,
+   * 리뷰어가 probe로 증명했듯 숏핸드 읽기는 롱핸드 쪽 캐스케이드를 반영하지 못한다:
+   * 소비자가 `border-top-left-radius: 99px`를 선언하면 그 모서리는 99px가 되는데도
+   * `border-radius`는 여전히 `var(--uikit-alert-radius)`를 돌려준다. 그래서 CSS를 롱핸드로
+   * 펴고 여기서도 롱핸드로 단언한다. 아래 "single corner / row-gap" 오버라이드 테스트가
+   * 이 단언이 실제로 캐스케이드를 따라가는지 직접 확인한다.
+   */
   it('reads the alert dimension tokens', () => {
     render(<Alert data-testid="alert">토큰</Alert>)
     const computed = getComputedStyle(screen.getByTestId('alert'))
     for (const side of ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'] as const) {
       expect(computed[side]).toBe('var(--uikit-alert-padding)')
     }
-    expect(computed.borderRadius).toBe('var(--uikit-alert-radius)')
-    expect(computed.gap).toBe('var(--uikit-alert-gap)')
+    for (const corner of [
+      'borderTopLeftRadius',
+      'borderTopRightRadius',
+      'borderBottomRightRadius',
+      'borderBottomLeftRadius',
+    ] as const) {
+      expect(computed[corner], corner).toBe('var(--uikit-alert-radius)')
+    }
+    expect(computed.rowGap).toBe('var(--uikit-alert-gap)')
+    expect(computed.columnGap).toBe('var(--uikit-alert-gap)')
     expect(computed.display).toBe('flex')
     expect(computed.alignItems).toBe('flex-start')
+    // 본문이 여러 줄인 것이 기본 형태다 — Badge의 line-height-none과 반대 방향의 선택이라
+    // 실수로 지워지면 콜아웃 본문이 붙어 읽힌다.
+    expect(computed.lineHeight).toBe('var(--uikit-line-height-normal)')
+    // padding이 폭에 더해지면 Alert가 부모 밖으로 삐져나간다
+    expect(computed.boxSizing).toBe('border-box')
+  })
+
+  /*
+   * 리뷰 1라운드가 요구한 확인 — 롱핸드로 편 두 속성이 실제로 캐스케이드를 따라가는지.
+   * 숏핸드로 읽던 시절에는 이 두 케이스가 전부 초록불이었다(소비자 선언이 이겼는데도
+   * `borderRadius`/`gap`은 내부 토큰 문자열을 그대로 돌려줬다).
+   */
+  it.each([
+    {
+      name: 'single corner',
+      property: 'borderTopLeftRadius' as const,
+      internal: 'var(--uikit-alert-radius)',
+      consumerCss: 'border-top-left-radius: 99px',
+      expected: '99px',
+    },
+    {
+      name: 'row-gap',
+      property: 'rowGap' as const,
+      internal: 'var(--uikit-alert-gap)',
+      consumerCss: 'row-gap: 88px',
+      expected: '88px',
+    },
+  ])('reflects a consumer $name override in what it asserts', ({
+    property,
+    internal,
+    consumerCss,
+    expected,
+  }) => {
+    render(
+      <Alert data-testid="alert" className="consumer-alert-longhand">
+        롱핸드
+      </Alert>,
+    )
+    const alert = screen.getByTestId('alert')
+    expect(getComputedStyle(alert)[property]).toBe(internal)
+
+    const consumerStyle = document.createElement('style')
+    consumerStyle.setAttribute('data-test-consumer-style', '')
+    consumerStyle.textContent = `.consumer-alert-longhand { ${consumerCss}; }`
+    document.head.appendChild(consumerStyle)
+
+    expect(getComputedStyle(alert)[property]).toBe(expected)
+  })
+
+  /*
+   * 아이콘 래퍼와 본문 래퍼의 flex 배분. `flex` 자체가 숏핸드라 CSS도 테스트도 세 롱핸드로
+   * 편다. 아이콘이 줄어들면(flex-shrink가 0이 아니면) 긴 본문 옆에서 찌그러지고, 본문이
+   * 자라지 않으면(flex-grow가 0이면) Alert 오른쪽이 비고, min-width가 auto로 남으면
+   * 줄바꿈 불가능한 긴 URL 한 덩이가 Alert 밖으로 삐져나간다.
+   */
+  it('splits the flex allocation between the icon and the content wrapper', () => {
+    render(
+      <Alert data-testid="alert" icon={<svg data-testid="icon" />} title="제목">
+        본문
+      </Alert>,
+    )
+    const alert = screen.getByTestId('alert')
+    const iconWrapper = screen.getByTestId('icon').parentElement as HTMLElement
+    const content = screen.getByText('제목').parentElement as HTMLElement
+    expect(alert).toContainElement(iconWrapper)
+    expect(alert).toContainElement(content)
+
+    const icon = getComputedStyle(iconWrapper)
+    expect(icon.display).toBe('flex')
+    expect(icon.flexGrow).toBe('0')
+    expect(icon.flexShrink).toBe('0')
+    expect(icon.flexBasis).toBe('auto')
+
+    const body = getComputedStyle(content)
+    expect(body.flexGrow).toBe('1')
+    expect(body.flexShrink).toBe('1')
+    expect(body.flexBasis).toBe('auto')
+    // 선언이 있으면 jsdom이 '0px'로 정규화한다. 선언이 아예 없을 때의 초기값은 '0'이라
+    // (Card의 padding 테스트가 쓰는 성질) 이 단언은 "선언이 있고 이겼다"까지 구분한다.
+    expect(body.minWidth).toBe('0px')
   })
 
   /* ---- announce → role (스펙 §3-2) ---- */
@@ -279,7 +376,9 @@ describe('Alert', () => {
     const computed = getComputedStyle(content)
     expect(computed.display).toBe('flex')
     expect(computed.flexDirection).toBe('column')
-    expect(computed.gap).toBe('var(--uikit-space-1)')
+    // `gap`은 숏핸드라 롱핸드로 읽는다 — 위 "reads the alert dimension tokens"의 주석 참고
+    expect(computed.rowGap).toBe('var(--uikit-space-1)')
+    expect(computed.columnGap).toBe('var(--uikit-space-1)')
   })
 
   it('places the icon node as given, ahead of the content', () => {

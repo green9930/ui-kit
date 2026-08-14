@@ -169,7 +169,7 @@ import { Link } from 'react-router-dom'
 
 `asChild`의 자식은 반드시 React element 하나여야 한다(문자열이나 fragment는 불가).
 
-**`asChild`를 갖는 것은 12개다** — Tier 1의 `Button`, `Link`, `Badge`, `VisuallyHidden`, [레이아웃](#레이아웃-컴포넌트-tier-2)의 `Stack`, `Grid`, `Container`, `Center`, 그리고 [표면](#표면-컴포넌트-card)의 `Card`, `CardHeader`, `CardBody`, `CardFooter`. (`Icon`은 이 목록에 없다 — 토글이 없고 **항상** 자식 `svg`를 클론하는 asChild *전용* 컴포넌트라, 켜고 끌 스위치 자체가 없다.) 나머지는 의도적으로 갖지 않는다. 폼 컨트롤들은 숨긴 native input + 보이는 면 + 라벨을 형제로 렌더해서 복제할 자식 자체가 없고, `Heading`은 `asChild`를 주면 렌더 태그가 소비자 것이 되면서 `aria-level`이 사라져 heading 의미를 잃는다. `Spacer`/`ScrollArea`/`Sticky`는 항상 div 하나뿐이라 시맨틱을 바꿀 이유가 없다. 한번 공개한 API는 빼는 게 파괴적 변경이라, 확실한 수요가 있는 것만 열었다.
+**`asChild`를 갖는 것은 12개다** — Tier 1의 `Button`, `Link`, `Badge`, `VisuallyHidden`, [레이아웃](#레이아웃-컴포넌트-tier-2)의 `Stack`, `Grid`, `Container`, `Center`, 그리고 [표면](#표면-컴포넌트-card-alert)의 `Card`, `CardHeader`, `CardBody`, `CardFooter`. (`Icon`은 이 목록에 없다 — 토글이 없고 **항상** 자식 `svg`를 클론하는 asChild *전용* 컴포넌트라, 켜고 끌 스위치 자체가 없다.) 나머지는 의도적으로 갖지 않는다. 폼 컨트롤들은 숨긴 native input + 보이는 면 + 라벨을 형제로 렌더해서 복제할 자식 자체가 없고, `Heading`은 `asChild`를 주면 렌더 태그가 소비자 것이 되면서 `aria-level`이 사라져 heading 의미를 잃는다. `Spacer`/`ScrollArea`/`Sticky`는 항상 div 하나뿐이라 시맨틱을 바꿀 이유가 없다. 한번 공개한 API는 빼는 게 파괴적 변경이라, 확실한 수요가 있는 것만 열었다.
 
 ## variant / size / colorScheme
 
@@ -381,7 +381,7 @@ export default function Page() {
 }
 ```
 
-## 표면 컴포넌트 (Card / Alert)
+## 표면 컴포넌트 (Card, Alert)
 
 `Card`, `CardHeader`, `CardBody`, `CardFooter`, `Alert`. 배경·테두리·반경·그림자를 그리는
 첫 컴포넌트들이다(그 전까지는 카드 하나 그리려면 소비자가 매번 직접 썼다).
@@ -433,7 +433,7 @@ export default function Page() {
 재사용했다** — 저기서와 똑같이 색 농도를 뜻하고 읽는 `--uikit-scheme-*` 슬롯까지 같다.
 (Card가 같은 이름을 거부한 것과 모순이 아니다: 거기서는 이름이 같아도 의미가 달랐다.)
 `colorScheme` 기본값은 `primary`(= 정보성 알림)다. 별도의 `info` 스킴은 없다 —
-필요하면 [커스텀 colorScheme](#커스텀-colorscheme-정의) 경로로 소비자가 정의한다.
+필요하면 [커스텀 colorScheme](#커스텀-colorscheme) 경로로 소비자가 정의한다.
 
 **기본으로는 `role`이 아예 붙지 않는다.** `role="alert"`은 assertive 라이브 리전이라,
 페이지에 상시로 놓인 안내 문구에 붙이면 페이지가 열릴 때마다 스크린리더가 읽던 것을
