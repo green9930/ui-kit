@@ -51,7 +51,26 @@ export type CardVariant = 'outline' | 'elevated' | 'filled'
 | --- | --- | --- | --- |
 | `outline` (기본) | `--uikit-color-surface` | `thin` + `--uikit-color-border` | 없음 |
 | `elevated` | `--uikit-color-surface` | 없음 | `--uikit-shadow-md` |
-| `filled` | `--uikit-color-surface-subtle` | 없음 | 없음 |
+| `filled` | `--uikit-card-filled-bg` | 없음 | 없음 |
+
+> **정정** — 초안은 `filled`가 `--uikit-color-surface-subtle`을 직접 읽게 했다. 다크에서
+> 깨진다: `--uikit-color-surface-subtle`과 `--uikit-color-surface`가 **둘 다 gray-800**
+> 이라(`semantic.css:55-56`) `filled`와 `outline`의 배경이 같은 값이 된다. 위 표가 약속한
+> "filled = 다른 면 색"이 다크에서 성립하지 않는다. 구현자가 발견하고 리뷰어가 독립적으로
+> 재현했다.
+>
+> 그래서 Card 전용 토큰 `--uikit-card-filled-bg`를 둔다 — 라이트는
+> `--uikit-color-surface-subtle`(gray-50), 다크는 `gray-700`. 파급이 Card에서 끝나고
+> `surface-subtle`을 읽는 기존 6개(Input, Textarea, Code, Kbd, Avatar, Image)는 손대지
+> 않는다.
+>
+> 테마마다 의미가 뒤집힌다 — 라이트에서 `filled`는 페이지 배경보다 어두워 **들어가** 보이고,
+> 다크에서는 `surface`보다 밝아 **떠올라** 보인다. 의도한 것이다. 양쪽 다 "구분되는 면"으로
+> 읽히는 것이 목적이고, 다크에서 떠오른 면이 더 밝아지는 것은 통상적인 규칙이다.
+>
+> `--uikit-color-surface-subtle`의 다크 값을 고치는 안은 택하지 않았다. 근본적이지만
+> Input의 disabled/readonly 배경과 Kbd·Code·Avatar·Image가 전부 밝아져 명도 대비를 다시
+> 재약해야 하고, 범위가 이 사이클을 벗어난다.
 
 Badge/Tag의 `solid | subtle | outline`을 재사용하지 않는다. 저 축은 **색 농도**를
 뜻하는데(`solid` = 스킴 색이 꽉 찬 배경) Card의 축은 **떠 있는 정도**다. 같은 이름이
@@ -182,11 +201,15 @@ Alert가 버튼을 렌더해야 하고, 그러면 `onClick`이 생겨 `'use clie
 
 ## 4. 새 토큰
 
-`tokens.css`에 추가한다. 색은 하나도 추가하지 않는다 — 전부 기존 시맨틱/스킴 토큰을 읽는다.
+치수 토큰은 `tokens.css`에 추가한다. 색 토큰은 `--uikit-card-filled-bg` **하나뿐**이고
+(§2-1 정정), 라이트/다크 값이 달라 `semantic.css`의 두 블록에 각각 들어간다. 나머지는
+전부 기존 시맨틱/스킴 토큰을 읽는다.
 
 ```
 --uikit-card-radius:   var(--uikit-radius-lg)    /* 8px */
 --uikit-card-padding:  var(--uikit-space-4)      /* 16px */
+--uikit-card-filled-bg                           /* §2-1 정정 참고 — 유일한 색 토큰,
+                                                    라이트/다크 값이 다르므로 semantic.css */
 --uikit-alert-radius:  var(--uikit-radius-md)    /* 6px */
 --uikit-alert-padding: var(--uikit-space-3)      /* 12px */
 --uikit-alert-gap:     var(--uikit-space-3)      /* 아이콘과 본문 사이 */
@@ -219,8 +242,19 @@ Alert는 그 안에 놓이는 경우가 많다. 안쪽 요소의 반경이 더 �
 - **배럴 등록**: 다섯 컴포넌트와 그 props 타입 전부 `src/index.ts`에 올린다. Tier 2에서
   7개가 구현·테스트·리뷰를 다 통과하고도 배럴에 없어 소비자에게 도달하지 못한 적이 있다
 - jsdom: `getComputedStyle`은 **진짜 롱핸드에만** 단언한다. `var()`를 담은 숏핸드
-  (`padding`, `border`, `box-shadow` 포함)는 확장하지 못한다. `padding`은 네 롱핸드로
-  나눠 선언한다(Container가 이미 이 처방을 쓴다 — `Container.module.css:10-22`)
+  (`padding`, `border`, `border-width`, `background`, `font`, `margin`, `outline`,
+  `animation`)는 확장하지 못한다. `padding`과 `border`는 롱핸드로 나눠 선언한다
+  (Container가 이미 이 처방을 쓴다 — `Container.module.css:10-22`)
+
+  > **정정** — 초안은 이 목록에 `box-shadow`를 넣었다. 틀렸다. `box-shadow`는
+  > 숏핸드가 아니다(확장되는 롱핸드가 없다). 따라서 jsdom에서 `var()`를 그대로
+  > 보존하고 캐스케이드 승자도 정상적으로 반영한다 — Task 2 구현자가 probe로
+  > 반증했고 리뷰어가 독립적으로 재현했다. `box-shadow`는 단언해도 된다.
+  >
+  > 다만 선언이 하나도 없는 엘리먼트의 `box-shadow` 계산값은 `none`이 아니라
+  > **빈 문자열**이다. 그래서 "그림자가 꺼져 있다"를 단언하려면 기준 규칙에
+  > `box-shadow: none`을 명시해야 한다. 그러지 않으면 `''`이 나오는데, 이는
+  > "스타일시트가 아예 로드되지 않았다"와 구분되지 않는다.
 - 포인터 상태(`:hover`/`:active`)는 jsdom에서 검증 불가
 - 금지된 테스트 기법: CSS 소스 문자열 정규식 매칭, 손으로 다시 적은 셀렉터를
   `Element.matches()`에 넣기, CSSOM 선언 읽기로 캐스케이드 승자를 대신하기
