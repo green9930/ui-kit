@@ -76,6 +76,8 @@ export { CardBody } from './components/Card'
 export type { CardBodyProps } from './components/Card'
 export { CardFooter } from './components/Card'
 export type { CardFooterProps } from './components/Card'
+export { Alert } from './components/Alert'
+export type { AlertProps, AlertVariant } from './components/Alert'
 export type {
   Size,
   ColorScheme,
