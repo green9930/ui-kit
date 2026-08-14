@@ -31,6 +31,35 @@ Foundation + Button 사이클(2026-08-05)과 Tier 1 사이클(2026-08-07)의 리
 빠르게 재렌더/언마운트를 반복해도 타이머가 누적되어 뒤늦게 여러 번 찍히지 않는다"
 같은 형태일 것이다.
 
+### 검증 장치 세 곳의 남은 구멍 (표면 사이클 최종 재리뷰, 2026-08-13)
+
+세 건 다 이번 사이클에서 **비차단**으로 판정했다. 고칠 때 같이 처리한다.
+
+**1. 배럴 타입 export 검사는 개수만 본다.** `src/index.type-exports.test.ts`의 런타임
+절반은 `export type` 이름의 **개수**를 튜플 길이와 비교한다. 삭제는 잡지만(그건
+`tsc`가 이미 잡는다) **이름 교체는 못 잡는다** — 재리뷰어가 probe로 확인했다:
+`CardVariant as CardTone`으로 바꾸면 개수가 79로 같아 vitest는 통과하고 `tsc`만
+실패한다. 반대로 `tsc`가 못 잡는 방향(공개 타입이 **새로** 늘었는데 튜플에 안 박히는
+경우)은 이쪽만 잡으므로 지울 대상은 아니다. 개수 대신 **이름 집합**을 비교하면
+공짜로 닫힌다.
+
+**2. `verify-use-client.mjs`의 src 파생 정규식이 과다 계수할 수 있다.**
+`/import[\s\S]*?from\s*['"]react['"]/g`가 첫 `import` 키워드부터 훑으므로 앞선
+비-react import를 삼킨다 — `import { useState } from './hooks'` 다음에
+`import type { ReactNode } from 'react'`가 오면 src만 세고 dist는 안 세서 기대치가
+42, 실제 41이 되어 **빌드가 근거 없이 실패**한다. 안전한 방향의 취약함이라 급하지
+않다.
+
+**3. `React.useState` 형태는 두 판정 모두 놓친다(기존 구멍).**
+`import * as React from 'react'` 또는 `import React from 'react'` 뒤에
+`React.useState(...)`를 쓰면 트리거 판정에 안 걸려 `'use client'` 없이 배포되고
+가드는 초록으로 남는다. src/dist 양쪽이 똑같이 놓쳐 대칭이라 하한선은 어긋나지
+않는다. 이번 diff가 만든 것이 아니다.
+
+덧붙여, 이 스크립트의 src glob은 `vite.config.ts:12-14`의 엔트리 glob과 **문자 단위로
+같다**. 그 일치가 안전성의 근거인데(파생이 놓치는 파일은 빌드도 안 되므로 dist 그래프에
+못 들어온다) 어디에도 적혀 있지 않다. vite 쪽만 바꾸면 하한선이 조용히 어긋난다.
+
 ### `readOverrides`의 shape 검증
 
 `.storybook/tokenControl.ts`. 최종 픽스에서 가드를 넣었으므로 해결됐지만, 같은
