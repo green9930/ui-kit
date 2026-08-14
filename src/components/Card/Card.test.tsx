@@ -53,7 +53,7 @@ describe('Card', () => {
       },
       {
         variant: 'filled' as const,
-        backgroundColor: 'var(--uikit-color-surface-subtle)',
+        backgroundColor: 'var(--uikit-card-filled-bg)',
         borderTopColor: 'rgba(0, 0, 0, 0)',
         boxShadow: 'none',
       },
@@ -118,7 +118,7 @@ describe('Card', () => {
     {
       variant: 'filled' as const,
       property: 'backgroundColor' as const,
-      internal: 'var(--uikit-color-surface-subtle)',
+      internal: 'var(--uikit-card-filled-bg)',
       consumerCss: 'background-color: rgb(1, 2, 3)',
     },
   ])(

@@ -70,6 +70,12 @@
   box-shadow: var(--uikit-shadow-md);
 }
 
+/*
+ * surface-subtle을 직접 읽지 않고 Card 전용 토큰을 읽는다 — 다크에서 surface-subtle이
+ * --uikit-color-surface와 같은 색이라 filled가 outline/elevated와 구별되지 않았고,
+ * surface-subtle 자체를 고치면 그걸 읽는 다른 여섯 컴포넌트까지 같이 움직인다.
+ * 라이트/다크 값과 방향이 뒤집힌 이유는 semantic.css의 정의부 주석에 있다.
+ */
 .card:where([data-variant='filled']) {
-  background-color: var(--uikit-color-surface-subtle);
+  background-color: var(--uikit-card-filled-bg);
 }
