@@ -3,7 +3,19 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { Alert } from './Alert'
 import * as barrel from '../../index'
+import { dropShadowLayer, shadowLayers } from '../../../test-utils/shadowLayers'
 import '../../styles/tokens.css'
+
+/*
+ * Alert의 드롭 섀도 한 층 — 기하는 sm, 색은 자기 로컬 별칭이다. Card와 같은 헬퍼를 쓰되
+ * 별칭 이름을 인자로 받으므로, Alert가 실수로 --uikit-card-shadow-color를 읽으면 여기서
+ * 걸린다(같은 문자열이 아니다).
+ */
+const DROP_SM = dropShadowLayer(
+  '--uikit-alert-shadow-color',
+  'var(--uikit-shadow-geometry-sm)',
+  'var(--uikit-shadow-strength-sm)',
+)
 
 /**
  * `var(--x)` 한 겹짜리 참조를 실제 캐스케이드 위에서 한 단계씩 풀어낸다. jsdom은 var()를
@@ -161,6 +173,144 @@ describe('Alert', () => {
         variants.length,
       )
     }
+  })
+
+  /* ---- 배경색을 반영한 표면 그림자 (스펙 §2 / §4 / §5) ---- */
+
+  /*
+   * 스펙 §4가 Alert에 대해 내린 결정 — **세 variant 전부** 스킴 대표색 하나
+   * (`--uikit-scheme-solid-bg`)에서 색조를 얻는다. variant마다 자기 면 색을 쓰는 Card와
+   * 갈리는 지점이라 여기서 못박는다.
+   *
+   * "그냥 자기 배경을 쓰면 되지 않나"로 되돌리면(가장 그럴듯한 리팩터다) subtle이
+   * --uikit-scheme-subtle-bg를, outline이 transparent를 읽게 되는데 — subtle의 배경은
+   * warning-50처럼 아주 옅어 검정에 섞으면 무채색과 거의 구별되지 않고(색조폭 0.1),
+   * 그러면 "배경이 warning인데 그림자는 무채색"이라는 이 층이 없애려던 문제가 그대로
+   * 남는다. outline은 배경이 아예 투명이라 색조가 사라진다.
+   *
+   * 커스텀 프로퍼티 캐스케이드는 jsdom에서 정상 동작한다(표면 사이클에서 실측).
+   */
+  it('tints the shadow from the scheme identity colour for all three variants', () => {
+    const { rerender } = render(<Alert data-testid="alert">색조</Alert>)
+    for (const variant of ['subtle', 'outline', 'solid'] as const) {
+      rerender(
+        <Alert data-testid="alert" variant={variant}>
+          색조
+        </Alert>,
+      )
+      const computed = getComputedStyle(screen.getByTestId('alert'))
+      expect(computed.getPropertyValue('--uikit-alert-shadow-tint'), variant).toBe(
+        'var(--uikit-scheme-solid-bg)',
+      )
+    }
+  })
+
+  /*
+   * 스펙 §2 — 라이트의 드롭 섀도와 다크의 inset 림을 **한 선언**에 쉼표로 잇는다.
+   * 두 토큰이 각 테마에서 서로를 꺼 주기 때문에(라이트 림 = `0 0 #0000`, 다크 강도 = 0%)
+   * @media도 테마별 규칙도 없다. 그래서 "림 층이 있는가"는 다크 테마 전체가 걸린 계약이고,
+   * 라이트에서 무의미해 보이는 `var(--uikit-shadow-rim)`을 누가 지우면 여기서 걸린다.
+   *
+   * 강도는 세 variant 모두 sm이다(스펙 §5) — Alert에는 elevated에 해당하는 단계가 없다.
+   * 어느 기하 토큰을 읽는지까지 단언해 md 기하로 조용히 갈아타는 것도 막는다.
+   *
+   * 토큰 값 자체(라이트 7% / 다크 0% 등)의 회귀는 Card.test.tsx의
+   * `surface shadow tokens (semantic.css)` 블록이 전담한다 — 여기서 다시 만들지 않는다.
+   */
+  it('layers the theme rim and the tinted drop shadow into a single box-shadow', () => {
+    const { rerender } = render(<Alert data-testid="alert">층</Alert>)
+    for (const variant of ['subtle', 'outline', 'solid'] as const) {
+      rerender(
+        <Alert data-testid="alert" variant={variant}>
+          층
+        </Alert>,
+      )
+      const layers = shadowLayers(getComputedStyle(screen.getByTestId('alert')).boxShadow)
+      expect(layers[0], variant).toBe('var(--uikit-shadow-rim)')
+      expect(layers.slice(1), variant).toEqual([DROP_SM])
+    }
+  })
+
+  /*
+   * 위 두 테스트는 "어느 토큰 이름을 읽는가"까지만 증명한다. 이름이 맞아도 스킴을 바꿨을 때
+   * 그림자 색조가 실제로 갈리지 않으면(예: 누가 틴트를 고정색으로 바꿔 놓으면) 이 층의
+   * 목적 자체가 사라진다. 그래서 다섯 스킴에서 틴트를 **팔레트 값까지 풀어** 서로 다른지 본다.
+   *
+   * 여기까지가 jsdom이 확인해 줄 수 있는 전부다 — color-mix가 실제로 어떤 색으로 합성되는지는
+   * jsdom이 풀지 못한다(var() 참조 문자열을 그대로 돌려준다). 스펙 §4의 측정표
+   * (Alert primary `rgb(0 46 53)` 등)가 그 숫자들의 유일한 기록이고, 이 테스트가 잡아주지 않는다.
+   */
+  it('makes the shadow tint follow data-scheme down to a genuinely different colour', () => {
+    const schemes = ['primary', 'secondary', 'danger', 'warning', 'success'] as const
+    const { rerender } = render(<Alert data-testid="alert">스킴</Alert>)
+    const resolved: string[] = []
+
+    for (const scheme of schemes) {
+      rerender(
+        <Alert data-testid="alert" colorScheme={scheme}>
+          스킴
+        </Alert>,
+      )
+      const alert = screen.getByTestId('alert')
+      const tint = resolveVarChain(
+        alert,
+        getComputedStyle(alert).getPropertyValue('--uikit-alert-shadow-tint'),
+      )
+      // 참조가 끝까지 풀리지 않으면 "달라 보이지만 전부 미정의"인 상태를 통과시키게 된다
+      expect(tint, `${scheme}: 풀리지 않은 참조가 남았다 — ${tint}`).not.toMatch(/^var\(/)
+      resolved.push(tint)
+    }
+
+    expect(new Set(resolved).size, `스킴별 그림자 색조가 겹친다 — ${resolved.join(', ')}`).toBe(
+      schemes.length,
+    )
+  })
+
+  /*
+   * 그림자는 Alert라는 면 전체가 갖는 성질이다. 안쪽 슬롯에 따로 생기면 콜아웃이 여러 겹으로
+   * 보인다. `--uikit-alert-shadow-tint`는 커스텀 프로퍼티라 자식에게 상속되지만 그것만으로는
+   * 아무것도 그리지 않는다 — box-shadow 선언이 생겼는지만 본다. 선언이 하나도 없는 엘리먼트의
+   * 계산값은 `none`이 아니라 빈 문자열이다(실측).
+   */
+  it('gives the inner icon, content and title slots no shadow of their own', () => {
+    render(
+      <Alert data-testid="alert" icon={<svg data-testid="icon" />} title="제목">
+        본문
+      </Alert>,
+    )
+    const title = screen.getByText('제목')
+    const iconWrapper = screen.getByTestId('icon').parentElement as HTMLElement
+    const content = title.parentElement as HTMLElement
+    for (const [name, node] of [
+      ['icon', iconWrapper],
+      ['content', content],
+      ['title', title],
+    ] as const) {
+      expect(getComputedStyle(node).boxShadow, name).toBe('')
+    }
+  })
+
+  /*
+   * 그림자는 `.alert` 본체에 있고 variant 규칙이 아니라 (0,1,0) 한 겹이다. 소비자가
+   * `box-shadow: none`으로 끌 수 있어야 한다 — 컴포넌트가 새로 그리기 시작한 것이라
+   * 되돌릴 길이 막히면 소비자가 갇힌다. 다른 오버라이드 테스트는 전부 variant 규칙을
+   * 겨냥하므로 본체 선언은 여기가 유일한 확인 지점이다.
+   */
+  it('lets a consumer class turn the shadow off', () => {
+    render(
+      <Alert data-testid="alert" className="consumer-alert-shadow">
+        그림자
+      </Alert>,
+    )
+    const alert = screen.getByTestId('alert')
+    expect(shadowLayers(getComputedStyle(alert).boxShadow)).toHaveLength(2)
+
+    const consumerStyle = document.createElement('style')
+    consumerStyle.setAttribute('data-test-consumer-style', '')
+    consumerStyle.textContent = `.consumer-alert-shadow { box-shadow: none; }`
+    document.head.appendChild(consumerStyle)
+
+    expect(getComputedStyle(alert).boxShadow).toBe('none')
   })
 
   // 스펙 §2-1과 같은 처방 — 세 variant 모두 투명 테두리를 깔고 색만 바꾼다.

@@ -396,8 +396,15 @@ Primitives/Status/Skeleton 스토리에서, `--uikit-line-height-none`(1)은 Bad
 ### 배경색을 반영한 표면 그림자
 
 위 네 토큰은 **무채색 원시 토큰**입니다. 그 위에 배경색을 섞은 층이 따로 있고,
-Card가 이 층을 읽습니다(`--uikit-shadow-sm/md/lg/xl`의 정의는 그대로입니다 — 직접
-읽고 계신다면 아무것도 바뀌지 않았습니다).
+Card와 Alert가 이 층을 읽습니다(`--uikit-shadow-sm/md/lg/xl`의 정의는 그대로입니다 —
+직접 읽고 계신다면 아무것도 바뀌지 않았습니다).
+
+무엇에서 색조를 얻는지는 컴포넌트마다 다릅니다. Card는 **자기 면 색**
+(`outline`/`elevated`는 `--uikit-color-surface`, `filled`는 `--uikit-card-filled-bg`)을
+쓰고, Alert는 세 variant 모두 **스킴 대표색**(`--uikit-scheme-solid-bg`) 하나를 씁니다 —
+`subtle`의 배경은 너무 옅어 검정에 섞으면 무채색과 구별되지 않고 `outline`은 배경이
+아예 투명이라, 자기 배경을 쓰면 색조가 사라지기 때문입니다. 강도는 Card `elevated`만
+`md`이고 나머지(Card `outline`/`filled`, Alert 세 variant 전부)는 `sm`입니다.
 
 | 토큰 | 라이트 | 다크 | 하는 일 |
 |---|---|---|---|
