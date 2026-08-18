@@ -54,11 +54,13 @@
 .card {
   box-shadow:
     var(--uikit-shadow-rim),
-    0 1px 2px color-mix(in srgb,
+    var(--uikit-shadow-geometry-sm) color-mix(in srgb,
       color-mix(in srgb, var(--uikit-card-shadow-tint) var(--uikit-shadow-tint-mix), black)
       var(--uikit-shadow-strength-sm), transparent);
 }
 ```
+
+(기하를 왜 토큰에서 가져오는지는 바로 아래 소절에 있다. 리터럴로 적으면 안 된다.)
 
 - 라이트: `--uikit-shadow-rim`이 `0 0 #0000`(무해한 no-op)이고 드롭 섀도만 보인다
 - 다크: `--uikit-shadow-strength-sm`이 `0%`라 `color-mix(… 0%, transparent)`가
@@ -158,9 +160,10 @@ Alert가 variant별 실제 배경(`subtle-bg` 등)이 아니라 **스킴 대표�
 
 | | 그림자색 | 휘도차 | 색조폭 |
 | --- | --- | --- | --- |
-| Card `outline` / `filled` (sm) | `rgb(77 77 77)` | 10.8% | 0.0 |
-| Card `elevated` (md) | `rgb(77 77 77)` | 20.9% | 0.0 |
+| Card `outline` / `elevated` (sm / md) | `rgb(77 77 77)` | 10.8% / 20.9% | 0.0 |
+| Card `filled` (sm) | `rgb(74 75 76)` | 10.9% | 0.1 |
 | Alert `primary` (500) | `rgb(0 46 53)` | 13.1% | 3.7 |
+| Alert `secondary` (500) | `rgb(35 46 0)` | 12.9% | 3.2 |
 | Alert `danger` (600) | `rgb(66 11 11)` | 13.9% | 3.8 |
 | Alert `warning` (500) | `rgb(74 47 3)` | 12.3% | 4.9 |
 | Alert `success` (700) | `rgb(6 38 18)` | 13.5% | 2.2 |
@@ -176,6 +179,12 @@ Alert가 variant별 실제 배경(`subtle-bg` 등)이 아니라 **스킴 대표�
 >
 > 결론은 바뀌지 않는다 — Alert가 Card보다 2~3%p 진하다는 서열도, 색조가 실제로
 > 존재한다는 것도 그대로다.
+>
+> **두 번째 정정** — 초안은 Card의 `outline`과 `filled`를 한 줄에 묶어 둘 다
+> `rgb(77 77 77)`이라고 적었다. `filled`의 틴트는 `--uikit-card-filled-bg`
+> (→ gray-50 `#f8fafc`)라 `rgb(74 75 76)`이 맞다. 차이가 0.1%p라 눈에 띄지 않지만,
+> **이 표는 테스트가 보호하지 않는 숫자들의 유일한 기록**이라 틀린 채로 남으면
+> 영구적으로 틀린다. 전체 브랜치 리뷰가 Task 1 리포트의 Blink 측정값과 대조해 잡았다.
 
 **Alert의 그림자가 Card보다 2%p 정도 진하게 나온다.** 스킴색이 흰 면보다 어두워서
 생기는 자연스러운 결과다. 별도 토큰으로 맞추지 않는다 — Alert는 주의를 끄는 요소라

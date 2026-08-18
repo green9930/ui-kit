@@ -363,7 +363,12 @@ describe('surface shadow tokens (semantic.css)', () => {
    * `0 1px 2px var(--…-composed)`) :root에서 치환이 끝나 버리는데 :root에는 그 색
    * 프로퍼티가 없으므로 토큰이 guaranteed-invalid가 되고, 이걸 참조하는 box-shadow
    * 선언 전체가 버려져 그림자가 통째로 사라진다(headless Chromium 실측). 값 전체를
-   * 단언해 두면 누가 색을 끌어들이는 순간 여기서 걸린다.
+   * 단언해 두면 누가 색을 끌어들이는 순간 아래 세 줄에서 걸린다.
+   *
+   * `not.toContain('var(')` 루프를 따로 두지 않는다 — 위 세 등식이 먼저 걸리므로
+   * 도달하지 못하고(전체 리뷰가 격리해서 확인), jsdom이 커스텀 프로퍼티 안의 var()를
+   * 치환하지 않는 덕에만 성립하는 검사라 실제 브라우저에서는 오염된 토큰이 빈 문자열로
+   * 계산돼 공허하게 통과한다.
    *
    * 값 자체는 --uikit-shadow-sm/md의 기하와 같다 — 기존 소비자에게 변화가 없어야 하므로
    * 이 대응이 유지돼야 한다. md는 두 층이 한 벌이고 번호가 순서다.
@@ -372,13 +377,6 @@ describe('surface shadow tokens (semantic.css)', () => {
     expect(token('--uikit-shadow-geometry-sm')).toBe(squash('0 1px 2px'))
     expect(token('--uikit-shadow-geometry-md-1')).toBe(squash('0 4px 6px -1px'))
     expect(token('--uikit-shadow-geometry-md-2')).toBe(squash('0 2px 4px -2px'))
-    for (const name of [
-      '--uikit-shadow-geometry-sm',
-      '--uikit-shadow-geometry-md-1',
-      '--uikit-shadow-geometry-md-2',
-    ]) {
-      expect(token(name), name).not.toContain('var(')
-    }
   })
 
   /*
