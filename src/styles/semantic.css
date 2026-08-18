@@ -112,6 +112,37 @@
   --uikit-shadow-strength-sm: 7%;
   --uikit-shadow-strength-md: 14%;
   --uikit-shadow-rim: 0 0 #0000;
+
+  /*
+   * 그림자의 **기하만** 담는 토큰 — 오프셋/블러/스프레드뿐이고 색은 없다. 색은 사용처에서
+   * 이어 붙인다: `var(--uikit-shadow-geometry-sm) color-mix(…)`. 바로 위
+   * --uikit-shadow-sm/md/lg/xl이 색까지 포함한 완성된 그림자인 것과 다르다 — 색조가 들어간
+   * 층은 색을 컴포넌트가 만들어야 해서 토큰에 미리 넣어둘 수 없기 때문이다. 덕분에
+   * 컴포넌트 CSS에는 치수 리터럴이 하나도 남지 않고, 소비자는 컴포넌트 CSS를 다시 쓰지
+   * 않고도 그림자를 더 납작하게/깊게 만들 수 있다.
+   *
+   * ── 여기에 var()를 넣으면 안 된다 ──
+   * `0 1px 2px var(--uikit-shadow-composed)`처럼 색까지 토큰에 넣고 컴포넌트가
+   * --uikit-shadow-composed를 채우게 만들고 싶어지는데, **동작하지 않는다.** 커스텀
+   * 프로퍼티의 계산값은 "선언된 엘리먼트에서 var()를 치환한 결과"이고 자손은 이미 치환이
+   * 끝난 값을 물려받는다. 즉 치환은 쓰는 곳이 아니라 **선언한 곳(:root)** 에서 일어난다.
+   * :root에는 --uikit-shadow-composed가 없으므로 이 토큰이 계산값 시점에 무효
+   * (guaranteed-invalid)가 되고, 이걸 참조하는 box-shadow 선언 전체가 버려져 **그림자가
+   * 통째로 사라진다.**
+   *
+   * 추측이 아니라 실측이다(headless Chromium). 그 형태는 box-shadow가 `none`으로 계산됐고,
+   * :root에 기본값을 함께 넣어둔 변형에서는 컴포넌트가 자기 위에서 덮은 값이 아니라 :root의
+   * 값이 그대로 그려졌다. var()를 하나도 담지 않는 지금 형태만 안전하다.
+   *
+   * md는 두 층이 **한 벌이다** — 번호는 순서고, 하나만 쓰면 md가 아니라 다른 그림자가 된다.
+   * 번호가 없는 sm은 원래 한 층짜리다.
+   *
+   * 기하는 테마와 무관하므로 아래 다크 블록에서 재정의하지 않는다(다크에서는 강도가 0%라
+   * 드롭 자체가 그려지지도 않는다).
+   */
+  --uikit-shadow-geometry-sm: 0 1px 2px;
+  --uikit-shadow-geometry-md-1: 0 4px 6px -1px;
+  --uikit-shadow-geometry-md-2: 0 2px 4px -2px;
 }
 
 :where([data-theme='dark']) {

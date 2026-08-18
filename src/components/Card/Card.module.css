@@ -79,13 +79,13 @@
    * "그림자가 꺼진 상태"라는 바닥값 자체가 없어졌고, 대신 elevated ↔ 나머지의 서열이
    * 이 선언과 아래 elevated 규칙의 대비로 확인된다.
    *
-   * 오프셋/블러는 --uikit-shadow-sm의 기하를 그대로 옮긴 것이다(리터럴 치수 금지의
-   * 1~2px 데코레이션 예외). 토큰을 그대로 읽지 못하는 것은 그 안에 검정이 이미 박혀
-   * 있어 색조를 끼워 넣을 자리가 없기 때문이다.
+   * 기하는 --uikit-shadow-geometry-*가 들고 있어 여기에는 치수 리터럴이 없다. 기하 토큰과
+   * 색을 **사용처에서 이어 붙이는** 형태인 이유(색을 토큰 안에 넣으면 :root에서 치환이
+   * 끝나 버려 그림자가 통째로 사라진다)는 semantic.css의 정의부 주석에 실측과 함께 있다.
    */
   box-shadow:
     var(--uikit-shadow-rim),
-    0 1px 2px
+    var(--uikit-shadow-geometry-sm)
       color-mix(
         in srgb,
         var(--uikit-card-shadow-color) var(--uikit-shadow-strength-sm),
@@ -114,20 +114,23 @@
  *
  * 전에는 `box-shadow: var(--uikit-shadow-md)`를 그대로 읽었다. 읽는 쪽만 색조 층으로
  * 갈아끼우고 **토큰 정의는 건드리지 않는다** — 공개된 토큰이라 직접 읽는 소비자가 있다.
- * 두 층의 기하(4px/6px/-1px, 2px/4px/-2px)는 --uikit-shadow-md에서 글자 그대로 옮긴
- * 것이고 층당 알파만 검정 0.1 → 틴트 14%로 바뀐다. 틴트를 30% 섞은 색이 검정의 70%
+ * 두 층의 기하는 --uikit-shadow-geometry-md-1/-2가 --uikit-shadow-md와 같은 값으로 들고
+ * 있고, 층당 알파만 검정 0.1 → 틴트 14%로 바뀐다. 틴트를 30% 섞은 색이 검정의 70%
  * 어둡기라 14%×0.7 ≈ 0.1이고, 그래서 기존 elevated 소비자에게 눈에 띄는 변화가 없다.
+ *
+ * 기하 토큰 두 개는 **한 벌이다** — 둘 다 있어야 md이고, 하나만 쓰거나 순서를 바꾸면
+ * 다른 그림자가 된다.
  */
 .card:where([data-variant='elevated']) {
   box-shadow:
     var(--uikit-shadow-rim),
-    0 4px 6px -1px
+    var(--uikit-shadow-geometry-md-1)
       color-mix(
         in srgb,
         var(--uikit-card-shadow-color) var(--uikit-shadow-strength-md),
         transparent
       ),
-    0 2px 4px -2px
+    var(--uikit-shadow-geometry-md-2)
       color-mix(
         in srgb,
         var(--uikit-card-shadow-color) var(--uikit-shadow-strength-md),

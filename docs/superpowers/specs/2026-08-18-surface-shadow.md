@@ -66,6 +66,29 @@
 
 `@media`나 테마별 규칙 중복 없이 토큰 값만으로 갈린다.
 
+### 기하는 토큰으로, 색은 사용 지점에서
+
+`0 1px 2px` 같은 치수가 컴포넌트 CSS에 남으면 "리터럴 치수 금지" 규약을 어긴다. 그래서
+기하를 토큰으로 빼고 색만 컴포넌트가 붙인다:
+
+```css
+/* semantic.css */
+--uikit-shadow-geometry-sm: 0 1px 2px;      /* 색이 없다 */
+
+/* 컴포넌트 */
+box-shadow: var(--uikit-shadow-rim), var(--uikit-shadow-geometry-sm) color-mix(…);
+```
+
+> **정정** — 초안은 기하 토큰 안에 색까지 넣고(`0 1px 2px var(--uikit-shadow-composed)`)
+> 컴포넌트가 그 변수를 채우는 구조를 제안했다. **작동하지 않는다.** 커스텀 프로퍼티
+> 치환은 토큰이 *선언된* `:root`에서 일어나고, 거기엔 `--uikit-shadow-composed`가 없어
+> 토큰 전체가 guaranteed-invalid가 된다 — `box-shadow`가 통째로 `none`이 되어 그림자가
+> 사라진다. 구현자가 실제 Blink에서 측정해 반증했고, 대조 실험(`:root`에 red, 컴포넌트에
+> blue를 넣으면 빨강으로 렌더)이 원인을 못박았다.
+>
+> **이 함정은 jsdom이 판정하지 못한다** — 두 설계 모두 `var()` 문자열을 돌려주므로
+> 양쪽 다 초록불이다. `follow-ups.md`에 일반 함정으로 기록했다.
+
 ---
 
 ## 3. 새 토큰
@@ -79,6 +102,17 @@
 --uikit-shadow-strength-md    14%                   0%
 --uikit-shadow-rim            0 0 #0000             inset 0 1px 0 rgb(255 255 255 / 0.06)
 ```
+
+기하 토큰 3개는 테마 공통이고 **색을 담지 않는다**(위 §2 정정 참고):
+
+```
+--uikit-shadow-geometry-sm      0 1px 2px
+--uikit-shadow-geometry-md-1    0 4px 6px -1px      /* md는 두 겹이 한 그림자다 */
+--uikit-shadow-geometry-md-2    0 2px 4px -2px
+```
+
+옆에 있는 `--uikit-shadow-sm/md/lg/xl`은 색까지 포함한 완성된 그림자라 성격이 다르다.
+Foundation 문서에서 이 비대칭을 한 줄로 밝힌다.
 
 **기존 `--uikit-shadow-sm/md/lg/xl`은 손대지 않는다.** Foundation 문서에 공개돼 있어
 소비자가 직접 읽을 수 있고, 정의를 바꾸면 그쪽 동작이 조용히 바뀐다. 무채색 원시

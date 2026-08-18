@@ -42,18 +42,23 @@ function shadowLayers(value: string): string[] {
 }
 
 /*
- * 드롭 섀도 한 층 = <기하> + 틴트를 강도만큼 투명도에 섞은 색. 기하는 손대지 않는
- * 공개 토큰(--uikit-shadow-sm/md)에서 글자 그대로 옮긴 것이라 여기 함께 못박는다 —
- * elevated가 sm 기하로 조용히 내려앉으면 "elevated가 가장 떠 있다"는 §5의 서열이
- * 깨진다.
+ * 드롭 섀도 한 층 = <기하 토큰> + 틴트를 강도만큼 투명도에 섞은 색. 기하와 색이 토큰
+ * 하나로 합쳐져 있지 않고 **사용처에서 이어 붙는** 것이 이 층의 구조다(합치면 :root에서
+ * 치환이 끝나 그림자가 사라진다 — semantic.css 정의부 주석의 실측).
+ *
+ * 어느 기하 토큰을 읽는지까지 못박는다 — elevated가 sm 기하로 조용히 내려앉으면
+ * "elevated가 가장 떠 있다"는 §5의 서열이 깨지는데, 강도 토큰만 확인해서는 잡히지 않는다.
  */
-const dropLayer = (geometry: string, strengthToken: string) =>
-  `${geometry} color-mix(in srgb,var(--uikit-card-shadow-color) ${strengthToken},transparent)`
+const dropLayer = (geometryToken: string, strengthToken: string) =>
+  `${geometryToken} color-mix(in srgb,var(--uikit-card-shadow-color) ${strengthToken},transparent)`
 
-const DROP_SM = dropLayer('0 1px 2px', 'var(--uikit-shadow-strength-sm)')
+const DROP_SM = dropLayer(
+  'var(--uikit-shadow-geometry-sm)',
+  'var(--uikit-shadow-strength-sm)',
+)
 const DROP_MD = [
-  dropLayer('0 4px 6px -1px', 'var(--uikit-shadow-strength-md)'),
-  dropLayer('0 2px 4px -2px', 'var(--uikit-shadow-strength-md)'),
+  dropLayer('var(--uikit-shadow-geometry-md-1)', 'var(--uikit-shadow-strength-md)'),
+  dropLayer('var(--uikit-shadow-geometry-md-2)', 'var(--uikit-shadow-strength-md)'),
 ]
 
 describe('Card', () => {
@@ -386,6 +391,29 @@ describe('surface shadow tokens (semantic.css)', () => {
     expect(token('--uikit-shadow-strength-sm')).toBe('7%')
     expect(token('--uikit-shadow-strength-md')).toBe('14%')
     expect(token('--uikit-shadow-rim')).toBe(squash('0 0 #0000'))
+  })
+
+  /*
+   * 기하 토큰은 **var()를 하나도 담지 않아야 한다.** 색까지 토큰에 넣으면(예:
+   * `0 1px 2px var(--…-composed)`) :root에서 치환이 끝나 버리는데 :root에는 그 색
+   * 프로퍼티가 없으므로 토큰이 guaranteed-invalid가 되고, 이걸 참조하는 box-shadow
+   * 선언 전체가 버려져 그림자가 통째로 사라진다(headless Chromium 실측). 값 전체를
+   * 단언해 두면 누가 색을 끌어들이는 순간 여기서 걸린다.
+   *
+   * 값 자체는 --uikit-shadow-sm/md의 기하와 같다 — 기존 소비자에게 변화가 없어야 하므로
+   * 이 대응이 유지돼야 한다. md는 두 층이 한 벌이고 번호가 순서다.
+   */
+  it('keeps the geometry tokens free of var() and aligned with the greyscale tokens', () => {
+    expect(token('--uikit-shadow-geometry-sm')).toBe(squash('0 1px 2px'))
+    expect(token('--uikit-shadow-geometry-md-1')).toBe(squash('0 4px 6px -1px'))
+    expect(token('--uikit-shadow-geometry-md-2')).toBe(squash('0 2px 4px -2px'))
+    for (const name of [
+      '--uikit-shadow-geometry-sm',
+      '--uikit-shadow-geometry-md-1',
+      '--uikit-shadow-geometry-md-2',
+    ]) {
+      expect(token(name), name).not.toContain('var(')
+    }
   })
 
   /*
