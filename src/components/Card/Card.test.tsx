@@ -101,9 +101,9 @@ describe('Card', () => {
   })
 
   /*
-   * 스펙 §2 — 라이트의 드롭 섀도와 다크의 inset 림을 **한 선언**에 쉼표로 잇는다.
-   * 두 토큰이 각 테마에서 서로를 꺼 주기 때문에(라이트 림 = `0 0 #0000`, 다크 강도 = 0%)
-   * @media도 테마별 규칙도 없다. 그래서 "림 층이 있는가"는 다크 테마 전체가 걸린 계약이고,
+   * 스펙 §2 — 드롭 섀도와 다크의 inset 림을 **한 선언**에 쉼표로 잇는다. 라이트의 림이
+   * `0 0 #0000` no-op이라 @media도 테마별 규칙도 없다(드롭은 두 테마 모두 켜져 있고
+   * 강도만 다르다). 그래서 "림 층이 있는가"는 다크의 윗림이 통째로 걸린 계약이고,
    * 누가 라이트에서 무의미해 보이는 `var(--uikit-shadow-rim)`을 지우면 여기서 걸린다.
    *
    * 층 수와 각 층이 읽는 강도 토큰까지 못박아 elevated(md 2층) ↔ outline/filled(sm 1층)의
@@ -347,9 +347,10 @@ describe('surface shadow tokens (semantic.css)', () => {
   })
 
   /*
-   * 라이트에서는 드롭 섀도가 켜지고 림이 꺼진다. 림의 `0 0 #0000`은 죽은 값이 아니라
-   * **다크의 드롭을 끄는 장치와 짝을 이루는 no-op**이다 — 이게 있어야 컴포넌트가
-   * 테마별 규칙 없이 box-shadow 선언 하나만 갖는다. 지우면 다크에서 림이 사라진다.
+   * 라이트에서는 드롭 섀도만 켜지고 림이 꺼진다. 림의 `0 0 #0000`은 죽은 값이 아니라
+   * **의도된 no-op**이다 — 이게 있어야 컴포넌트가 테마별 규칙 없이 box-shadow 선언
+   * 하나만 갖는다. 지우면 다크에서 윗림이 사라진다. 드롭은 두 테마 모두 살아 있고,
+   * 림만 테마로 갈린다.
    */
   it('turns the drop shadow on and the rim off in light', () => {
     expect(token('--uikit-shadow-tint-mix')).toBe('30%')
@@ -380,16 +381,51 @@ describe('surface shadow tokens (semantic.css)', () => {
   })
 
   /*
-   * 다크는 정확히 반대다. 강도 `0%`는 미완성이 아니라 측정 결과다 — 페이지 배경
-   * (#0f172a, 상대휘도 0.0088) 위에서 검정 그림자가 만들 수 있는 휘도차의 천장이
-   * 0.88%라 알파를 아무리 올려도 보이지 않는다. 그래서 드롭을 끄고 림으로 바꾼다.
-   * 누가 "왜 0%지?" 하고 되살리면 여기서 걸린다(근거는 semantic.css 정의부 주석).
+   * 다크는 드롭과 림을 **둘 다** 켠다. 한때 강도가 `0%`(드롭 끔)였는데, 그 근거였던
+   * "검정 그림자 휘도차의 천장 0.88%"는 절대 휘도차라는 틀린 지표였다 — 명암비로
+   * 재면 다크 드롭 1.107:1이 라이트 드롭 1.114:1과 사실상 같고, 실제 브라우저에서
+   * 0%짜리 다크는 아래쪽 그림자 없이 윗선만 보였다. 누가 옛 근거를 읽고 0%로
+   * 되돌리면 여기서 걸린다(근거는 semantic.css 정의부 주석).
+   *
+   * tint-mix만 라이트(30%)와 갈려 `0%`다. 다크 스킴 색은 밝은 쪽으로 뒤집히므로
+   * (Alert warning의 solid-bg = warning-400) 섞으면 그림자가 페이지보다 밝아져
+   * 글로우가 된다. `0%`는 틴트를 통째로 버려 순수 검정을 만드는 **장치**다.
    */
-  it('turns the drop shadow off and the rim on in dark', () => {
+  it('turns on both the drop shadow and the rim in dark, with the tint discarded', () => {
     document.documentElement.setAttribute('data-theme', 'dark')
-    expect(token('--uikit-shadow-strength-sm')).toBe('0%')
-    expect(token('--uikit-shadow-strength-md')).toBe('0%')
+    expect(token('--uikit-shadow-tint-mix')).toBe('0%')
+    expect(token('--uikit-shadow-strength-sm')).toBe('50%')
+    expect(token('--uikit-shadow-strength-md')).toBe('70%')
     expect(token('--uikit-shadow-rim')).toBe(squash('inset 0 1px 0 rgb(255 255 255 / 0.06)'))
+  })
+
+  /*
+   * 다크의 강도가 라이트보다 **커야** 한다는 방향 자체를 못박는다. 위 등식은 값이
+   * 바뀌면 걸리지만 "왜 그 값이어야 하는지"의 방향은 담지 못한다 — 누가 다크를
+   * 라이트와 같은 7%/14%로 "통일"하면 위 테스트만 고치고 지나갈 수 있는데, 그러면
+   * 명암비가 1.011:1로 떨어져 사실상 0%였던 상태로 되돌아간다. 다크 페이지는 이미
+   * 거의 검정이라 같은 명암비를 내려면 훨씬 큰 알파가 필요하다.
+   *
+   * md > sm 서열도 함께 본다. 다크의 sm→md 단차는 명암비 0.063으로 라이트(0.420)의
+   * 약 1/7이지만, 뒤집히거나 같아지면 elevated가 더 이상 가장 떠 있지 않게 된다.
+   */
+  it('keeps the dark drop strengths well above the light ones and md above sm', () => {
+    const pct = (name: string) => {
+      const raw = token(name)
+      expect(raw, name).toMatch(/^\d+(\.\d+)?%$/)
+      return Number.parseFloat(raw)
+    }
+    const light = { sm: pct('--uikit-shadow-strength-sm'), md: pct('--uikit-shadow-strength-md') }
+
+    document.documentElement.setAttribute('data-theme', 'dark')
+    const dark = { sm: pct('--uikit-shadow-strength-sm'), md: pct('--uikit-shadow-strength-md') }
+
+    expect(dark.sm).toBeGreaterThan(light.sm * 5)
+    expect(dark.md).toBeGreaterThan(light.md * 4)
+    expect(dark.md).toBeGreaterThan(dark.sm)
+    // md는 두 층이라 겹치는 부분의 실효 알파가 1-(1-a)²다. 천장(α1.0 = 명암비 1.176:1)에
+    // 닿지 않으면서 sm과 단차를 유지하는 범위 — 100%로 올리면 가장자리만 뭉친다.
+    expect(1 - (1 - dark.md / 100) ** 2).toBeCloseTo(0.91, 5)
   })
 })
 

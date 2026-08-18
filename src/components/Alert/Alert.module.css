@@ -73,9 +73,14 @@
   );
   /*
    * 림과 드롭을 한 선언에 쉼표로 잇는다(스펙 §2). 테마별 규칙도 @media도 없는 이유는
-   * 두 토큰이 각 테마에서 서로를 꺼 주기 때문이다 — 라이트에서는 --uikit-shadow-rim이
-   * `0 0 #0000`이고, 다크에서는 --uikit-shadow-strength-sm이 `0%`라 color-mix가 완전
-   * 투명이 된다. 측정 근거는 semantic.css의 정의부 주석에 있다.
+   * 라이트의 --uikit-shadow-rim이 `0 0 #0000` no-op이기 때문이다. **드롭은 두 테마
+   * 모두 켜져 있고** --uikit-shadow-strength-sm의 값만 다르다. 다크에서는 림과 드롭이
+   * 함께 그려진다.
+   *
+   * 아래 --uikit-alert-shadow-tint는 다크에서 실제로 소비되지 않는다 —
+   * --uikit-shadow-tint-mix가 다크에서 `0%`라 틴트가 통째로 버려지고 순수 검정이 된다.
+   * 다크 스킴색은 밝은 쪽으로 뒤집혀(warning solid-bg = warning-400) 섞으면 그림자가
+   * 페이지보다 밝아지기 때문이다. 측정 근거는 semantic.css의 정의부 주석에 있다.
    *
    * 세 variant 전부 sm이다(스펙 §5) — Card와 달리 Alert에는 elevated에 해당하는 단계가
    * 없어 강도를 나눌 variant 규칙이 없다. Card의 elevated보다 옅고, 같은 sm이라도 스킴색이

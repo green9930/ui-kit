@@ -70,9 +70,10 @@
   );
   /*
    * 림과 드롭을 한 선언에 쉼표로 잇는다(스펙 §2). 테마별 규칙도 @media도 없는 이유는
-   * 두 토큰이 각 테마에서 서로를 꺼 주기 때문이다 — 라이트에서는 --uikit-shadow-rim이
-   * `0 0 #0000`이고, 다크에서는 --uikit-shadow-strength-*가 `0%`라 color-mix가 완전
-   * 투명이 된다. 측정 근거는 semantic.css의 정의부 주석에 있다.
+   * 라이트의 --uikit-shadow-rim이 `0 0 #0000` no-op이기 때문이다. **드롭은 두 테마
+   * 모두 켜져 있고** --uikit-shadow-strength-*의 값만 다르다(다크가 훨씬 크다 —
+   * 거의 검정인 페이지 위에서 같은 지각 대비를 내려면 그래야 한다). 다크에서는 림과
+   * 드롭이 함께 그려진다. 측정 근거는 semantic.css의 정의부 주석에 있다.
    *
    * 바닥값이 sm이다 — outline/filled가 sm이고 elevated만 아래에서 md로 덮는다(스펙 §5).
    * 여기 있던 `box-shadow: none`을 대신한다. 이제 세 variant가 모두 그림자를 가지므로

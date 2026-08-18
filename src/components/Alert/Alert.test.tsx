@@ -206,16 +206,21 @@ describe('Alert', () => {
   })
 
   /*
-   * 스펙 §2 — 라이트의 드롭 섀도와 다크의 inset 림을 **한 선언**에 쉼표로 잇는다.
-   * 두 토큰이 각 테마에서 서로를 꺼 주기 때문에(라이트 림 = `0 0 #0000`, 다크 강도 = 0%)
-   * @media도 테마별 규칙도 없다. 그래서 "림 층이 있는가"는 다크 테마 전체가 걸린 계약이고,
+   * 스펙 §2 — 드롭 섀도와 다크의 inset 림을 **한 선언**에 쉼표로 잇는다. 라이트의 림이
+   * `0 0 #0000` no-op이라 @media도 테마별 규칙도 없다(드롭은 두 테마 모두 켜져 있고
+   * 강도만 다르다). 그래서 "림 층이 있는가"는 다크의 윗림이 통째로 걸린 계약이고,
    * 라이트에서 무의미해 보이는 `var(--uikit-shadow-rim)`을 누가 지우면 여기서 걸린다.
    *
    * 강도는 세 variant 모두 sm이다(스펙 §5) — Alert에는 elevated에 해당하는 단계가 없다.
    * 어느 기하 토큰을 읽는지까지 단언해 md 기하로 조용히 갈아타는 것도 막는다.
    *
-   * 토큰 값 자체(라이트 7% / 다크 0% 등)의 회귀는 Card.test.tsx의
+   * 토큰 값 자체(라이트 7% / 다크 50% 등)의 회귀는 Card.test.tsx의
    * `surface shadow tokens (semantic.css)` 블록이 전담한다 — 여기서 다시 만들지 않는다.
+   *
+   * 아래 틴트 테스트가 스킴별로 갈리는 색을 요구하지만, 그건 **라이트 기준**이다.
+   * 다크는 --uikit-shadow-tint-mix가 0%라 스킴이 무엇이든 그림자가 순수 검정이 된다 —
+   * 밝게 뒤집힌 다크 스킴 색(warning solid-bg = warning-400)이 섞이면 그림자가 페이지보다
+   * 밝아져 글로우가 되기 때문이다. 틴트 토큰을 읽는다는 계약 자체는 두 테마 공통이다.
    */
   it('layers the theme rim and the tinted drop shadow into a single box-shadow', () => {
     const { rerender } = render(<Alert data-testid="alert">층</Alert>)
