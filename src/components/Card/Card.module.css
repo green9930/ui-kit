@@ -56,9 +56,42 @@
   border-right-color: transparent;
   border-bottom-color: transparent;
   border-left-color: transparent;
-  /* variant가 덮어쓸 바닥값을 명시한다 — 선언이 아예 없으면 elevated에서 outline으로
-   * 되돌아갈 때 "그림자가 실제로 꺼졌는가"를 확인할 대상 자체가 없다 */
-  box-shadow: none;
+  /*
+   * 그림자 색조의 출처. `color-mix(in srgb, <틴트> 30%, black)`은 곧 "틴트 색 × 0.30",
+   * 즉 **그 면의 색을 어둡게 만든 것**이라 그림자가 배경색을 따라간다(스펙 §4).
+   * outline/elevated는 자기 면 색인 --uikit-color-surface를 쓰고, filled만 아래
+   * variant 규칙에서 자기 면 색으로 덮는다.
+   */
+  --uikit-card-shadow-tint: var(--uikit-color-surface);
+  --uikit-card-shadow-color: color-mix(
+    in srgb,
+    var(--uikit-card-shadow-tint) var(--uikit-shadow-tint-mix),
+    black
+  );
+  /*
+   * 림과 드롭을 한 선언에 쉼표로 잇는다(스펙 §2). 테마별 규칙도 @media도 없는 이유는
+   * 라이트의 --uikit-shadow-rim이 `0 0 #0000` no-op이기 때문이다. **드롭은 두 테마
+   * 모두 켜져 있고** --uikit-shadow-strength-*의 값만 다르다(다크가 훨씬 크다 —
+   * 거의 검정인 페이지 위에서 같은 지각 대비를 내려면 그래야 한다). 다크에서는 림과
+   * 드롭이 함께 그려진다. 측정 근거는 semantic.css의 정의부 주석에 있다.
+   *
+   * 바닥값이 sm이다 — outline/filled가 sm이고 elevated만 아래에서 md로 덮는다(스펙 §5).
+   * 여기 있던 `box-shadow: none`을 대신한다. 이제 세 variant가 모두 그림자를 가지므로
+   * "그림자가 꺼진 상태"라는 바닥값 자체가 없어졌고, 대신 elevated ↔ 나머지의 서열이
+   * 이 선언과 아래 elevated 규칙의 대비로 확인된다.
+   *
+   * 기하는 --uikit-shadow-geometry-*가 들고 있어 여기에는 치수 리터럴이 없다. 기하 토큰과
+   * 색을 **사용처에서 이어 붙이는** 형태인 이유(색을 토큰 안에 넣으면 :root에서 치환이
+   * 끝나 버려 그림자가 통째로 사라진다)는 semantic.css의 정의부 주석에 실측과 함께 있다.
+   */
+  box-shadow:
+    var(--uikit-shadow-rim),
+    var(--uikit-shadow-geometry-sm)
+      color-mix(
+        in srgb,
+        var(--uikit-card-shadow-color) var(--uikit-shadow-strength-sm),
+        transparent
+      );
 }
 
 /*
@@ -76,8 +109,34 @@
   border-left-color: var(--uikit-color-border);
 }
 
+/*
+ * elevated만 md 강도다(스펙 §5) — 서열이 유지돼야 계속 가장 떠 있는 것으로 읽힌다
+ * (Δ20.9% vs 10.8%).
+ *
+ * 전에는 `box-shadow: var(--uikit-shadow-md)`를 그대로 읽었다. 읽는 쪽만 색조 층으로
+ * 갈아끼우고 **토큰 정의는 건드리지 않는다** — 공개된 토큰이라 직접 읽는 소비자가 있다.
+ * 두 층의 기하는 --uikit-shadow-geometry-md-1/-2가 --uikit-shadow-md와 같은 값으로 들고
+ * 있고, 층당 알파만 검정 0.1 → 틴트 14%로 바뀐다. 틴트를 30% 섞은 색이 검정의 70%
+ * 어둡기라 14%×0.7 ≈ 0.1이고, 그래서 기존 elevated 소비자에게 눈에 띄는 변화가 없다.
+ *
+ * 기하 토큰 두 개는 **한 벌이다** — 둘 다 있어야 md이고, 하나만 쓰거나 순서를 바꾸면
+ * 다른 그림자가 된다.
+ */
 .card:where([data-variant='elevated']) {
-  box-shadow: var(--uikit-shadow-md);
+  box-shadow:
+    var(--uikit-shadow-rim),
+    var(--uikit-shadow-geometry-md-1)
+      color-mix(
+        in srgb,
+        var(--uikit-card-shadow-color) var(--uikit-shadow-strength-md),
+        transparent
+      ),
+    var(--uikit-shadow-geometry-md-2)
+      color-mix(
+        in srgb,
+        var(--uikit-card-shadow-color) var(--uikit-shadow-strength-md),
+        transparent
+      );
 }
 
 /*
@@ -87,5 +146,12 @@
  * 라이트/다크 값과 방향이 뒤집힌 이유는 semantic.css의 정의부 주석에 있다.
  */
 .card:where([data-variant='filled']) {
+  /*
+   * 그림자 색조도 면 색을 따라 바꾼다(스펙 §4의 표). 배경만 바꾸고 틴트를 두면 filled의
+   * 그림자만 다른 면(surface)의 색을 쓰게 되고, 그러면 "배경색을 반영한다"는 이 층의
+   * 목적이 filled에서만 조용히 깨진다. 다크에서 두 면이 gray-700 / gray-800으로
+   * 갈리므로 값 자체도 실제로 다르다.
+   */
+  --uikit-card-shadow-tint: var(--uikit-card-filled-bg);
   background-color: var(--uikit-card-filled-bg);
 }

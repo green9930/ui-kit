@@ -50,6 +50,55 @@
   border-right-color: transparent;
   border-bottom-color: transparent;
   border-left-color: transparent;
+  /*
+   * 그림자 색조의 출처. `color-mix(in srgb, <틴트> 30%, black)`은 곧 "틴트 색 × 0.30",
+   * 즉 그 색을 어둡게 만든 것이라 그림자가 배경색을 따라간다(스펙 §4).
+   *
+   * **세 variant가 전부 --uikit-scheme-solid-bg 하나를 쓴다** — variant마다 자기 면 색을
+   * 쓰는 Card와 여기서 갈린다. 이유는 스펙 §4에 있다: subtle의 배경(warning-50 같은 것)은
+   * 너무 옅어 검정에 섞으면 무채색과 구별되지 않고(색조폭 0.1), 그러면 "배경이 warning인데
+   * 그림자는 무채색"이라는 이 층이 없애려던 문제가 그대로 남는다. outline은 배경이 아예
+   * 투명이지만 테두리가 스킴색이라 같은 규칙을 따른다. 스킴 대표색을 쓰면 세 variant가
+   * 모두 같은 계열의 그림자를 갖는다.
+   *
+   * 그래서 아래 variant 규칙에는 틴트 재정의가 하나도 없다 — 재정의가 생겼다면 그건 위
+   * 결정을 뒤집는 것이다. data-scheme이 바뀌면 --uikit-scheme-solid-bg가 바뀌므로 그림자
+   * 색조도 자동으로 따라온다(별도 배선 없음).
+   */
+  --uikit-alert-shadow-tint: var(--uikit-scheme-solid-bg);
+  --uikit-alert-shadow-color: color-mix(
+    in srgb,
+    var(--uikit-alert-shadow-tint) var(--uikit-shadow-tint-mix),
+    black
+  );
+  /*
+   * 림과 드롭을 한 선언에 쉼표로 잇는다(스펙 §2). 테마별 규칙도 @media도 없는 이유는
+   * 라이트의 --uikit-shadow-rim이 `0 0 #0000` no-op이기 때문이다. **드롭은 두 테마
+   * 모두 켜져 있고** --uikit-shadow-strength-sm의 값만 다르다. 다크에서는 림과 드롭이
+   * 함께 그려진다.
+   *
+   * 아래 --uikit-alert-shadow-tint는 다크에서 실제로 소비되지 않는다 —
+   * --uikit-shadow-tint-mix가 다크에서 `0%`라 틴트가 통째로 버려지고 순수 검정이 된다.
+   * 다크 스킴색은 밝은 쪽으로 뒤집혀(warning solid-bg = warning-400) 섞으면 그림자가
+   * 페이지보다 밝아지기 때문이다. 측정 근거는 semantic.css의 정의부 주석에 있다.
+   *
+   * 세 variant 전부 sm이다(스펙 §5) — Card와 달리 Alert에는 elevated에 해당하는 단계가
+   * 없어 강도를 나눌 variant 규칙이 없다. Card의 elevated보다 옅고, 같은 sm이라도 스킴색이
+   * 흰 면보다 어두워 Card의 outline보다 2%p 진하게 나온다(스펙 §4). 의도한 차이라 별도
+   * 토큰으로 맞추지 않는다.
+   *
+   * 기하는 --uikit-shadow-geometry-sm이 들고 있어 여기에는 치수 리터럴이 없다. 기하 토큰과
+   * 색을 **사용처에서 이어 붙이는** 형태인 이유(색을 토큰 안에 넣으면 :root에서 치환이
+   * 끝나 버려 그림자가 통째로 사라진다)는 semantic.css의 정의부 주석에 실측과 함께 있다.
+   */
+  box-shadow:
+    var(--uikit-shadow-rim),
+    var(--uikit-shadow-geometry-sm)
+      color-mix(
+        in srgb,
+        var(--uikit-alert-shadow-color) var(--uikit-shadow-strength-sm),
+        transparent
+      );
   /* 본문이 여러 줄인 것이 기본 형태다 — Badge의 line-height-none과 다른 이유 */
   line-height: var(--uikit-line-height-normal);
 }

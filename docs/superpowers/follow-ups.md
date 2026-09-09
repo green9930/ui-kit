@@ -389,6 +389,38 @@ ProgressBar, Radio, Skeleton, Spinner, Stack, Switch, Tag, Textarea.
 소비자에게 도달하는 CSS를 근거로 무언가를 주장할 때 이 주석들을 인용하면 안 된다.
 Card와 나머지 컴포넌트 전부에 똑같이 해당한다.
 
+## 커스텀 프로퍼티 치환은 *선언한* 엘리먼트에서 일어난다 (그림자 사이클, 2026-08-18)
+
+"토큰에 `var()`를 넣어두고 컴포넌트가 그 변수를 채우면 사용 지점에서 해석된다"는
+설계는 **작동하지 않는다.** 그림자 기하를 토큰으로 빼려다 시도했고, 실제 Blink에서
+반증됐다.
+
+```css
+:root { --geometry-sm: 0 1px 2px var(--composed); }   /* --composed는 :root에 없다 */
+.card { --composed: rgb(0 0 0 / 0.07);
+        box-shadow: var(--geometry-sm); }             /* → none. 그림자가 통째로 사라진다 */
+```
+
+`var(--composed)`는 `--geometry-sm`이 **선언된 `:root`에서** 치환되고, 거기엔 그
+프로퍼티가 없으므로 토큰 전체가 guaranteed-invalid가 된다. 자손은 이미 치환이 끝난
+텍스트를 상속받으므로 `.card`가 나중에 `--composed`를 채워도 소용이 없다.
+
+대조 실험이 원인을 못박는다: `:root { --composed: red }` + `.card { --composed: blue }`
+에서 엘리먼트 자신의 프로퍼티는 blue로 읽히는데 기하 토큰은 `0 1px 2px rgb(255 0 0)`을
+상속해 **빨강으로 렌더된다.**
+
+**되는 방법은 토큰에 `var()`를 넣지 않고 사용 지점에서 이어 붙이는 것이다:**
+
+```css
+:root { --geometry-sm: 0 1px 2px; }                   /* 색 없음 */
+.card { box-shadow: var(--geometry-sm) color-mix(…); }
+```
+
+**이 함정은 jsdom이 구조적으로 판정하지 못한다.** `getComputedStyle`이 `var()` 참조
+문자열을 그대로 돌려주므로 두 설계 모두 초록불이 뜨고 아무것도 증명하지 못한다. 실제
+브라우저에서만 갈린다 — 위 "jsdom은 `var()` 참조 문자열을 돌려줄 뿐" 항목과 같은
+계열의 사각지대다.
+
 ## Tier 1 컴포넌트 22개는 이제 `'use client'`가 필요 없을 수 있다 (2026-08-11)
 
 `composeRefs`가 합칠 ref가 없을 때 `undefined`를 반환하게 바뀌면서(Tier 2 전제 작업)
